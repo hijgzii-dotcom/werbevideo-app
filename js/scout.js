@@ -1,6 +1,7 @@
 // Produkt-Scout: sucht im Internet, fragt zwei KIs, bewertet, liefert die Top 3.
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
+import { messeLuecke, inInsights } from './themen.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
@@ -22,7 +23,7 @@ export function suchanfragen(kategorien, datum = new Date()) {
 
 export const normName = s => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9äöüß ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-function kommtVor(name, text) {
+export function kommtVor(name, text) {
   const t = normName(text);
   const woerter = normName(name).split(' ').filter(w => w.length >= 4);
   if (!woerter.length) return t.includes(normName(name));
@@ -77,12 +78,10 @@ ${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kateg
 const zahl = (x, d = 0) => (Number.isFinite(+x) ? +x : d);
 const klemm = x => Math.max(0, Math.min(10, zahl(x)));
 
-export function luecke(tiktokTreffer) {
-  if (tiktokTreffer == null) return 0;
-  if (tiktokTreffer <= 1) return GEWICHTE.lueckeMax;
-  if (tiktokTreffer <= 3) return 6;
-  if (tiktokTreffer <= 6) return 3;
-  return 0;
+// Inhaltslücke: von TikTok bestätigt (Creator Search Insights) = volle Punkte, sonst aus der TikTok-Suche geschätzt.
+export function luecke(p) {
+  if (p.insightLuecke) return GEWICHTE.lueckeMax;
+  return p.lueckeInfo ? GEWICHTE.lueckeMax * p.lueckeInfo.punkte / 10 : 0;
 }
 
 export function bewerte(p) {
@@ -93,7 +92,7 @@ export function bewerte(p) {
     provision: euro == null ? GEWICHTE.provision * 0.4 : GEWICHTE.provision * Math.min(1, euro / 3),
     ungewoehnlich: GEWICHTE.ungewoehnlich * klemm(p.ungewoehnlich) / 10,
     anlockend: GEWICHTE.anlockend * klemm(p.anlockend) / 10,
-    luecke: luecke(p.tiktokTreffer),
+    luecke: luecke(p),
   };
   const gruende = [];
   if (p.preis_eur != null && (p.preis_eur < FILTER.preisMin || p.preis_eur > FILTER.preisMax)) gruende.push(`Preis ${p.preis_eur} € außerhalb ${FILTER.preisMin}–${FILTER.preisMax} €`);
@@ -108,7 +107,7 @@ export function bewerte(p) {
 }
 
 // Hauptablauf. melde(text) zeigt den Fortschritt an.
-export async function starteScout(einstellungen, logbuch, melde = () => {}) {
+export async function starteScout(einstellungen, logbuch, melde = () => {}, insights = []) {
   const kategorien = einstellungen.kategorien;
   const anfragen = suchanfragen(kategorien);
   const quellen = [];
@@ -176,10 +175,8 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
   const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8);
   for (const [i, p] of kandidaten.entries()) {
     melde(`Inhaltslücke ${i + 1}/${kandidaten.length}: ${p.name}`);
-    try {
-      const treffer = await suche(einstellungen, `${p.name} TikTok`, { mitInhalt: false, max: 10 });
-      p.tiktokTreffer = treffer.filter(t => /tiktok\.com/.test(t.url)).length;
-    } catch { p.tiktokTreffer = null; }
+    p.lueckeInfo = await messeLuecke(einstellungen, p.name);
+    p.insightLuecke = !!inInsights(p.name, insights.filter(t => t.luecke));
   }
   bewertet = bewertet.map(p => bewerte(p)).sort((a, b) => b.punkte - a.punkte);
   return {

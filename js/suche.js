@@ -73,10 +73,10 @@ export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 
   }));
 }
 
-export async function leseSeite(einstellungen, url) {
+export async function leseSeite(einstellungen, url, max = 8000) {
   const headers = { Accept: 'text/plain', 'X-Retain-Images': 'none' };
   if (einstellungen.schluessel.jina) headers.Authorization = `Bearer ${einstellungen.schluessel.jina}`;
   const r = await fetch(`https://r.jina.ai/${url}`, { headers });
   if (!r.ok) throw new Error(`Seite nicht lesbar (${r.status})`);
-  return (await r.text()).slice(0, 8000);
+  return (await r.text()).slice(0, max);
 }

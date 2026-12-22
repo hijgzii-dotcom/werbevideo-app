@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen' };
 
 export const STANDARD = {
   schluessel: { groq: '', openrouter: '', mistral: '', jina: '' },
@@ -19,9 +19,15 @@ export const ausLogbuch = i => { const l = ladeLogbuch(); l.splice(i, 1); schrei
 export const ladeLetztenScout = () => lies(K.letzter, null);
 export const speichereLetztenScout = s => schreib(K.letzter, s);
 
-export function heuteGenommen() {
+export const ladeInsights = () => lies(K.insights, '');
+export const speichereInsights = t => schreib(K.insights, t);
+export const ladeLetzteThemen = () => lies(K.themen, null);
+export const speichereLetzteThemen = t => schreib(K.themen, t);
+
+// art: 'produkt' oder 'thema' (alte Einträge ohne art sind Produkte)
+export function heuteGenommen(art = 'produkt') {
   const heute = new Date().toISOString().slice(0, 10);
-  return ladeLogbuch().filter(l => (l.datum || '').slice(0, 10) === heute).length;
+  return ladeLogbuch().filter(l => (l.datum || '').slice(0, 10) === heute && (l.art || 'produkt') === art).length;
 }
 
 // Bestätigte Provisionen merken (Produktname -> Prozent), damit sie beim nächsten Suchlauf gelten.

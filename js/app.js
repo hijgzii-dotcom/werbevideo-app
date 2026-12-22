@@ -1,4 +1,5 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
+import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE } from './themen.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -51,10 +52,12 @@ function pruefeSchluessel() {
   if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (Groq, OpenRouter oder Mistral)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0;
+  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = fehlt.length > 0;
 }
 function zeigeZaehler() {
   const n = S.heuteGenommen(), ziel = Math.min(S.ladeEinstellungen().plan.werbung, 25);
   $('#zaehler').textContent = `Heute genommen: ${n} von ${ziel} Werbeprodukten${ziel > LIMIT_PRO_TAG ? ' (Achtung: im Pilot sind nur 3 erlaubt)' : ''}`;
+  $('#themenZaehler').textContent = `Heute genommen: ${S.heuteGenommen('thema')} von ${S.ladeEinstellungen().plan.normal} normalen Videos`;
 }
 
 // ---------- Scout
@@ -63,7 +66,7 @@ $('#start').addEventListener('click', async () => {
   $('#fortschritt').classList.remove('versteckt'); $('#schritte').replaceChildren(); $('#ergebnis').replaceChildren();
   const melde = t => { $('#schritte').append(el('li', null, t)); };
   try {
-    const erg = await starteScout(S.ladeEinstellungen(), S.ladeLogbuch(), melde);
+    const erg = await starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), melde, leseInsights(S.ladeInsights()));
     const gemerkt = S.ladeProvisionen();
     erg.alle = erg.alle.map(p => gemerkt[p.name.toLowerCase()] != null ? bewerte({ ...p, provisionBestaetigt: gemerkt[p.name.toLowerCase()] }) : p).sort((a, b) => b.punkte - a.punkte);
     erg.top = erg.alle.filter(x => !x.ausgeschlossen.length).slice(0, 3);
@@ -92,26 +95,35 @@ function zeigeErgebnis(erg) {
   q.append(ql); box.append(q);
 }
 
+function lueckeText(p) {
+  if (p.insightLuecke) return 'Inhaltslücke laut TikTok';
+  const l = p.lueckeInfo || p.luecke;
+  return l ? `${l.passend} passende TikToks gefunden, davon ${l.frisch} aus den letzten 60 Tagen` : 'Inhaltslücke unbekannt';
+}
+
+function balkenZeile(name, wert, max) {
+  const z = el('div', 'zeile'), b = el('span', 'bar'), f = el('span', 'fill');
+  f.style.width = `${Math.round(100 * wert / max)}%`; b.append(f);
+  z.append(el('span', 'nm', name), b, el('span', 'wert', `${Math.round(wert)}/${max}`));
+  return z;
+}
+
 function produktKarte(p, i, erg) {
   const k = $('#produktkarte').content.firstElementChild.cloneNode(true);
   k.querySelector('.rang').textContent = `#${i + 1}`;
   k.querySelector('h2').textContent = p.name;
   k.querySelector('.punkte').textContent = `${p.punkte} P`;
   k.querySelector('.warum').textContent = p.warum || '';
-  k.querySelector('.hook').textContent = p.hook ? `Hook-Idee: „${p.hook}“` : '';
+  k.querySelector('.hook').textContent = p.hook ? `Erster Satz: „${p.hook}“` : '';
   const balken = k.querySelector('.balken');
   const max = { beliebtheit: GEWICHTE.beliebtheit, provision: GEWICHTE.provision, ungewoehnlich: GEWICHTE.ungewoehnlich, anlockend: GEWICHTE.anlockend, luecke: GEWICHTE.lueckeMax };
   const namen = { beliebtheit: 'Beliebtheit', provision: 'Provision', ungewoehnlich: 'Ungewöhnlich', anlockend: 'Anlockend', luecke: 'Lücke (Bonus)' };
-  for (const key of Object.keys(max)) {
-    const z = el('div', 'zeile'); z.append(el('span', 'nm', namen[key]));
-    const b = el('span', 'bar'); const f = el('span', 'fill'); f.style.width = `${Math.round(100 * p.teile[key] / max[key])}%`; b.append(f);
-    z.append(b, el('span', 'wert', `${Math.round(p.teile[key])}/${max[key]}`)); balken.append(z);
-  }
+  for (const key of Object.keys(max)) balken.append(balkenZeile(namen[key], p.teile[key], max[key]));
   const infos = [];
   infos.push(p.preis_eur != null ? `Preis ca. ${euro(p.preis_eur)}` : 'Preis unbekannt');
   const pct = p.provisionBestaetigt ?? p.provision_prozent;
   infos.push(`Provision ${p.provisionBestaetigt != null ? '' : 'geschätzt '}${Math.round(pct)} %${p.provisionEuro != null ? ` ≈ ${euro(p.provisionEuro)} pro Verkauf` : ''}`);
-  if (p.tiktokTreffer != null) infos.push(`${p.tiktokTreffer} TikTok-Treffer in der Suche`);
+  infos.push(lueckeText(p));
   if (p.kategorie) infos.push(p.kategorie);
   k.querySelector('.infos').textContent = infos.join(' · ');
   const inp = k.querySelector('.provision input'); if (p.provisionBestaetigt != null) inp.value = p.provisionBestaetigt;
@@ -135,12 +147,70 @@ function produktKarte(p, i, erg) {
   return k;
 }
 
+// ---------- Themen-Scout
+$('#insightsText').value = S.ladeInsights();
+$('#insightsText').addEventListener('input', () => S.speichereInsights($('#insightsText').value));
+
+// Screenshot verkleinern, damit das Hochladen schnell geht.
+async function alsKleinesBild(datei) {
+  const bild = await createImageBitmap(datei), f = Math.min(1, 1000 / bild.width, 2400 / bild.height);
+  const c = document.createElement('canvas'); c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+  c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+$('#insightsBilder').addEventListener('change', async ev => {
+  const dateien = [...ev.target.files].slice(0, 4), status = $('#insightsStatus');
+  if (!dateien.length) return;
+  status.textContent = 'KI liest die Screenshots …'; ev.target.disabled = true;
+  try {
+    const neu = await insightsAusBildern(S.ladeEinstellungen(), await Promise.all(dateien.map(alsKleinesBild)));
+    const alle = new Map([...neu, ...leseInsights($('#insightsText').value)].map(t => [t.thema.toLowerCase(), t]).reverse());
+    $('#insightsText').value = [...alle.values()].reverse().map(t => t.thema + (t.luecke ? ' *' : '')).join('\n');
+    S.speichereInsights($('#insightsText').value);
+    status.textContent = neu.length ? `${neu.length} Themen gelesen. Schau kurz, ob sie stimmen.` : 'Keine Themen erkannt. Du kannst sie auch selbst eintippen.';
+  } catch (e) { status.textContent = 'Fehler: ' + e.message; }
+  ev.target.disabled = false; ev.target.value = '';
+});
+
+$('#themenStart').addEventListener('click', async () => {
+  const knopf = $('#themenStart'); knopf.disabled = true; knopf.textContent = 'Sucht …';
+  $('#themenFortschritt').classList.remove('versteckt'); $('#themenSchritte').replaceChildren(); $('#themenErgebnis').replaceChildren();
+  const melde = t => { $('#themenSchritte').append(el('li', null, t)); };
+  try {
+    const erg = await starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde);
+    S.speichereLetzteThemen(erg);
+    melde(`Fertig: ${erg.ideen.length} Ideen bewertet.`);
+    zeigeThemen(erg);
+  } catch (e) { melde('Fehler: ' + e.message); }
+  finally { knopf.textContent = 'Themen suchen'; pruefeSchluessel(); }
+});
+
+function zeigeThemen(erg) {
+  const box = $('#themenErgebnis'); box.replaceChildren(el('h2', 'abschnitt', 'Deine besten Themen'));
+  const namen = { luecke: 'Inhaltslücke', viral: 'Gefragt', passend: 'Machbar' };
+  const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'TikTok-Trendseiten' };
+  erg.ideen.slice(0, 5).forEach((t, i) => {
+    const k = el('article', 'karte produkt'), kopf = el('div', 'kopf');
+    kopf.append(el('span', 'rang', `#${i + 1}`), el('h2', null, t.thema), el('span', 'punkte', `${t.punkte} P`));
+    const balken = el('div', 'balken');
+    for (const key of Object.keys(namen)) balken.append(balkenZeile(namen[key], t.teile[key], THEMEN_GEWICHTE[key]));
+    const nehmen = el('button', 'nehmen gross', 'Nehmen');
+    nehmen.addEventListener('click', () => {
+      S.zumLogbuch({ art: 'thema', name: t.thema, stil: t.stil, idee: t.idee, hook: t.hook, punkte: t.punkte });
+      nehmen.textContent = 'Im Logbuch ✓'; nehmen.disabled = true; zeigeZaehler();
+    });
+    k.append(kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
+      el('div', 'infos', [lueckeText(t), woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')), nehmen);
+    box.append(k);
+  });
+}
+
 function zeigeLogbuch() {
   const ul = $('#logliste'); ul.replaceChildren();
   const l = S.ladeLogbuch();
   if (!l.length) { ul.append(el('li', null, 'Noch leer.')); return; }
   l.forEach((e, i) => {
-    const li = el('li', null, `${(e.datum || '').slice(0, 10)} · ${e.name} · ${e.punkte ?? '?'} P`);
+    const li = el('li', null, `${(e.datum || '').slice(0, 10)} · ${e.art === 'thema' ? 'Thema: ' : ''}${e.name} · ${e.punkte ?? '?'} P`);
     const x = el('button', 'klein', 'Entfernen'); x.addEventListener('click', () => { S.ausLogbuch(i); zeigeLogbuch(); zeigeZaehler(); });
     li.append(' ', x); ul.append(li);
   });
@@ -149,4 +219,5 @@ function zeigeLogbuch() {
 // ---------- Start
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
+const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

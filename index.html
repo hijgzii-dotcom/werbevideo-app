@@ -13,7 +13,8 @@
 <header>
   <div class="logo">▶ Werbevideo-App</div>
   <nav>
-    <button data-tab="scout" class="aktiv">Scout</button>
+    <button data-tab="scout" class="aktiv">Produkte</button>
+    <button data-tab="themen">Themen</button>
     <button data-tab="logbuch">Logbuch</button>
     <button data-tab="einstellungen">Einstellungen</button>
   </nav>
@@ -29,12 +30,37 @@
       <button id="start" class="gross">Produkte suchen</button>
       <p class="hinweis" id="schluesselHinweis"></p>
     </div>
-    <div id="fortschritt" class="karte versteckt"><ol id="schritte"></ol></div>
+    <div id="fortschritt" class="karte versteckt"><ol id="schritte" class="schritte"></ol></div>
     <div id="ergebnis"></div>
   </section>
 
+  <section id="tab-themen" class="versteckt">
+    <div class="karte">
+      <h1>Themen-Scout</h1>
+      <p>Findet virale Themen für deine normalen Videos und sucht die mit wenig Konkurrenz auf TikTok (Inhaltslücke).</p>
+      <div class="zaehler" id="themenZaehler"></div>
+      <details id="insightsBox"><summary>Bessere Treffer: Creator Search Insights (freiwillig)</summary>
+        <p>Diese Liste gibt es nur in der TikTok-App. So holst du sie:</p>
+        <ol class="liste">
+          <li>In TikTok oben auf die Lupe tippen und „creator search insights“ suchen.</li>
+          <li>Oben auf „Anzeigen“ tippen und den Filter „Inhaltslücke“ wählen.</li>
+          <li>Screenshots von der Themenliste machen und hier auswählen.</li>
+        </ol>
+        <label class="datei">Screenshots auswählen (bis zu 4)<input id="insightsBilder" type="file" accept="image/*" multiple></label>
+        <p class="hinweis" id="insightsStatus"></p>
+        <label>Themen, eins pro Zeile. Ein * am Ende heißt Inhaltslücke.
+          <textarea id="insightsText" rows="5" placeholder="z. B. warum schwimmt eis oben *"></textarea></label>
+        <p class="klein-text">Die Bilder gehen zum Lesen an Mistral oder OpenRouter. Wähle nur Bilder, auf denen nichts Privates steht.</p>
+      </details>
+      <button id="themenStart" class="gross">Themen suchen</button>
+      <p class="hinweis" id="themenHinweis"></p>
+    </div>
+    <div id="themenFortschritt" class="karte versteckt"><ol id="themenSchritte" class="schritte"></ol></div>
+    <div id="themenErgebnis"></div>
+  </section>
+
   <section id="tab-logbuch" class="versteckt">
-    <div class="karte"><h1>Logbuch</h1><p>Produkte, die du genommen hast. Der Scout schlägt sie nicht noch einmal vor.</p><ul id="logliste" class="liste"></ul></div>
+    <div class="karte"><h1>Logbuch</h1><p>Produkte und Themen, die du genommen hast. Sie werden nicht noch einmal vorgeschlagen.</p><ul id="logliste" class="liste"></ul></div>
   </section>
 
   <section id="tab-einstellungen" class="versteckt">
@@ -68,7 +94,7 @@
       <button id="speichern" class="gross">Speichern</button>
       <p class="hinweis" id="gespeichert"></p>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

@@ -94,6 +94,13 @@ export async function frageKI(einstellungen, nachrichten, { json = true, tempera
   throw new Error('Alle KI-Anbieter fehlgeschlagen: ' + fehler.join(' | '));
 }
 
+// Liest Screenshots (data:-URLs) mit einer KI, die Bilder versteht. Groq hat dafür kein passendes Gratis-Modell.
+export async function liesBilder(einstellungen, text, bilder) {
+  if (!einstellungen.schluessel.mistral && !einstellungen.schluessel.openrouter) throw new Error('Zum Lesen von Screenshots brauchst du einen Mistral- oder OpenRouter-Schlüssel.');
+  const content = [{ type: 'text', text }, ...bilder.map(url => ({ type: 'image_url', image_url: { url } }))];
+  return frageKI(einstellungen, [{ role: 'user', content }], { ausschliessen: ['groq'], temperatur: 0 });
+}
+
 export function leseJSON(text) {
   const t = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
   try { return JSON.parse(t); } catch {}

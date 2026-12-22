@@ -1,0 +1,140 @@
+// Themen-Scout für normale Videos (ohne Produktlink):
+// sucht virale Themen, misst die Inhaltslücke auf TikTok und macht daraus fertige Video-Ideen.
+import { frageKI, liesBilder } from './ki.js';
+import { suche, leseSeite, wichtigsteStellen } from './suche.js';
+import { normName, kommtVor } from './scout.js';
+
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+export const THEMEN_GEWICHTE = { luecke: 45, viral: 35, passend: 20 };
+export const STILE = {
+  erklaer: 'Erklär- und Fakten-Video (Grafik + Stimme)',
+  grafik: 'Grafik-Showreel und Typo-Animation',
+  kibild: 'KI-Bilder animiert (z. B. Glas-Früchte)',
+  kiclip: 'Echte KI-Videoclips',
+};
+const TRENDS_URL = 'https://trends.google.com/trending?geo=DE&hours=168&sort=search-volume';
+const klemm = x => Math.max(0, Math.min(10, Number.isFinite(+x) ? +x : 0));
+
+// ---------- Inhaltslücke
+// Die Zahl in einem TikTok-Videolink enthält den Zeitpunkt des Hochladens. So sieht man das Alter ohne TikTok-Zugang.
+export function videoAlterTage(url, jetzt = Date.now()) {
+  const m = /tiktok\.com\/@[^/]+\/(?:video|photo)\/(\d{15,20})/.exec(url || '');
+  if (!m) return null;
+  const tage = (jetzt - Number(BigInt(m[1]) >> 32n) * 1000) / 86400000;
+  return tage >= -1 && tage < 4000 ? Math.max(0, tage) : null;
+}
+
+// Liefert { passend, frisch, punkte 0..10 } oder null, wenn die Suche nichts Brauchbares geliefert hat.
+export function rechneLuecke(begriff, treffer, jetzt = Date.now()) {
+  const videos = treffer.map(t => ({ ...t, alter: videoAlterTage(t.url, jetzt) })).filter(t => t.alter != null);
+  if (!videos.length) return null; // nichts gefunden heißt nicht automatisch Lücke
+  const passend = videos.filter(v => kommtVor(begriff, `${v.titel} ${v.beschreibung}`));
+  const frisch = passend.filter(v => v.alter <= 60).length;
+  const punkte = Math.max(0, 8 - passend.length * 0.4 - frisch * 1); // geschätzt: höchstens 8, 10 gibt es nur mit Bestätigung von TikTok
+  return { passend: passend.length, frisch, punkte: Math.round(punkte * 10) / 10 };
+}
+
+export async function messeLuecke(einstellungen, begriff) {
+  try { return rechneLuecke(begriff, await suche(einstellungen, `site:tiktok.com ${begriff}`, { mitInhalt: false, max: 10 })); }
+  catch { return null; }
+}
+
+// ---------- Creator Search Insights (eigene Themenliste des Nutzers)
+// Eine Zeile = ein Thema. Ein * am Ende heißt: TikTok zeigt dafür selbst eine Inhaltslücke an.
+export function leseInsights(text) {
+  return (text || '').split('\n').map(z => z.trim()).filter(Boolean).slice(0, 40)
+    .map(z => ({ thema: z.replace(/\s*\*+\s*$/, '').trim(), luecke: /\*\s*$/.test(z) })).filter(z => z.thema);
+}
+
+export const inInsights = (name, insights) => insights.find(t => normName(t.thema) === normName(name) || kommtVor(t.thema, name)) || null;
+
+export async function insightsAusBildern(einstellungen, bilder) {
+  const r = await liesBilder(einstellungen, `Das sind Screenshots aus "Creator Search Insights" in der TikTok-App.
+Lies alle Suchthemen ab, genau so geschrieben wie im Bild. Erfinde nichts. Buttons, Menüs, Uhrzeit und Namen von Konten sind keine Themen.
+luecke = true, wenn beim Thema oder als gewählter Filter "Inhaltslücke", "Content Gap" oder "Search Gap" steht, sonst false.
+Antworte exakt so: {"themen":[{"thema":"...","luecke":true}]}`, bilder);
+  return (Array.isArray(r.daten?.themen) ? r.daten.themen : []).filter(t => t && typeof t.thema === 'string' && t.thema.trim())
+    .map(t => ({ thema: t.thema.replace(/[\n*]/g, ' ').trim().slice(0, 80), luecke: t.luecke === true }));
+}
+
+// ---------- Trends
+export function leseGoogleTrends(text) {
+  return [...text.matchAll(/^[|\s]*([^|\n]+?)\s+(\d+(?:[.,]\d+)?[KM]?\+)\s+searches/gm)].map(m => ({ thema: m[1].trim(), volumen: m[2] })).slice(0, 30);
+}
+
+const SYSTEM = `Du planst kurze TikTok-Videos für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies, einfaches Deutsch.
+Die Videos entstehen komplett am Computer: Grafik, Schrift, Stimme und KI-Bilder. Es gibt keine Kamera und keine echten Personen.
+Verboten: Unglücke, Verbrechen, Todesfälle, Krankheiten und Gesundheitstipps, Krieg, Parteipolitik, Finanztipps, Gerüchte, echte Personen, Vereine, geschützte Figuren und Logos.
+Erfinde keine Fakten und keine Zahlen.`;
+
+function ideenPrompt(insights, trends, quellen, stile, schonGemacht) {
+  return `Wähle bis zu 10 Themen, die gerade viele Leute interessieren, und mach aus jedem eine Video-Idee mit etwa 30 Sekunden.
+Erlaubte Stile (nur diese Kürzel verwenden): ${stile.map(s => `${s} = ${STILE[s]}`).join('; ')}.
+Bevorzuge zuerst Liste A, vor allem Themen mit Inhaltslücke, dann C, dann B. In B stehen viele Nachrichten und Namen: nimm daraus nur, was als neutrales Erklärvideo taugt.
+Nimm genaue Themen statt Oberbegriffe. Gut: "Warum schwimmt Eis oben". Schlecht: "Wissenschaft".
+${schonGemacht.length ? `Schon gemacht, nicht noch einmal: ${schonGemacht.slice(0, 40).join('; ')}.` : ''}
+viral 0 bis 10: wie stark das Thema laut den Listen gerade gefragt ist.
+passend 0 bis 10: wie gut es nur mit Grafik, Stimme oder KI-Bildern geht.
+suchbegriff: 2 bis 4 Wörter, so wie jemand auf TikTok danach sucht.
+herkunft: "A", "B" oder "C".
+Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"C","viral":7,"passend":8,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"erster Satz im Video"}]}
+heikel = true, wenn das Thema unter die Verbote fällt.
+
+LISTE A, Creator Search Insights von TikTok:
+${insights.length ? insights.map(t => `- ${t.thema}${t.luecke ? ' (Inhaltslücke)' : ''}`).join('\n') : '(leer)'}
+
+LISTE B, Google Trends Deutschland, letzte 7 Tage:
+${trends.length ? trends.map(t => `- ${t.thema} (${t.volumen} Suchen)`).join('\n') : '(leer)'}
+
+LISTE C, Webseiten über TikTok-Trends:
+${quellen.length ? quellen.map(q => `${q.titel}\n${wichtigsteStellen(q.inhalt || q.beschreibung, 1800)}`).join('\n---\n') : '(leer)'}`;
+}
+
+export function bewerteThema(i) {
+  const l = i.insightLuecke ? 10 : i.luecke ? i.luecke.punkte : 4; // 4 = unbekannt, vorsichtig geschätzt
+  const teile = { luecke: THEMEN_GEWICHTE.luecke * l / 10, viral: THEMEN_GEWICHTE.viral * klemm(i.viral) / 10, passend: THEMEN_GEWICHTE.passend * klemm(i.passend) / 10 };
+  return { ...i, teile, punkte: Math.round(teile.luecke + teile.viral + teile.passend) };
+}
+
+export async function starteThemenScout(einstellungen, insightsText, logbuch, melde = () => {}) {
+  const stile = einstellungen.plan.stile.filter(s => STILE[s]);
+  if (!stile.length) throw new Error('Wähle unter Einstellungen mindestens einen Stil für normale Videos.');
+  const insights = leseInsights(insightsText);
+  const datum = new Date(), wann = `${MONATE[datum.getMonth()]} ${datum.getFullYear()}`;
+
+  melde('Lese Google Trends für Deutschland …');
+  let trends = [];
+  try { trends = leseGoogleTrends(await leseSeite(einstellungen, TRENDS_URL, 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
+
+  const quellen = [];
+  const anfragen = [`TikTok Trends Deutschland diese Woche ${wann}`, `virale TikTok Videoideen ohne Gesicht ${wann}`];
+  if (stile.some(s => s === 'kibild' || s === 'kiclip')) anfragen.push(`virale KI Videos TikTok Trend ${wann}`);
+  for (const a of anfragen) {
+    melde(`Suche: ${a}`);
+    try {
+      for (const q of (await suche(einstellungen, a, { max: 5 })).filter(q => (q.inhalt || '').length >= 400).slice(0, 2)) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
+    } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
+  }
+  if (!insights.length && !trends.length && !quellen.length) throw new Error('Keine Trends gefunden. Prüfe den Jina-Schlüssel und die Internetverbindung.');
+
+  melde(`KI wählt aus ${insights.length} TikTok-Themen, ${trends.length} Google-Trends und ${quellen.length} Webseiten …`);
+  const schonGemacht = logbuch.map(l => l.name);
+  const zuKurz = einstellungen.schluessel.groq ? 3 : 6; // Groq erlaubt nur kleine Anfragen
+  const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: ideenPrompt(insights, trends, quellen.slice(0, zuKurz), stile, schonGemacht) }], { temperatur: 0.6 });
+  const gesehen = new Set();
+  let ideen = (Array.isArray(r.daten?.ideen) ? r.daten.ideen : []).filter(i => {
+    if (!i || !i.thema || i.heikel === true) return false;
+    const n = normName(i.thema);
+    if (gesehen.has(n) || schonGemacht.some(s => normName(s) === n)) return false;
+    gesehen.add(n); return true;
+  }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema, insightLuecke: !!inInsights(i.thema, insights.filter(t => t.luecke)) }));
+  if (!ideen.length) throw new Error('Die KI hat keine passenden Themen gefunden. Versuch es noch einmal.');
+
+  ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
+  for (const [n, i] of ideen.slice(0, 6).entries()) {
+    melde(`Inhaltslücke ${n + 1}/${Math.min(6, ideen.length)}: ${i.suchbegriff}`);
+    i.luecke = await messeLuecke(einstellungen, i.suchbegriff);
+  }
+  ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
+  return { zeit: new Date().toISOString(), ki: `${r.anbieter} (${r.modell})`, ideen, quellen: quellen.map(q => ({ titel: q.titel, url: q.url })) };
+}

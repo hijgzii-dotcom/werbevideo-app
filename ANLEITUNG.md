@@ -26,6 +26,13 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 3. Bei den Top 3 die echte Provision aus dem TikTok-Affiliate-Marktplatz eintragen und „Neu bewerten“.
 4. „Nehmen“ legt das Produkt ins Logbuch, damit es nicht doppelt kommt.
 
+## Themen für normale Videos
+
+1. Tab „Themen“, dann „Themen suchen“ (ca. 2 Minuten). Quellen: Google Trends und Trend-Webseiten.
+2. Besser: Screenshots aus Creator Search Insights (Filter „Inhaltslücke“) auswählen. Die KI liest die Themen ab.
+   TikTok bietet diese Liste nur in der eigenen App an, darum geht das nicht automatisch.
+3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
+
 ## Punkte
 
 Beliebtheit 35 · Provision 25 · Ungewöhnlich 20 · Anlockend 20 · Bonus Inhaltslücke bis 10.
