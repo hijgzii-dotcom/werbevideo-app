@@ -38,7 +38,9 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 
 Die App liest bis zu 6 öffentliche Kategorieseiten von TikTok Shop USA, höchstens einmal am Tag. Deutsche Zahlen zeigt TikTok nicht öffentlich.
 Die Verkäufe ergeben die Beliebtheit (1.000 = 6, 10.000 = 8, 100.000 = 10 von 10). Ab dem zweiten Tag siehst du, was dazugekommen ist.
-Prüfe vor dem Video, ob es das Produkt auch in TikTok Shop Deutschland gibt. Der Euro-Preis ist grob aus Dollar umgerechnet.
+Danach sucht die App bei den besten US-Produkten im deutschen Internet, und die KI prüft anhand der Treffer, ob es das hier zu kaufen gibt.
+Was nicht gefunden wird, fliegt raus. Findet sie einen deutschen Preis, nimmt sie ihn, sonst ist der Euro-Preis grob aus Dollar umgerechnet.
+Ob das Produkt im deutschen TikTok Shop für Affiliates freigegeben ist, siehst du erst in TikTok.
 TikTok erlaubt automatisches Auslesen in seinen Regeln nicht ohne Zustimmung. Sperrt TikTok die Seiten, läuft die Suche ohne diese Zahlen weiter.
 
 ## Punkte
@@ -49,6 +51,6 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 ## Gratis-Grenzen (Stand Dez. 2026)
 
-Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 Punkte, ein Themenlauf ca. 21.
-Jeden Tag beides reicht also ca. 18 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
+Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 bis 46 Punkte, ein Themenlauf ca. 21.
+Jeden Tag beides reicht also ca. 15 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
 Mistral: 1 Mrd. Token pro Monat. OpenRouter: 50 Anfragen am Tag. Groq: 100 Anfragen am Tag pro Modell.

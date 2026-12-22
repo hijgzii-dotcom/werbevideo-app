@@ -109,7 +109,14 @@ function lueckeText(p) {
 const ganz = n => new Intl.NumberFormat('de-DE').format(n);
 function verkaufText({ verkauft, preisUsd, zuwachs }) {
   const plus = zuwachs?.plus > 0 ? `, +${ganz(zuwachs.plus)} seit ${new Date(zuwachs.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : '';
-  return `In den USA ca. ${ganz(verkauft)}-mal verkauft${plus}${preisUsd != null ? ` (dort ${ganz(preisUsd)} $)` : ''}. Schau in TikTok nach, ob es das auch in Deutschland gibt.`;
+  return `In den USA ca. ${ganz(verkauft)}-mal verkauft${plus}${preisUsd != null ? ` (dort ${ganz(preisUsd)} $)` : ''}.`;
+}
+
+function deutschlandText(p) {
+  const d = p.deutschland;
+  if (d?.status !== 'ja') return 'In Deutschland: noch unklar. Schau kurz in TikTok nach, ob es das gibt.';
+  let ort = ''; try { ort = ` bei ${new URL(d.url).hostname.replace(/^www\./, '')}`; } catch {}
+  return `In Deutschland gefunden${ort}${d.preis != null ? ` für ${euro(d.preis)}` : ''}.`;
 }
 
 function balkenZeile(name, wert, max) {
@@ -126,7 +133,7 @@ function produktKarte(p, i, erg) {
   k.querySelector('.punkte').textContent = `${p.punkte} P`;
   k.querySelector('.warum').textContent = p.warum || '';
   k.querySelector('.hook').textContent = p.hook ? `Erster Satz: „${p.hook}“` : '';
-  if (p.us) k.querySelector('.hook').before(el('p', 'verkauf', verkaufText(p.us)));
+  if (p.us) k.querySelector('.hook').before(el('p', 'verkauf', verkaufText(p.us)), el('p', 'verkauf', deutschlandText(p)));
   const balken = k.querySelector('.balken');
   const max = { beliebtheit: GEWICHTE.beliebtheit, provision: GEWICHTE.provision, ungewoehnlich: GEWICHTE.ungewoehnlich, anlockend: GEWICHTE.anlockend, luecke: GEWICHTE.lueckeMax };
   const namen = { beliebtheit: 'Beliebtheit', provision: 'Provision', ungewoehnlich: 'Ungewöhnlich', anlockend: 'Anlockend', luecke: 'Lücke (Bonus)' };
@@ -150,6 +157,7 @@ function produktKarte(p, i, erg) {
   });
   const ql = k.querySelector('.quellen');
   (p.quellenUrls || []).slice(0, 3).forEach((u, j) => { ql.append(sichererLink(u, `Quelle ${j + 1}`), document.createTextNode(' ')); });
+  if (p.deutschland?.url) ql.append(sichererLink(p.deutschland.url, 'Angebot in Deutschland'));
   k.querySelector('.nehmen').addEventListener('click', () => {
     const ziel = S.ladeEinstellungen().plan.werbung;
     if (S.heuteGenommen() >= ziel && !confirm(`Du hast heute schon ${ziel} Produkte genommen (dein Tagesplan). Trotzdem nehmen?`)) return;

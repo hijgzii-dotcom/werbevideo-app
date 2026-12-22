@@ -106,7 +106,51 @@ LISTE:
 ${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kategorie, original: p.us?.titel.slice(0, 100), preis_eur: p.preis_eur, warum: p.warum })))}`;
 }
 
-const zahl = (x, d = 0) => (Number.isFinite(+x) ? +x : d);
+// Offene Frage bei US-Produkten: Gibt es das auch in Deutschland, und was kostet es hier?
+// Die KI darf nur anhand der Suchtreffer antworten. Ihre Antwort zählt nur mit gültigem Treffer als Beleg.
+const MAX_DE_PRUEFUNG = 6;
+
+function deutschlandPrompt(liste) {
+  return `Prüfe für jedes Produkt anhand der deutschen Suchtreffer, ob man es (oder ein praktisch gleiches Produkt) in Deutschland kaufen kann.
+Nutze nur die Treffer, nicht dein Vorwissen. Ein Artikel oder Video ohne Kaufmöglichkeit ist kein Beleg.
+status: "ja" = mindestens ein Treffer ist ein Angebot für so ein Produkt in Deutschland, "nein" = die Treffer zeigen nur andere Produkte, "unklar" = nicht zu erkennen.
+treffer = Nummer des besten Treffers oder null. preis_eur = Preis genau so, wie er in diesem Treffer steht, sonst null.
+Antworte exakt so: {"antworten":[{"nr":0,"status":"ja","treffer":2,"preis_eur":19.99}]}
+
+${liste.map(({ p, treffer }, nr) => `PRODUKT ${nr}: ${p.name} (US-Titel: ${p.us.titel.slice(0, 100)})\n${treffer.map((t, i) => `  [${i}] ${t.titel} | ${t.url} | ${(t.beschreibung || '').slice(0, 220)}`).join('\n')}`).join('\n\n')}`;
+}
+
+export function preisImText(preis, text) {
+  const [ganz, cent] = Number(preis).toFixed(2).split('.');
+  return new RegExp(`(^|[^\\d.,])${ganz}(${cent === '00' ? '([.,]00)?' : `[.,]${cent}`})(?![\\d]|[.,]\\d)`).test(text);
+}
+
+async function pruefeDeutschland(einstellungen, produkte, melde) {
+  const liste = [];
+  for (const [i, p] of produkte.entries()) {
+    melde(`Gibt es das in Deutschland? ${i + 1}/${produkte.length}: ${p.name}`);
+    try {
+      const treffer = await suche(einstellungen, `${p.name} kaufen Preis €`, { mitInhalt: false, max: 8 });
+      if (treffer.length) liste.push({ p, treffer });
+    } catch (e) { melde(`Prüfung übersprungen: ${e.message}`); }
+  }
+  if (!liste.length) return;
+  try {
+    const r = await frageKI(einstellungen, [{ role: 'system', content: 'Du prüfst Fakten streng anhand von Suchtreffern und antwortest nur mit JSON.' }, { role: 'user', content: deutschlandPrompt(liste) }], { temperatur: 0 });
+    for (const a of Array.isArray(r.daten.antworten) ? r.daten.antworten : []) {
+      const eintrag = a?.nr == null ? null : liste[+a.nr];
+      if (!eintrag) continue;
+      const beleg = a.treffer == null ? null : eintrag.treffer[+a.treffer];
+      const status = a.status === 'ja' && beleg ? 'ja' : a.status === 'nein' ? 'nein' : 'unklar';
+      const preis = zahl(a.preis_eur, null);
+      const echterPreis = status === 'ja' && preis > 0 && preisImText(preis, `${beleg.titel} ${beleg.beschreibung}`);
+      eintrag.p.deutschland = { status, url: status === 'ja' ? beleg.url : null, preis: echterPreis ? preis : null };
+      if (echterPreis) eintrag.p.preis_eur = preis;
+    }
+  } catch (e) { melde(`Deutschland-Prüfung übersprungen: ${e.message}`); }
+}
+
+const zahl = (x, d = 0) => (x != null && Number.isFinite(+x) ? +x : d);
 const klemm = x => Math.max(0, Math.min(10, zahl(x)));
 
 // Inhaltslücke: von TikTok bestätigt (Creator Search Insights) = volle Punkte, sonst aus der TikTok-Suche geschätzt.
@@ -130,6 +174,7 @@ export function bewerte(p) {
   if (p.gesundheitsversprechen) gruende.push('braucht Gesundheitsversprechen');
   if (p.provisionBestaetigt != null && p.provisionBestaetigt < FILTER.provisionMinProzent) gruende.push(`Provision unter ${FILTER.provisionMinProzent} %`);
   if (p.provisionBestaetigt != null && euro != null && euro < FILTER.provisionMinEuro) gruende.push(`unter ${FILTER.provisionMinEuro} € pro Verkauf`);
+  if (p.deutschland?.status === 'nein') gruende.push('in Deutschland nicht gefunden');
   if (p.echt === false) gruende.push('von der Prüf-KI als unecht markiert');
   if (p.konkret != null && klemm(p.konkret) < FILTER.konkretMin) gruende.push('zu ungenau, kein bestimmtes Produkt');
   if (p.imLogbuch) gruende.push('schon im Logbuch');
@@ -206,6 +251,12 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
 
   const imLog = p => logbuch.some(l => normName(l.name) === normName(p.name) || kommtVor(l.name, p.name));
   let bewertet = produkte.map(p => bewerte({ ...p, imLogbuch: imLog(p) })).sort((a, b) => b.punkte - a.punkte);
+
+  const offen = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8).filter(p => p.us).slice(0, MAX_DE_PRUEFUNG);
+  if (offen.length) {
+    await pruefeDeutschland(einstellungen, offen, melde);
+    bewertet = bewertet.map(p => bewerte(p)).sort((a, b) => b.punkte - a.punkte);
+  }
 
   // Inhaltslücke für die besten 5 schätzen
   const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 5);
