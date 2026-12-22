@@ -12,7 +12,7 @@ lässt zwei KIs prüfen und schlägt die 3 besten vor. Alles kostenlos, kein Ser
 | Jina | Reserve für die Suche | https://jina.ai/api-dashboard/key-manager | optional |
 | Groq | KI 1 | https://console.groq.com/keys | eine KI ist Pflicht |
 | OpenRouter | KI 2 (zweite Meinung) | https://openrouter.ai/keys | empfohlen |
-| Mistral | Ersatz-KI | https://console.mistral.ai/api-keys | optional |
+| Mistral | Ersatz-KI, seit Ende Nov. 2026 nicht mehr gratis | https://console.mistral.ai/api-keys | nein |
 
 Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeichert.
 
@@ -65,4 +65,4 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 bis 46 Punkte, ein Themenlauf ca. 21.
 Jeden Tag beides reicht also ca. 15 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
-Mistral: 1 Mrd. Token pro Monat. OpenRouter: 50 Anfragen am Tag. Groq: 100 Anfragen am Tag pro Modell.
+OpenRouter: 50 Anfragen am Tag. Groq: 100 Anfragen am Tag pro Modell.

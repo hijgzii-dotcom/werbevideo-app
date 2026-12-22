@@ -1,5 +1,6 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE } from './themen.js';
+import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
 import * as S from './speicher.js';
@@ -46,12 +47,17 @@ $('#speichern').addEventListener('click', () => {
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
   S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
   $('#gespeichert').textContent = 'Gespeichert.';
-  pruefeSchluessel();
+  pruefeSchluessel(); testeSchluessel();
 });
+async function testeSchluessel() {
+  const ul = $('#schluesselTest'); ul.replaceChildren(el('li', null, 'Schlüssel werden geprüft …'));
+  const erg = await pruefeAlle(S.ladeEinstellungen().schluessel);
+  ul.replaceChildren(...(erg.length ? erg.map(e => el('li', null, `${e.ok ? '✅' : '❌'} ${e.name}: ${e.text}`)) : [el('li', null, 'Noch kein Schlüssel eingetragen.')]));
+}
 function pruefeSchluessel() {
   const s = S.ladeEinstellungen().schluessel, fehlt = [];
   if (!s.firecrawl && !s.jina) fehlt.push('Firecrawl (Suche)');
-  if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (Groq, OpenRouter oder Mistral)');
+  if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0;
   $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = fehlt.length > 0;
@@ -66,13 +72,19 @@ function zeigeZaehler() {
   $('#themenZaehler').textContent = `Heute genommen: ${S.heuteGenommen('thema')} von ${S.ladeEinstellungen().plan.normal} normalen Videos`;
 }
 
+// Bildschirm anlassen, solange gesucht wird. Sonst kappt das Handy die Verbindung.
+async function mitWachemBildschirm(tun) {
+  let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
+  try { return await tun(); } finally { try { await wach?.release(); } catch { /* egal */ } }
+}
+
 // ---------- Scout
 $('#start').addEventListener('click', async () => {
   const knopf = $('#start'); knopf.disabled = true; knopf.textContent = 'Sucht …';
   $('#fortschritt').classList.remove('versteckt'); $('#schritte').replaceChildren(); $('#ergebnis').replaceChildren();
   const melde = t => { $('#schritte').append(el('li', null, t)); };
   try {
-    const erg = await starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), melde, leseInsights(S.ladeInsights()));
+    const erg = await mitWachemBildschirm(() => starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), melde, leseInsights(S.ladeInsights())));
     const gemerkt = S.ladeProvisionen();
     erg.alle = erg.alle.map(p => gemerkt[p.name.toLowerCase()] != null ? bewerte({ ...p, provisionBestaetigt: gemerkt[p.name.toLowerCase()] }) : p).sort((a, b) => b.punkte - a.punkte);
     erg.top = erg.alle.filter(x => !x.ausgeschlossen.length).slice(0, 3);
@@ -198,7 +210,7 @@ $('#themenStart').addEventListener('click', async () => {
   $('#themenFortschritt').classList.remove('versteckt'); $('#themenSchritte').replaceChildren(); $('#themenErgebnis').replaceChildren();
   const melde = t => { $('#themenSchritte').append(el('li', null, t)); };
   try {
-    const erg = await starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde);
+    const erg = await mitWachemBildschirm(() => starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde));
     S.speichereLetzteThemen(erg);
     melde(`Fertig: ${erg.ideen.length} Ideen bewertet.`);
     zeigeThemen(erg);

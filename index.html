@@ -52,7 +52,7 @@
         <p class="hinweis" id="insightsStatus"></p>
         <label>Themen, eins pro Zeile. Ein * am Ende heißt Inhaltslücke.
           <textarea id="insightsText" rows="5" placeholder="z. B. warum schwimmt eis oben *"></textarea></label>
-        <p class="klein-text">Die Bilder gehen zum Lesen an Mistral oder OpenRouter. Wähle nur Bilder, auf denen nichts Privates steht.</p>
+        <p class="klein-text">Die Bilder gehen zum Lesen an OpenRouter. Wähle nur Bilder, auf denen nichts Privates steht.</p>
       </details>
       <button id="themenStart" class="gross">Themen suchen</button>
       <p class="hinweis" id="themenHinweis"></p>
@@ -76,11 +76,11 @@
         <input id="k-jina" type="password" autocomplete="off" placeholder="jina_..."></label>
       <label>Apify (Creator Search Insights, jeden Monat 5 $ gratis) <a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Schlüssel holen</a>
         <input id="k-apify" type="password" autocomplete="off" placeholder="apify_api_..."></label>
-      <label>Groq (KI) <a target="_blank" rel="noopener" href="https://console.groq.com/keys">Schlüssel holen</a>
+      <label>Groq (KI, empfohlen) <a target="_blank" rel="noopener" href="https://console.groq.com/keys">Schlüssel holen</a>
         <input id="k-groq" type="password" autocomplete="off" placeholder="gsk_..."></label>
-      <label>OpenRouter (KI, zweite Meinung) <a target="_blank" rel="noopener" href="https://openrouter.ai/keys">Schlüssel holen</a>
+      <label>OpenRouter (KI, wichtig) <a target="_blank" rel="noopener" href="https://openrouter.ai/keys">Schlüssel holen</a>
         <input id="k-openrouter" type="password" autocomplete="off" placeholder="sk-or-..."></label>
-      <label>Mistral (KI, Ersatz) <a target="_blank" rel="noopener" href="https://console.mistral.ai/api-keys">Schlüssel holen</a>
+      <label>Mistral (nur mit bezahltem Zugang, sonst leer lassen) <a target="_blank" rel="noopener" href="https://console.mistral.ai/api-keys">Schlüssel holen</a>
         <input id="k-mistral" type="password" autocomplete="off" placeholder="optional"></label>
       <label>Bevorzugte Kategorien (mit Komma getrennt)
         <input id="kategorien" type="text"></label>
@@ -98,10 +98,11 @@
         <label class="check"><input type="checkbox" value="kibild"> KI-Bilder animiert, z. B. Glas-Früchte (einige pro Tag)</label>
         <label class="check"><input type="checkbox" value="kiclip"> Echte KI-Videoclips (1 bis 3 pro Tag, oft Warteschlange)</label>
       </fieldset>
-      <button id="speichern" class="gross">Speichern</button>
+      <button id="speichern" class="gross">Speichern und Schlüssel prüfen</button>
       <p class="hinweis" id="gespeichert"></p>
+      <ul id="schluesselTest" class="liste"></ul>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin geht nur die Sprache Deutsch und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin geht nur die Sprache Deutsch und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

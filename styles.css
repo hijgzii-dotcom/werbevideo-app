@@ -30,3 +30,4 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .videokopf{position:sticky;top:0;z-index:1;display:flex;gap:12px;align-items:center;background:var(--bg);padding:14px 4px}.videokopf h1{flex:1;margin:0;font-size:19px;overflow-wrap:anywhere}.videokopf .klein{padding:8px 12px}
 #videoseite video{display:block;width:100%;max-width:300px;aspect-ratio:9/16;margin:0 auto 12px;border-radius:12px;background:#000}
 .achtung{border-left:3px solid var(--a);padding-left:10px;font-size:14px}
+.schritte li,.achtung,.hinweis{overflow-wrap:anywhere}

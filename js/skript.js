@@ -132,10 +132,9 @@ export async function schreibeSkript(einstellungen, thema, melde = () => {}) {
 
   melde('Zweite KI prüft die Fakten …');
   const offen = [...new Set(szenen.flatMap(s => unbelegteZahlen(s, quelltext)))];
-  const andere = ['groq', 'openrouter', 'mistral'].some(id => id !== r.anbieter && einstellungen.schluessel[id]);
   let geprueft = false;
   try {
-    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen) }], { temperatur: 0, ...(andere ? { ausschliessen: [r.anbieter] } : {}) });
+    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen) }], { temperatur: 0, lieberNicht: r.anbieter, nichtModell: r.modell });
     const urteile = Array.isArray(p.daten?.pruefung) ? p.daten.pruefung : [];
     geprueft = urteile.length > 0;
     szenen = szenen.map((s, nr) => {

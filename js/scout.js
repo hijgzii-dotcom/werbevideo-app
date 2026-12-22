@@ -232,8 +232,7 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   melde(`${produkte.length} belegte Produkte gefunden. KI 2 prüft gegen …`);
 
   // Zweite Meinung: anderer Anbieter, wenn ein Schlüssel da ist, sonst ein anderes Modell.
-  const andererAnbieterDa = ['groq', 'openrouter', 'mistral'].some(id => id !== r1.anbieter && einstellungen.schluessel[id]);
-  const andererPruefer = einstellungen.zweiteKIandererAnbieter && andererAnbieterDa ? { ausschliessen: [r1.anbieter] } : { nichtModell: r1.modell };
+  const andererPruefer = { nichtModell: r1.modell, ...(einstellungen.zweiteKIandererAnbieter ? { lieberNicht: r1.anbieter } : {}) };
   if (produkte.length) {
     try {
       const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], andererPruefer);

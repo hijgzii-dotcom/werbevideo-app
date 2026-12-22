@@ -14,7 +14,9 @@ async function holeMitTempo(url, optionen) {
     const jetzt = Date.now(), start = Math.max(jetzt, naechsterStart);
     naechsterStart = start + ABSTAND_MS;
     if (start > jetzt) await warte(start - jetzt);
-    const r = await fetch(url, optionen);
+    let r;
+    try { r = await fetch(url, optionen); }
+    catch { if (versuch >= 2) throw new Error('keine Verbindung'); await warte(3000 * (versuch + 1)); continue; } // Handynetz kurz weg
     if (r.status !== 429 || versuch >= WARTEN_429_MS.length) return r;
     await warte(WARTEN_429_MS[versuch]);
   }
