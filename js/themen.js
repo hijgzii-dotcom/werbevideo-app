@@ -13,6 +13,8 @@ export const STILE = {
   kibild: 'KI-Bilder animiert (z. B. Glas-Früchte)',
   kiclip: 'Echte KI-Videoclips',
 };
+// Nur diese Stile kann „Video machen“ schon bauen. Themen für andere Stile würden als Erklärvideo nicht funktionieren.
+export const FERTIGE_STILE = ['erklaer'];
 const TRENDS_URL = 'https://trends.google.com/trending?geo=DE&hours=168&sort=search-volume';
 const klemm = x => Math.max(0, Math.min(10, Number.isFinite(+x) ? +x : 0));
 
@@ -31,7 +33,8 @@ export function rechneLuecke(begriff, treffer, jetzt = Date.now()) {
   if (!videos.length) return null; // nichts gefunden heißt nicht automatisch Lücke
   const passend = videos.filter(v => kommtVor(begriff, `${v.titel} ${v.beschreibung}`));
   const frisch = passend.filter(v => v.alter <= 60).length;
-  const punkte = Math.max(0, 8 - passend.length * 0.4 - frisch * 1); // geschätzt: höchstens 8, 10 gibt es nur mit Bestätigung von TikTok
+  // Gar kein Treffer ist ein schwaches Zeichen: Die Websuche kennt nur einen kleinen Teil der TikToks.
+  const punkte = !passend.length ? 6 : Math.max(0, 8 - passend.length * 0.4 - frisch * 1); // geschätzt: höchstens 8, 10 gibt es nur mit Bestätigung von TikTok
   return { passend: passend.length, frisch, punkte: Math.round(punkte * 10) / 10 };
 }
 
@@ -64,7 +67,7 @@ export function leseGoogleTrends(text) {
 }
 
 const SYSTEM = `Du planst kurze TikTok-Videos für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies, einfaches Deutsch.
-Die Videos entstehen komplett am Computer: Grafik, Schrift, Stimme und KI-Bilder. Es gibt keine Kamera und keine echten Personen.
+Die Videos sind Erklärvideos und entstehen komplett am Computer: einfache Grafiken, Schrift und eine Sprecherstimme. Es gibt keine Kamera, keine gefilmten Szenen und keine echten Personen.
 Verboten: Unglücke, Verbrechen, Todesfälle, Krankheiten und Gesundheitstipps, Krieg, Parteipolitik, Finanztipps, Gerüchte, echte Personen, Vereine, geschützte Figuren und Logos.
 Erfinde keine Fakten und keine Zahlen.`;
 
@@ -72,14 +75,19 @@ function ideenPrompt(insights, trends, quellen, stile, schonGemacht) {
   return `Wähle bis zu 10 Themen, die gerade viele Leute interessieren, und mach aus jedem eine Video-Idee mit etwa 30 Sekunden.
 Erlaubte Stile (nur diese Kürzel verwenden): ${stile.map(s => `${s} = ${STILE[s]}`).join('; ')}.
 Bevorzuge zuerst Liste A, vor allem Themen mit Inhaltslücke, dann C, dann B. In B stehen viele Nachrichten und Namen: nimm daraus nur, was als neutrales Erklärvideo taugt.
-Nimm genaue Themen statt Oberbegriffe. Gut: "Warum schwimmt Eis oben". Schlecht: "Wissenschaft".
+Jedes Thema muss eine genaue Wissensfrage sein, die man in 30 Sekunden mit nachprüfbaren Fakten beantworten kann (Natur, Tiere, Weltall, Körper ohne Gesundheitstipps, Technik, Geschichte, Sprache, Essen, Alltag).
+Gut: "Warum schwimmt Eis oben", "Wie kommt das Salz ins Meer". Schlecht: "Wissenschaft", "Ruhige Backvideos", "DIY lohnt sich", "Grafiken für YouTube".
+Nicht geeignet: Videos zum Anschauen oder Entspannen, Bastel- und Kochanleitungen, Anleitungen für Apps und Bildbearbeitung, Tipps für Creator, Vorlagen, Musik, Tänze, Meinungen und Listen mit Empfehlungen.
+Aus einem Suchthema darfst du eine Wissensfrage machen, wenn sie zu dem passt, was die Leute dort suchen. Die wichtigen Wörter des Suchthemas müssen im Thema oder im Suchbegriff vorkommen. Lass alles andere weg.
+Findest du so weniger als 8 Themen, ergänze eigene überraschende Alltagsfragen mit herkunft "D".
 ${schonGemacht.length ? `Schon gemacht, nicht noch einmal: ${schonGemacht.slice(0, 40).join('; ')}.` : ''}
-viral 0 bis 10: wie stark das Thema laut den Listen gerade gefragt ist.
-passend 0 bis 10: wie gut es nur mit Grafik, Stimme oder KI-Bildern geht.
+viral 0 bis 10: wie stark das Thema laut den Listen gerade gefragt ist. Bei D höchstens 5.
+passend 0 bis 10: wie gut sich die Antwort mit einfachen Grafiken zeigen lässt.
+wissen 0 bis 10: 10 = klare Wissensfrage mit eindeutiger Antwort, 0 = Unterhaltung, Anleitung oder Meinung.
 suchbegriff: 2 bis 4 Wörter, so wie jemand auf TikTok danach sucht.
-herkunft: "A", "B" oder "C".
+herkunft: "A", "B", "C" oder "D".
 nr_a: die Nummer aus Liste A, wenn die Idee genau dieses Thema behandelt, sonst null.
-Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"A","nr_a":3,"viral":7,"passend":8,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"erster Satz im Video"}]}
+Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"A","nr_a":3,"viral":7,"passend":8,"wissen":9,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"erster Satz im Video"}]}
 heikel = true, wenn das Thema unter die Verbote fällt.
 
 LISTE A, Creator Search Insights von TikTok:
@@ -107,8 +115,7 @@ export function bewerteThema(i) {
 }
 
 export async function starteThemenScout(einstellungen, insightsText, logbuch, melde = () => {}) {
-  const stile = einstellungen.plan.stile.filter(s => STILE[s]);
-  if (!stile.length) throw new Error('Wähle unter Einstellungen mindestens einen Stil für normale Videos.');
+  const stile = FERTIGE_STILE;
   // Erst die selbst eingetragenen Themen, dann die automatisch geholten ohne Doppelte.
   const eigene = leseInsights(insightsText);
   const auto = await holeInsights(einstellungen, melde);
@@ -120,8 +127,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   try { trends = leseGoogleTrends(await leseSeite(TRENDS_URL, 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
 
   const quellen = [];
-  const anfragen = [`TikTok Trends Deutschland diese Woche ${wann}`, `virale TikTok Videoideen ohne Gesicht ${wann}`];
-  if (stile.some(s => s === 'kibild' || s === 'kiclip')) anfragen.push(`virale KI Videos TikTok Trend ${wann}`);
+  const anfragen = [`TikTok Trends Deutschland diese Woche ${wann}`, 'kuriose Alltagsfragen einfach erklärt warum ist das so', `überraschende Fakten Wissen aktuell ${wann}`];
   for (const a of anfragen) {
     melde(`Suche: ${a}`);
     try {
@@ -136,11 +142,11 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: ideenPrompt(insights, trends, quellen.slice(0, zuKurz), stile, schonGemacht) }], { temperatur: 0.6 });
   const gesehen = new Set();
   let ideen = (Array.isArray(r.daten?.ideen) ? r.daten.ideen : []).filter(i => {
-    if (!i || !i.thema || i.heikel === true) return false;
+    if (!i || !i.thema || i.heikel === true || (i.wissen != null && klemm(i.wissen) < 6)) return false;
     const n = normName(i.thema);
     if (gesehen.has(n) || schonGemacht.some(s => normName(s) === n)) return false;
     gesehen.add(n); return true;
-  }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema }))
+  }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema, viral: i.herkunft === 'D' ? Math.min(5, klemm(i.viral)) : i.viral }))
     .map(i => { const t = tiktokThema(i, insights); return { ...i, tiktok: t, insightLuecke: !!t?.luecke }; });
   if (!ideen.length) throw new Error('Die KI hat keine passenden Themen gefunden. Versuch es noch einmal.');
 

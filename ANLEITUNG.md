@@ -30,7 +30,7 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 
 ## Themen für normale Videos
 
-1. Tab „Themen“, dann „Themen suchen“ (ca. 2 Minuten). Quellen: Google Trends und Trend-Webseiten.
+1. Tab „Themen“, dann „Themen suchen“ (ein paar Minuten). Die App sucht genaue Wissensfragen, denn nur Erklärvideos kann sie schon bauen. Quellen: Creator Search Insights, Google Trends, Webseiten und eigene Fragen der KI.
 2. Mit Apify-Schlüssel holt die App einmal am Tag bis zu 60 deutsche Themen mit Inhaltslücke aus Creator Search Insights. Kosten: ca. 0,03 $ pro Tag, gratis sind 5 $ im Monat.
    Dahinter stehen zwei Programme fremder Anbieter, denn TikTok bietet selbst keine Schnittstelle dafür an. Fallen sie aus, läuft die Suche mit Google Trends weiter.
    Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.

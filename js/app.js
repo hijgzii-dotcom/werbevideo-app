@@ -116,6 +116,7 @@ function zeigeErgebnis(erg) {
 function lueckeText(p) {
   if (p.insightLuecke) return 'Inhaltslücke laut TikTok';
   const l = p.lueckeInfo || p.luecke;
+  if (l && !l.passend) return 'Keine passenden TikToks gefunden (nur geschätzt)';
   return l ? `${l.passend} passende TikToks gefunden, davon ${l.frisch} aus den letzten 60 Tagen` : 'Inhaltslücke unbekannt';
 }
 
@@ -221,7 +222,7 @@ $('#themenStart').addEventListener('click', async () => {
 function zeigeThemen(erg) {
   const box = $('#themenErgebnis'); box.replaceChildren(el('h2', 'abschnitt', 'Deine besten Themen'));
   const namen = { luecke: 'Inhaltslücke', viral: 'Gefragt', passend: 'Machbar' };
-  const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'TikTok-Trendseiten' };
+  const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'Trend- und Wissensseiten', D: 'Idee der KI' };
   erg.ideen.slice(0, 5).forEach((t, i) => {
     const k = el('article', 'karte produkt'), kopf = el('div', 'kopf');
     kopf.append(el('span', 'rang', `#${i + 1}`), el('h2', null, t.thema), el('span', 'punkte', `${t.punkte} P`));
