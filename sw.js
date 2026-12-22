@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Dateien. Anfragen an Suche und KI gehen immer ins Netz.
-const CACHE = 'wva-v5';
+const CACHE = 'wva-v6';
 const DATEIEN = ['./', './index.html', './styles.css', './manifest.webmanifest', './icon.svg', './js/app.js', './js/scout.js', './js/ki.js', './js/suche.js', './js/speicher.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

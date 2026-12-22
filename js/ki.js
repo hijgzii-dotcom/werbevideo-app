@@ -56,7 +56,7 @@ function anfrageText(id, model, nachrichten, json, temperatur) {
 // start: mit welchem Modell begonnen wird (verteilt mehrere Anfragen auf mehrere Modelle).
 // nichtModell: dieses Modell auslassen (für die zweite Meinung).
 export async function frageKI(einstellungen, nachrichten, { json = true, temperatur = 0.4, ausschliessen = [], start = 0, nichtModell = null } = {}) {
-  const reihenfolge = ['groq', 'openrouter', 'mistral'].filter(id => einstellungen.schluessel[id] && !ausschliessen.includes(id));
+  const reihenfolge = ['groq', 'mistral', 'openrouter'].filter(id => einstellungen.schluessel[id] && !ausschliessen.includes(id));
   if (!reihenfolge.length) throw new Error('Kein KI-Schlüssel eingetragen (Groq, OpenRouter oder Mistral).');
   const fehler = [];
   for (const id of reihenfolge) {

@@ -21,6 +21,39 @@ async function holeMitTempo(url, headers) {
   }
 }
 
+// Macht aus dem Markdown einer Webseite lesbaren Text: ohne Bilder, Link-Adressen, Menüs und Cookie-Hinweise.
+export function saeubere(roh) {
+  const zeilen = roh.slice(0, 120000)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .split('\n')
+    .map(z => {
+      const ohneLinks = z.replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/[\s*•|#>\-–·,:0-9.]/g, '');
+      const text = z.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+      const ueberschrift = /^(#{1,6} |\*\*|\d{1,2}[.)] )/.test(text);
+      return !ohneLinks && !ueberschrift && !PREIS.test(text) ? '' : text; // Zeile nur aus Links = Menü
+    })
+    .filter(z => z.length > 2 && !/cookie|datenschutz|newsletter|impressum|anmelden|registrieren|privacy policy|sign in|subscribe/i.test(z));
+  return [...new Set(zeilen)].join('\n').slice(0, 30000);
+}
+
+const PREIS = /(\d+[.,]?\d*\s?(€|euro\b|eur\b))|([€$£]\s?\d)/i;
+
+// Kürzt einen Text auf max Zeichen und behält zuerst die Stellen, an denen Produkte stehen
+// (Überschriften, nummerierte Listen, Preise und die Zeile danach).
+export function wichtigsteStellen(text, max) {
+  if (text.length <= max) return text;
+  const zeilen = text.split('\n'), nehmen = new Set();
+  let laenge = 0;
+  const dazu = (i, grenze) => {
+    if (i >= zeilen.length || nehmen.has(i) || laenge >= max) return;
+    nehmen.add(i); laenge += Math.min(zeilen[i].length, grenze) + 1;
+  };
+  const signal = z => /^(#{2,6} |\*\*|\d{1,2}[.)] )/.test(z) || PREIS.test(z);
+  zeilen.forEach((z, i) => { if (signal(z)) { dazu(i, 220); dazu(i + 1, 220); } });
+  zeilen.forEach((z, i) => { if (z.length > 60) dazu(i, 220); });
+  return [...nehmen].sort((a, b) => a - b).map(i => zeilen[i].slice(0, 220)).join('\n').slice(0, max);
+}
+
 export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 } = {}) {
   const key = einstellungen.schluessel.jina;
   if (!key) throw new Error('Kein Such-Schlüssel (Jina) eingetragen.');
@@ -36,7 +69,7 @@ export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 
     titel: d.title || '',
     url: d.url || '',
     beschreibung: d.description || '',
-    inhalt: (d.content || '').slice(0, 5000),
+    inhalt: saeubere(d.content || ''),
   }));
 }
 

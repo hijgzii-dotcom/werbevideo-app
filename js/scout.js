@@ -1,24 +1,23 @@
 // Produkt-Scout: sucht im Internet, fragt zwei KIs, bewertet, liefert die Top 3.
 import { frageKI } from './ki.js';
-import { suche } from './suche.js';
+import { suche, wichtigsteStellen } from './suche.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 export const GEWICHTE = { beliebtheit: 35, provision: 25, ungewoehnlich: 20, anlockend: 20, lueckeMax: 10 };
-export const FILTER = { preisMin: 8, preisMax: 50, provisionMinProzent: 10, provisionMinEuro: 1 };
+export const FILTER = { preisMin: 8, preisMax: 50, provisionMinProzent: 10, provisionMinEuro: 1, konkretMin: 7 };
 
+// Eine Suche pro Kategorie (höchstens 4) und zwei allgemeine. Gesucht werden Listen und Tests mit echten Produkten.
 export function suchanfragen(kategorien, datum = new Date()) {
   const monat = MONATE[datum.getMonth()], jahr = datum.getFullYear();
-  const k = kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets'];
-  const liste = [
-    `TikTok Shop Deutschland Bestseller ${monat} ${jahr}`,
-    `TikTok Shop Europa meistverkaufte Produkte ${monat} ${jahr}`,
-    `virale TikTok Produkte ${monat} ${jahr}`,
-    `TikTok made me buy it ${k[0]} ${jahr}`,
-    `ungewöhnliche nützliche ${k.join(' ')} Produkte unter 30 Euro ${jahr}`,
+  const k = (kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets']).slice(0, 4);
+  return [
+    `TikTok Shop Deutschland Bestseller Produkte Liste ${monat} ${jahr}`,
+    ...k.map(x => /essen|trinken|food|snack/i.test(x)
+      ? `virale TikTok Snacks Süßigkeiten Getränke kaufen ${jahr}`
+      : /gadget/i.test(x) ? `virale TikTok Gadgets getestet ${jahr}` : `virale TikTok ${x} Gadgets getestet ${jahr}`),
+    `kuriose geniale Gadgets kaufen unter 30 Euro ${jahr}`,
   ];
-  if (k[1]) liste.push(`Trend Produkte ${k[1]} ${monat} ${jahr}`);
-  return liste;
 }
 
 export const normName = s => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9äöüß ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -31,24 +30,32 @@ function kommtVor(name, text) {
   return treffer >= Math.min(2, woerter.length);
 }
 
-const SYSTEM = `Du bist ein erfahrener TikTok-Shop-Produktscout für Deutschland. Du antwortest nur mit JSON.
-Regeln: Nimm nur konkrete Produkte, die in den Quellen wirklich vorkommen. Erfinde nichts. Keine Oberbegriffe wie "Küchengadgets".
+const SYSTEM = `Du bist ein erfahrener TikTok-Shop-Produktscout für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies Deutsch.
+Ein gutes Produkt ist ein einzelner, kaufbarer Gegenstand (oder ein abgepackter Snack), bei dem jeder sofort weiß, was im Paket ankommt.
+Gut: "Elektrischer Mini-Gemüsehacker", "Wiederverwendbarer Fusselentferner mit Akku", "Dubai-Schokolade mit Pistaziencreme".
+Schlecht: Gerichte und Rezepte ("Käsefondue"), Oberbegriffe ("Küchengadgets", "Foodbox"), reine Markennamen oder unklare Sets ("Zwilling Set"), Apps, Dienstleistungen, Abos, Gutscheine.
+Nimm nur Produkte, die in den Quellen wirklich vorkommen. Erfinde nichts. Lieber wenige gute Produkte als viele schlechte.
 Keine Produkte mit Gesundheits- oder Heilversprechen, keine Medikamente, Nahrungsergänzung, Waffen, Erwachsenenartikel.`;
 
 // Kleine Päckchen, damit jede Anfrage ins Gratis-Limit von Groq (8.000 Token pro Minute) passt.
-const PAKET = 4, ZEICHEN_PRO_QUELLE = 2200, MAX_QUELLEN = 12;
+// Ohne Groq-Schlüssel darf jede Quelle länger sein.
+const PAKET = 4, ZEICHEN_GROQ = 2200, ZEICHEN_SONST = 6000, MAX_QUELLEN = 12;
 
-function extraktionsPrompt(quellen, kategorien, ab = 0) {
-  const text = quellen.map((q, i) => `[Q${i + ab}] ${q.titel}\n${q.url}\n${(q.inhalt || q.beschreibung).slice(0, ZEICHEN_PRO_QUELLE)}`).join('\n\n---\n\n');
+function extraktionsPrompt(quellen, kategorien, ab, zeichen) {
+  const text = quellen.map((q, i) => `[Q${i + ab}] ${q.titel}\n${q.url}\n${wichtigsteStellen(q.inhalt || q.beschreibung, zeichen)}`).join('\n\n---\n\n');
   return `Lies die Quellen und finde bis zu 8 konkrete Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo eignen.
 Bevorzugte Kategorien: ${kategorien.join(', ') || 'egal'}.
 Bewerte jedes Produkt von 0 bis 10:
 - beliebtheit: wie stark es gerade gekauft oder gehypt wird (laut Quellen)
 - ungewoehnlich: "Was ist das denn?"-Effekt
 - anlockend: Wow-Effekt in der ersten Sekunde, gut im Video zu zeigen
+- konkret: 10 = ein ganz bestimmter Gegenstand, 0 = Oberbegriff, Gericht, Marke oder unklar
+name = klarer deutscher Produktname (was es ist und was es besonders macht).
+name_quelle = die Bezeichnung genau so, wie sie in der Quelle steht (auch auf Englisch).
+hook = ein kurzer, natürlicher Satz. Keine Zahlen und keine Versprechen, die nicht in der Quelle stehen.
 Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision für so ein Produkt in Deutschland, meist 5 bis 25).
 Antworte exakt in diesem JSON-Format:
-{"produkte":[{"name":"...","kategorie":"...","preis_eur":19.99,"quellen":[0,2],"beliebtheit":7,"ungewoehnlich":6,"anlockend":8,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"erster Satz fürs Video"}]}
+{"produkte":[{"name":"...","name_quelle":"...","kategorie":"...","preis_eur":19.99,"quellen":[0,2],"beliebtheit":7,"ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"erster Satz fürs Video"}]}
 preis_eur = typischer Preis in Euro oder null, wenn unbekannt.
 
 QUELLEN:
@@ -57,13 +64,14 @@ ${text}`;
 
 function pruefPrompt(produkte) {
   return `Hier ist eine Produktliste eines anderen Scouts für TikTok-Shop-Werbevideos in Deutschland.
-Prüfe jedes Produkt kritisch und gib für JEDES Produkt deine eigene Bewertung (0 bis 10) zurück.
+Prüfe jedes Produkt kritisch und gib für JEDES Produkt deine eigene Bewertung (0 bis 10) mit derselben nr zurück.
+konkret: 10 = ein ganz bestimmter, kaufbarer Gegenstand, 0 = Oberbegriff, Gericht, reine Marke oder unklar.
 Setze "echt": false, wenn es kein konkretes, kaufbares Produkt ist oder nach Erfindung klingt.
 Setze "gesundheitsversprechen": true, wenn ein Video dafür wahrscheinlich Heil- oder Gesundheitsversprechen bräuchte.
-Antworte exakt so: {"pruefung":[{"name":"...","echt":true,"beliebtheit":6,"ungewoehnlich":5,"anlockend":7,"provision_prozent":10,"gesundheitsversprechen":false}]}
+Antworte exakt so: {"pruefung":[{"nr":0,"echt":true,"konkret":9,"beliebtheit":6,"ungewoehnlich":5,"anlockend":7,"provision_prozent":10,"gesundheitsversprechen":false}]}
 
 LISTE:
-${JSON.stringify(produkte.map(p => ({ name: p.name, kategorie: p.kategorie, preis_eur: p.preis_eur, warum: p.warum })))}`;
+${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kategorie, preis_eur: p.preis_eur, warum: p.warum })))}`;
 }
 
 const zahl = (x, d = 0) => (Number.isFinite(+x) ? +x : d);
@@ -93,6 +101,7 @@ export function bewerte(p) {
   if (p.provisionBestaetigt != null && p.provisionBestaetigt < FILTER.provisionMinProzent) gruende.push(`Provision unter ${FILTER.provisionMinProzent} %`);
   if (p.provisionBestaetigt != null && euro != null && euro < FILTER.provisionMinEuro) gruende.push(`unter ${FILTER.provisionMinEuro} € pro Verkauf`);
   if (p.echt === false) gruende.push('von der Prüf-KI als unecht markiert');
+  if (p.konkret != null && klemm(p.konkret) < FILTER.konkretMin) gruende.push('zu ungenau, kein bestimmtes Produkt');
   if (p.imLogbuch) gruende.push('schon im Logbuch');
   const punkte = Object.values(teile).reduce((a, b) => a + b, 0);
   return { ...p, teile, punkte: Math.round(punkte), provisionEuro: euro, ausgeschlossen: gruende };
@@ -112,13 +121,17 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
   if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Jina-Schlüssel richtig?');
   // Erst die besten Treffer jeder Suche, damit alle Suchen etwas beitragen.
   quellen.sort((a, b) => a.rang - b.rang);
+  // Gesperrte oder leere Seiten nach hinten, damit sie keinen Platz wegnehmen.
+  const leer = q => (q.inhalt || '').length < 400;
+  quellen.sort((a, b) => leer(a) - leer(b));
   const genutzt = quellen.slice(0, MAX_QUELLEN);
 
   melde(`KI 1 liest ${genutzt.length} Quellen und sucht Produkte …`);
+  const zeichen = einstellungen.schluessel.groq ? ZEICHEN_GROQ : ZEICHEN_SONST;
   let produkte = [], r1 = null, letzterFehler = null;
   for (let ab = 0; ab < genutzt.length; ab += PAKET) {
     try {
-      const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt.slice(ab, ab + PAKET), kategorien, ab) }], { start: ab / PAKET });
+      const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt.slice(ab, ab + PAKET), kategorien, ab, zeichen) }], { start: ab / PAKET });
       r1 = r1 || r;
       produkte.push(...(Array.isArray(r.daten.produkte) ? r.daten.produkte : []).filter(p => p && p.name));
     } catch (e) { letzterFehler = e; melde(`Quellen ${ab + 1} bis ${Math.min(ab + PAKET, genutzt.length)} übersprungen: ${e.message}`); }
@@ -129,7 +142,7 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
   const quelltext = i => { const q = genutzt[i]; return q ? `${q.titel} ${q.beschreibung} ${q.inhalt}` : ''; };
   produkte = produkte.filter(p => {
     const idx = Array.isArray(p.quellen) ? p.quellen : [];
-    const belegt = idx.some(i => kommtVor(p.name, quelltext(i))) || genutzt.some((_, i) => kommtVor(p.name, quelltext(i)));
+    const belegt = [p.name_quelle, p.name].filter(Boolean).some(n => idx.some(i => kommtVor(n, quelltext(i))) || genutzt.some((_, i) => kommtVor(n, quelltext(i))));
     return belegt;
   }).map(p => ({ ...p, quellenUrls: (p.quellen || []).map(i => genutzt[i]?.url).filter(Boolean) }));
 
@@ -145,11 +158,11 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
     try {
       const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], andererPruefer);
       const pr = r2.daten.pruefung || [];
-      produkte = produkte.map(p => {
-        const q = pr.find(x => normName(x.name) === normName(p.name));
+      produkte = produkte.map((p, nr) => {
+        const q = pr.find(x => x && x.nr != null && +x.nr === nr);
         if (!q) return p;
         const mittel = k => (klemm(p[k]) + klemm(q[k])) / 2;
-        return { ...p, echt: q.echt !== false, beliebtheit: mittel('beliebtheit'), ungewoehnlich: mittel('ungewoehnlich'), anlockend: mittel('anlockend'),
+        return { ...p, echt: q.echt !== false, konkret: Math.min(klemm(p.konkret ?? 10), klemm(q.konkret ?? 10)), beliebtheit: mittel('beliebtheit'), ungewoehnlich: mittel('ungewoehnlich'), anlockend: mittel('anlockend'),
           provision_prozent: (zahl(p.provision_prozent, 10) + zahl(q.provision_prozent, 10)) / 2,
           gesundheitsversprechen: !!(p.gesundheitsversprechen || q.gesundheitsversprechen), pruefKI: `${r2.anbieter} (${r2.modell})` };
       });
