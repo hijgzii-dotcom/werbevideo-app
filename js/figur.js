@@ -15,6 +15,7 @@ function glied(g, a, b, dickeA, dickeB, farbe) { // Arm oder Bein: vorne und hin
 // x, y = Mitte der Bodenlinie. Eine Wiederholung dauert `takt` Sekunden.
 export function zeichneLiegestuetz(g, look, t, x, y, { staerke = 3, takt = 1.7, betont = true, zoom = 1 } = {}) {
   const k = staerke / 10, tief = 0.5 - 0.5 * Math.cos((t / takt) * 2 * Math.PI), L = 600, ARM = 138;
+  const deck = g.globalAlpha; // beim Szenenwechsel blendet die ganze Figur mit
   g.save(); g.translate(x, y); g.scale(zoom, zoom);
   // Boden und Schatten
   g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 14, 430, 26, 0, 0, 7); g.fill();
@@ -31,8 +32,8 @@ export function zeichneLiegestuetz(g, look, t, x, y, { staerke = 3, takt = 1.7, 
       g.beginPath(); g.ellipse(h.x - 12, h.y + 6, 34 + rand / 2, 16 + rand / 2, 0, 0, 7); g.fill();
     }
     if (k > 0.3 && farbe === HAUT) { // Schultermuskel
-      g.strokeStyle = KONTUR; g.lineWidth = 6; g.lineCap = 'round'; g.globalAlpha = Math.min(1, (k - 0.3) * 2.5); const w = Math.atan2(e.y - s.y, e.x - s.x);
-      g.beginPath(); g.arc(s.x, s.y, 36 + 24 * k, w - 0.95, w + 0.95); g.stroke(); g.globalAlpha = 1;
+      g.strokeStyle = KONTUR; g.lineWidth = 6; g.lineCap = 'round'; g.globalAlpha = deck * Math.min(1, (k - 0.3) * 2.5); const w = Math.atan2(e.y - s.y, e.x - s.x);
+      g.beginPath(); g.arc(s.x, s.y, 36 + 24 * k, w - 0.95, w + 0.95); g.stroke(); g.globalAlpha = deck;
     }
   };
   arm(34, HAUT_DUNKEL);
@@ -46,9 +47,9 @@ export function zeichneLiegestuetz(g, look, t, x, y, { staerke = 3, takt = 1.7, 
   g.fillStyle = HAUT; g.beginPath(); g.moveTo(18, -40); g.bezierCurveTo(-r * 0.45, -44, -r * 0.7, -46 - 40 * k, -r - 14, -36 - 30 * k);
   g.bezierCurveTo(-r - 52, -8, -r - 26, brust * 0.72, -r * 0.8, brust); g.bezierCurveTo(-r * 0.55, brust * 0.92, -r * 0.42, 40 - 10 * k, 18, 40); g.closePath(); g.fill();
   if (k > 0.35) { // Bauchmuskeln und Brustlinie
-    g.strokeStyle = HAUT_DUNKEL; g.lineWidth = 6; g.lineCap = 'round'; g.globalAlpha = Math.min(1, (k - 0.35) * 2.2);
+    g.strokeStyle = HAUT_DUNKEL; g.lineWidth = 6; g.lineCap = 'round'; g.globalAlpha = deck * Math.min(1, (k - 0.35) * 2.2);
     for (let i = 0; i < 3; i++) { const bx = -r * (0.24 + i * 0.13); g.beginPath(); g.moveTo(bx, 26); g.lineTo(bx - 4, 40 + i * 3); g.stroke(); }
-    g.beginPath(); g.arc(-r * 0.78, brust * 0.52, 30 + 14 * k, 0.1, 1.5); g.stroke(); g.globalAlpha = 1;
+    g.beginPath(); g.arc(-r * 0.78, brust * 0.52, 30 + 14 * k, 0.1, 1.5); g.stroke(); g.globalAlpha = deck;
   }
   g.restore();
   glied(g, { x: huefte.x - 26, y: huefte.y }, { x: (huefte.x + knie.x) / 2 + 16, y: (huefte.y + knie.y) / 2 }, 92, 74, look.akzent); // Hose
@@ -71,6 +72,6 @@ export function zeichneLiegestuetz(g, look, t, x, y, { staerke = 3, takt = 1.7, 
     }
   }
   // Schweißtropfen
-  for (let i = 0; i < 2; i++) { const z = (t * 0.8 + i * 0.5) % 1; g.globalAlpha = 1 - z; g.fillStyle = '#8fd6ff'; g.beginPath(); g.ellipse(kopf.x + 40 + i * 34, kopf.y - 70 - Math.sin(z * 3) * 46 + z * 30, 7, 11, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < 2; i++) { const z = (t * 0.8 + i * 0.5) % 1; g.globalAlpha = deck * (1 - z); g.fillStyle = '#8fd6ff'; g.beginPath(); g.ellipse(kopf.x + 40 + i * 34, kopf.y - 70 - Math.sin(z * 3) * 46 + z * 30, 7, 11, 0, 0, 7); g.fill(); }
   g.restore();
 }
