@@ -5,13 +5,15 @@ export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
-  plan: { werbung: 3, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
+  plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
 };
 
 const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, plan: { ...STANDARD.plan, ...(e.plan || {}) } }; };
+// Der alte Standardplan (3 + 2, noch ohne stand) wird einmal auf den neuen (2 + 2) umgestellt. Selbst gewählte Pläne bleiben.
+const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { ...p, werbung: 2 } : p || {});
+export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);
 export const zumLogbuch = eintrag => { const l = ladeLogbuch(); l.unshift({ ...eintrag, datum: new Date().toISOString() }); schreib(K.log, l); return l; };

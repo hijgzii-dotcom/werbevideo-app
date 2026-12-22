@@ -41,7 +41,7 @@ $('#speichern').addEventListener('click', () => {
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
   e.zweiteKIandererAnbieter = $('#zweite').checked;
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
-  e.plan = { werbung: zahl($('#anzahl-werbung').value, 0, 25, 3), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
+  e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
   S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
   $('#gespeichert').textContent = 'Gespeichert.';
