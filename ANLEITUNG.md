@@ -1,0 +1,38 @@
+# Werbevideo-App – Produkt-Scout (Version 0.1)
+
+Der Scout sucht im Internet nach beliebten, ungewöhnlichen und anlockenden Produkten,
+lässt zwei KIs prüfen und schlägt die 3 besten vor. Alles kostenlos, kein Server.
+
+## 1. Gratis-Schlüssel holen (einmalig, ca. 5 Minuten)
+
+| Dienst | Wofür | Link | Nötig? |
+|---|---|---|---|
+| Jina | Internetsuche | https://jina.ai/?sui=apikey | ja |
+| Groq | KI 1 | https://console.groq.com/keys | eine KI ist Pflicht |
+| OpenRouter | KI 2 (zweite Meinung) | https://openrouter.ai/keys | empfohlen |
+| Mistral | Ersatz-KI | https://console.mistral.ai/api-keys | optional |
+
+Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeichert.
+
+## 2. App starten
+
+- Am PC: Doppelklick auf `START.bat`. Der Browser öffnet http://localhost:8080.
+- Am Handy: https://hijgzii-dotcom.github.io/werbevideo-app/ in Chrome öffnen, dann Menü (drei Punkte) > „Zum Startbildschirm hinzufügen“ > „Installieren“.
+
+## 3. Benutzen
+
+1. Einstellungen: Schlüssel einfügen, Kategorien prüfen, Speichern.
+2. Scout: „Produkte suchen“ (dauert ca. 1 Minute).
+3. Bei den Top 3 die echte Provision aus dem TikTok-Affiliate-Marktplatz eintragen und „Neu bewerten“.
+4. „Nehmen“ legt das Produkt ins Logbuch, damit es nicht doppelt kommt.
+
+## Punkte
+
+Beliebtheit 35 · Provision 25 · Ungewöhnlich 20 · Anlockend 20 · Bonus Inhaltslücke bis 10.
+Raus fliegen: Preis unter 8 € oder über 50 €, Provision unter 10 % oder unter 1 € pro Verkauf,
+Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logbuch.
+
+## Gratis-Grenzen (Stand Dez. 2026)
+
+Ein Suchlauf braucht ca. 14 Suchen und 2 KI-Anfragen. Jina gibt neuen Schlüsseln ein kostenloses Kontingent,
+Groq ca. 1.000 Anfragen am Tag, OpenRouter 50 am Tag. 1 Lauf pro Tag reicht für 3 Videos.

@@ -1,0 +1,29 @@
+// Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen' };
+
+export const STANDARD = {
+  schluessel: { groq: '', openrouter: '', mistral: '', jina: '' },
+  kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
+  zweiteKIandererAnbieter: true,
+  plan: { werbung: 3, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
+};
+
+const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, plan: { ...STANDARD.plan, ...(e.plan || {}) } }; };
+export const speichereEinstellungen = e => schreib(K.einst, e);
+export const ladeLogbuch = () => lies(K.log, []);
+export const zumLogbuch = eintrag => { const l = ladeLogbuch(); l.unshift({ ...eintrag, datum: new Date().toISOString() }); schreib(K.log, l); return l; };
+export const ausLogbuch = i => { const l = ladeLogbuch(); l.splice(i, 1); schreib(K.log, l); return l; };
+export const ladeLetztenScout = () => lies(K.letzter, null);
+export const speichereLetztenScout = s => schreib(K.letzter, s);
+
+export function heuteGenommen() {
+  const heute = new Date().toISOString().slice(0, 10);
+  return ladeLogbuch().filter(l => (l.datum || '').slice(0, 10) === heute).length;
+}
+
+// Bestätigte Provisionen merken (Produktname -> Prozent), damit sie beim nächsten Suchlauf gelten.
+export const ladeProvisionen = () => lies(K.prov, {});
+export const merkeProvision = (name, pct) => { const m = ladeProvisionen(); m[name.toLowerCase()] = pct; schreib(K.prov, m); };

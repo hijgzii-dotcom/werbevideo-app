@@ -1,0 +1,164 @@
+// Produkt-Scout: sucht im Internet, fragt zwei KIs, bewertet, liefert die Top 3.
+import { frageKI } from './ki.js';
+import { suche } from './suche.js';
+
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+export const GEWICHTE = { beliebtheit: 35, provision: 25, ungewoehnlich: 20, anlockend: 20, lueckeMax: 10 };
+export const FILTER = { preisMin: 8, preisMax: 50, provisionMinProzent: 10, provisionMinEuro: 1 };
+
+export function suchanfragen(kategorien, datum = new Date()) {
+  const monat = MONATE[datum.getMonth()], jahr = datum.getFullYear();
+  const k = kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets'];
+  const liste = [
+    `TikTok Shop Deutschland Bestseller ${monat} ${jahr}`,
+    `TikTok Shop Europa meistverkaufte Produkte ${monat} ${jahr}`,
+    `virale TikTok Produkte ${monat} ${jahr}`,
+    `TikTok made me buy it ${k[0]} ${jahr}`,
+    `ungewöhnliche nützliche ${k.join(' ')} Produkte unter 30 Euro ${jahr}`,
+  ];
+  if (k[1]) liste.push(`Trend Produkte ${k[1]} ${monat} ${jahr}`);
+  return liste;
+}
+
+export const normName = s => (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9äöüß ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+function kommtVor(name, text) {
+  const t = normName(text);
+  const woerter = normName(name).split(' ').filter(w => w.length >= 4);
+  if (!woerter.length) return t.includes(normName(name));
+  const treffer = woerter.filter(w => t.includes(w)).length;
+  return treffer >= Math.min(2, woerter.length);
+}
+
+const SYSTEM = `Du bist ein erfahrener TikTok-Shop-Produktscout für Deutschland. Du antwortest nur mit JSON.
+Regeln: Nimm nur konkrete Produkte, die in den Quellen wirklich vorkommen. Erfinde nichts. Keine Oberbegriffe wie "Küchengadgets".
+Keine Produkte mit Gesundheits- oder Heilversprechen, keine Medikamente, Nahrungsergänzung, Waffen, Erwachsenenartikel.`;
+
+function extraktionsPrompt(quellen, kategorien) {
+  const text = quellen.map((q, i) => `[Q${i}] ${q.titel}\n${q.url}\n${(q.inhalt || q.beschreibung).slice(0, 3500)}`).join('\n\n---\n\n');
+  return `Lies die Quellen und finde 15 bis 25 konkrete Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo eignen.
+Bevorzugte Kategorien: ${kategorien.join(', ') || 'egal'}.
+Bewerte jedes Produkt von 0 bis 10:
+- beliebtheit: wie stark es gerade gekauft oder gehypt wird (laut Quellen)
+- ungewoehnlich: "Was ist das denn?"-Effekt
+- anlockend: Wow-Effekt in der ersten Sekunde, gut im Video zu zeigen
+Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision für so ein Produkt in Deutschland, meist 5 bis 25).
+Antworte exakt in diesem JSON-Format:
+{"produkte":[{"name":"...","kategorie":"...","preis_eur":19.99,"quellen":[0,2],"beliebtheit":7,"ungewoehnlich":6,"anlockend":8,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"erster Satz fürs Video"}]}
+preis_eur = typischer Preis in Euro oder null, wenn unbekannt.
+
+QUELLEN:
+${text}`;
+}
+
+function pruefPrompt(produkte) {
+  return `Hier ist eine Produktliste eines anderen Scouts für TikTok-Shop-Werbevideos in Deutschland.
+Prüfe jedes Produkt kritisch und gib für JEDES Produkt deine eigene Bewertung (0 bis 10) zurück.
+Setze "echt": false, wenn es kein konkretes, kaufbares Produkt ist oder nach Erfindung klingt.
+Setze "gesundheitsversprechen": true, wenn ein Video dafür wahrscheinlich Heil- oder Gesundheitsversprechen bräuchte.
+Antworte exakt so: {"pruefung":[{"name":"...","echt":true,"beliebtheit":6,"ungewoehnlich":5,"anlockend":7,"provision_prozent":10,"gesundheitsversprechen":false}]}
+
+LISTE:
+${JSON.stringify(produkte.map(p => ({ name: p.name, kategorie: p.kategorie, preis_eur: p.preis_eur, warum: p.warum })))}`;
+}
+
+const zahl = (x, d = 0) => (Number.isFinite(+x) ? +x : d);
+const klemm = x => Math.max(0, Math.min(10, zahl(x)));
+
+export function luecke(tiktokTreffer) {
+  if (tiktokTreffer == null) return 0;
+  if (tiktokTreffer <= 1) return GEWICHTE.lueckeMax;
+  if (tiktokTreffer <= 3) return 6;
+  if (tiktokTreffer <= 6) return 3;
+  return 0;
+}
+
+export function bewerte(p) {
+  const pct = p.provisionBestaetigt ?? p.provision_prozent;
+  const euro = p.preis_eur != null && pct != null ? p.preis_eur * pct / 100 : null;
+  const teile = {
+    beliebtheit: GEWICHTE.beliebtheit * klemm(p.beliebtheit) / 10,
+    provision: euro == null ? GEWICHTE.provision * 0.4 : GEWICHTE.provision * Math.min(1, euro / 3),
+    ungewoehnlich: GEWICHTE.ungewoehnlich * klemm(p.ungewoehnlich) / 10,
+    anlockend: GEWICHTE.anlockend * klemm(p.anlockend) / 10,
+    luecke: luecke(p.tiktokTreffer),
+  };
+  const gruende = [];
+  if (p.preis_eur != null && (p.preis_eur < FILTER.preisMin || p.preis_eur > FILTER.preisMax)) gruende.push(`Preis ${p.preis_eur} € außerhalb ${FILTER.preisMin}–${FILTER.preisMax} €`);
+  if (p.gesundheitsversprechen) gruende.push('braucht Gesundheitsversprechen');
+  if (p.provisionBestaetigt != null && p.provisionBestaetigt < FILTER.provisionMinProzent) gruende.push(`Provision unter ${FILTER.provisionMinProzent} %`);
+  if (p.provisionBestaetigt != null && euro != null && euro < FILTER.provisionMinEuro) gruende.push(`unter ${FILTER.provisionMinEuro} € pro Verkauf`);
+  if (p.echt === false) gruende.push('von der Prüf-KI als unecht markiert');
+  if (p.imLogbuch) gruende.push('schon im Logbuch');
+  const punkte = Object.values(teile).reduce((a, b) => a + b, 0);
+  return { ...p, teile, punkte: Math.round(punkte), provisionEuro: euro, ausgeschlossen: gruende };
+}
+
+// Hauptablauf. melde(text) zeigt den Fortschritt an.
+export async function starteScout(einstellungen, logbuch, melde = () => {}) {
+  const kategorien = einstellungen.kategorien;
+  const anfragen = suchanfragen(kategorien);
+  const quellen = [];
+  for (const [i, a] of anfragen.entries()) {
+    melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
+    try {
+      for (const q of await suche(einstellungen, a, { max: 4 })) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
+    } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
+  }
+  if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Jina-Schlüssel richtig?');
+  const genutzt = quellen.slice(0, 14);
+
+  melde(`KI 1 liest ${genutzt.length} Quellen und sucht Produkte …`);
+  const r1 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt, kategorien) }]);
+  let produkte = (r1.daten.produkte || []).filter(p => p && p.name);
+
+  // Programmatische Gegenprobe: kommt das Produkt wirklich in einer genannten Quelle vor?
+  const quelltext = i => { const q = genutzt[i]; return q ? `${q.titel} ${q.beschreibung} ${q.inhalt}` : ''; };
+  produkte = produkte.filter(p => {
+    const idx = Array.isArray(p.quellen) ? p.quellen : [];
+    const belegt = idx.some(i => kommtVor(p.name, quelltext(i))) || genutzt.some((_, i) => kommtVor(p.name, quelltext(i)));
+    return belegt;
+  }).map(p => ({ ...p, quellenUrls: (p.quellen || []).map(i => genutzt[i]?.url).filter(Boolean) }));
+
+  // Doppelte zusammenlegen
+  const gesehen = new Set();
+  produkte = produkte.filter(p => { const n = normName(p.name); if (gesehen.has(n)) return false; gesehen.add(n); return true; });
+  melde(`${produkte.length} belegte Produkte gefunden. KI 2 prüft gegen …`);
+
+  if (produkte.length) {
+    try {
+      const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], { ausschliessen: einstellungen.zweiteKIandererAnbieter ? [r1.anbieter] : [] });
+      const pr = r2.daten.pruefung || [];
+      produkte = produkte.map(p => {
+        const q = pr.find(x => normName(x.name) === normName(p.name));
+        if (!q) return p;
+        const mittel = k => (klemm(p[k]) + klemm(q[k])) / 2;
+        return { ...p, echt: q.echt !== false, beliebtheit: mittel('beliebtheit'), ungewoehnlich: mittel('ungewoehnlich'), anlockend: mittel('anlockend'),
+          provision_prozent: (zahl(p.provision_prozent, 10) + zahl(q.provision_prozent, 10)) / 2,
+          gesundheitsversprechen: !!(p.gesundheitsversprechen || q.gesundheitsversprechen), pruefKI: `${r2.anbieter} (${r2.modell})` };
+      });
+    } catch (e) { melde(`Gegenprüfung übersprungen: ${e.message}`); }
+  }
+
+  const imLog = p => logbuch.some(l => normName(l.name) === normName(p.name) || kommtVor(l.name, p.name));
+  let bewertet = produkte.map(p => bewerte({ ...p, imLogbuch: imLog(p) })).sort((a, b) => b.punkte - a.punkte);
+
+  // Inhaltslücke für die besten 8 schätzen
+  const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8);
+  for (const [i, p] of kandidaten.entries()) {
+    melde(`Inhaltslücke ${i + 1}/${kandidaten.length}: ${p.name}`);
+    try {
+      const treffer = await suche(einstellungen, `${p.name} TikTok`, { mitInhalt: false, max: 10 });
+      p.tiktokTreffer = treffer.filter(t => /tiktok\.com/.test(t.url)).length;
+    } catch { p.tiktokTreffer = null; }
+  }
+  bewertet = bewertet.map(p => bewerte(p)).sort((a, b) => b.punkte - a.punkte);
+  return {
+    zeit: new Date().toISOString(),
+    ki: `${r1.anbieter} (${r1.modell})`,
+    quellen: genutzt.map(q => ({ titel: q.titel, url: q.url })),
+    alle: bewertet,
+    top: bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 3),
+  };
+}

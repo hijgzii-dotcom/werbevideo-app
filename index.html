@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>Werbevideo-App · Produkt-Scout</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">▶ Werbevideo-App</div>
+  <nav>
+    <button data-tab="scout" class="aktiv">Scout</button>
+    <button data-tab="logbuch">Logbuch</button>
+    <button data-tab="einstellungen">Einstellungen</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-scout">
+    <div class="karte intro">
+      <h1>Produkt-Scout</h1>
+      <p>Sucht im Internet nach beliebten, ungewöhnlichen und anlockenden Produkten, lässt zwei KIs prüfen und schlägt dir die 3 besten vor.</p>
+      <div class="zaehler" id="zaehler"></div>
+      <div class="zaehler" id="tagesplan"></div>
+      <button id="start" class="gross">Produkte suchen</button>
+      <p class="hinweis" id="schluesselHinweis"></p>
+    </div>
+    <div id="fortschritt" class="karte versteckt"><ol id="schritte"></ol></div>
+    <div id="ergebnis"></div>
+  </section>
+
+  <section id="tab-logbuch" class="versteckt">
+    <div class="karte"><h1>Logbuch</h1><p>Produkte, die du genommen hast. Der Scout schlägt sie nicht noch einmal vor.</p><ul id="logliste" class="liste"></ul></div>
+  </section>
+
+  <section id="tab-einstellungen" class="versteckt">
+    <div class="karte">
+      <h1>Einstellungen</h1>
+      <p>Alle Schlüssel sind kostenlos und bleiben nur auf diesem Gerät gespeichert.</p>
+      <label>Jina (Internetsuche, nötig) <a target="_blank" rel="noopener" href="https://jina.ai/?sui=apikey">Schlüssel holen</a>
+        <input id="k-jina" type="password" autocomplete="off" placeholder="jina_..."></label>
+      <label>Groq (KI) <a target="_blank" rel="noopener" href="https://console.groq.com/keys">Schlüssel holen</a>
+        <input id="k-groq" type="password" autocomplete="off" placeholder="gsk_..."></label>
+      <label>OpenRouter (KI, zweite Meinung) <a target="_blank" rel="noopener" href="https://openrouter.ai/keys">Schlüssel holen</a>
+        <input id="k-openrouter" type="password" autocomplete="off" placeholder="sk-or-..."></label>
+      <label>Mistral (KI, Ersatz) <a target="_blank" rel="noopener" href="https://console.mistral.ai/api-keys">Schlüssel holen</a>
+        <input id="k-mistral" type="password" autocomplete="off" placeholder="optional"></label>
+      <label>Bevorzugte Kategorien (mit Komma getrennt)
+        <input id="kategorien" type="text"></label>
+      <label class="check"><input id="zweite" type="checkbox"> Zweite KI von einem anderen Anbieter prüfen lassen</label>
+      <h2 class="unter">Video-Mix pro Tag</h2>
+      <label>Werbevideos (mit Produktlink) pro Tag
+        <input id="anzahl-werbung" type="number" min="0" max="25" step="1" inputmode="numeric"></label>
+      <p class="klein-text">In den ersten 30 Tagen erlaubt TikTok Shop höchstens 3 am Tag (21 pro Woche). Danach bis 25.</p>
+      <label>Normale Videos (ohne Produktlink) pro Tag
+        <input id="anzahl-normal" type="number" min="0" max="10" step="1" inputmode="numeric"></label>
+      <p class="klein-text">Empfehlung: höchstens 3. Viele fast gleiche KI-Videos stuft TikTok als Spam ein.</p>
+      <fieldset class="stile"><legend>Stile für normale Videos</legend>
+        <label class="check"><input type="checkbox" value="erklaer"> Erklär- und Fakten-Videos (Grafik + Stimme, unbegrenzt)</label>
+        <label class="check"><input type="checkbox" value="grafik"> Grafik-Showreel und Typo-Animation (unbegrenzt)</label>
+        <label class="check"><input type="checkbox" value="kibild"> KI-Bilder animiert, z. B. Glas-Früchte (einige pro Tag)</label>
+        <label class="check"><input type="checkbox" value="kiclip"> Echte KI-Videoclips (1 bis 3 pro Tag, oft Warteschlange)</label>
+      </fieldset>
+      <button id="speichern" class="gross">Speichern</button>
+      <p class="hinweis" id="gespeichert"></p>
+      <details><summary>Was passiert mit meinen Daten?</summary>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<template id="produktkarte">
+  <article class="karte produkt">
+    <div class="kopf"><span class="rang"></span><h2></h2><span class="punkte"></span></div>
+    <p class="warum"></p>
+    <p class="hook"></p>
+    <div class="balken"></div>
+    <div class="infos"></div>
+    <div class="provision">
+      <label>Provision im Marktplatz (%) <input type="number" min="0" max="80" step="0.5" inputmode="decimal"></label>
+      <button class="neu">Neu bewerten</button>
+    </div>
+    <div class="quellen"></div>
+    <div class="aktionen"><button class="nehmen gross">Nehmen</button></div>
+  </article>
+</template>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
