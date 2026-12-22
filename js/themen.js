@@ -104,7 +104,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
 
   melde('Lese Google Trends für Deutschland …');
   let trends = [];
-  try { trends = leseGoogleTrends(await leseSeite(einstellungen, TRENDS_URL, 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
+  try { trends = leseGoogleTrends(await leseSeite(TRENDS_URL, 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
 
   const quellen = [];
   const anfragen = [`TikTok Trends Deutschland diese Woche ${wann}`, `virale TikTok Videoideen ohne Gesicht ${wann}`];
@@ -112,10 +112,10 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   for (const a of anfragen) {
     melde(`Suche: ${a}`);
     try {
-      for (const q of (await suche(einstellungen, a, { max: 5 })).filter(q => (q.inhalt || '').length >= 400).slice(0, 2)) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
+      for (const q of (await suche(einstellungen, a, { max: 3 })).filter(q => (q.inhalt || '').length >= 400).slice(0, 2)) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
-  if (!insights.length && !trends.length && !quellen.length) throw new Error('Keine Trends gefunden. Prüfe den Jina-Schlüssel und die Internetverbindung.');
+  if (!insights.length && !trends.length && !quellen.length) throw new Error('Keine Trends gefunden. Prüfe den Firecrawl-Schlüssel und die Internetverbindung.');
 
   melde(`KI wählt aus ${insights.length} TikTok-Themen, ${trends.length} Google-Trends und ${quellen.length} Webseiten …`);
   const schonGemacht = logbuch.map(l => l.name);
@@ -131,8 +131,8 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   if (!ideen.length) throw new Error('Die KI hat keine passenden Themen gefunden. Versuch es noch einmal.');
 
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
-  for (const [n, i] of ideen.slice(0, 6).entries()) {
-    melde(`Inhaltslücke ${n + 1}/${Math.min(6, ideen.length)}: ${i.suchbegriff}`);
+  for (const [n, i] of ideen.slice(0, 5).entries()) {
+    melde(`Inhaltslücke ${n + 1}/${Math.min(5, ideen.length)}: ${i.suchbegriff}`);
     i.luecke = await messeLuecke(einstellungen, i.suchbegriff);
   }
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);

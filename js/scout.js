@@ -114,10 +114,10 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   for (const [i, a] of anfragen.entries()) {
     melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
     try {
-      for (const [rang, q] of (await suche(einstellungen, a, { max: 4 })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
+      for (const [rang, q] of (await suche(einstellungen, a, { max: 3 })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
-  if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Jina-Schlüssel richtig?');
+  if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Firecrawl-Schlüssel richtig?');
   // Erst die besten Treffer jeder Suche, damit alle Suchen etwas beitragen.
   quellen.sort((a, b) => a.rang - b.rang);
   // Gesperrte oder leere Seiten nach hinten, damit sie keinen Platz wegnehmen.
@@ -171,8 +171,8 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   const imLog = p => logbuch.some(l => normName(l.name) === normName(p.name) || kommtVor(l.name, p.name));
   let bewertet = produkte.map(p => bewerte({ ...p, imLogbuch: imLog(p) })).sort((a, b) => b.punkte - a.punkte);
 
-  // Inhaltslücke für die besten 8 schätzen
-  const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8);
+  // Inhaltslücke für die besten 5 schätzen
+  const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 5);
   for (const [i, p] of kandidaten.entries()) {
     melde(`Inhaltslücke ${i + 1}/${kandidaten.length}: ${p.name}`);
     p.lueckeInfo = await messeLuecke(einstellungen, p.name);

@@ -27,6 +27,7 @@
       <p>Sucht im Internet nach beliebten, ungewöhnlichen und anlockenden Produkten, lässt zwei KIs prüfen und schlägt dir die 3 besten vor.</p>
       <div class="zaehler" id="zaehler"></div>
       <div class="zaehler" id="tagesplan"></div>
+      <div class="zaehler guthaben"></div>
       <button id="start" class="gross">Produkte suchen</button>
       <p class="hinweis" id="schluesselHinweis"></p>
     </div>
@@ -39,6 +40,7 @@
       <h1>Themen-Scout</h1>
       <p>Findet virale Themen für deine normalen Videos und sucht die mit wenig Konkurrenz auf TikTok (Inhaltslücke).</p>
       <div class="zaehler" id="themenZaehler"></div>
+      <div class="zaehler guthaben"></div>
       <details id="insightsBox"><summary>Bessere Treffer: Creator Search Insights (freiwillig)</summary>
         <p>Diese Liste gibt es nur in der TikTok-App. So holst du sie:</p>
         <ol class="liste">
@@ -67,7 +69,9 @@
     <div class="karte">
       <h1>Einstellungen</h1>
       <p>Alle Schlüssel sind kostenlos und bleiben nur auf diesem Gerät gespeichert.</p>
-      <label>Jina (Internetsuche, nötig) <a target="_blank" rel="noopener" href="https://jina.ai/api-dashboard/key-manager">Schlüssel holen</a>
+      <label>Firecrawl (Internetsuche, jeden Monat neu) <a target="_blank" rel="noopener" href="https://www.firecrawl.dev/app/api-keys">Schlüssel holen</a>
+        <input id="k-firecrawl" type="password" autocomplete="off" placeholder="fc-..."></label>
+      <label>Jina (Reserve für die Suche) <a target="_blank" rel="noopener" href="https://jina.ai/api-dashboard/key-manager">Schlüssel holen</a>
         <input id="k-jina" type="password" autocomplete="off" placeholder="jina_..."></label>
       <label>Groq (KI) <a target="_blank" rel="noopener" href="https://console.groq.com/keys">Schlüssel holen</a>
         <input id="k-groq" type="password" autocomplete="off" placeholder="gsk_..."></label>
@@ -94,7 +98,7 @@
       <button id="speichern" class="gross">Speichern</button>
       <p class="hinweis" id="gespeichert"></p>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

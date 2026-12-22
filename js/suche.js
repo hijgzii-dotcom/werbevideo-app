@@ -1,21 +1,20 @@
-// Internetsuche über Jina (kostenloser Schlüssel, geht direkt aus dem Browser).
-// s.jina.ai = Suche, r.jina.ai = Webseite als Text lesen.
+// Internetsuche direkt aus dem Browser, mit dem eigenen Gratis-Schlüssel des Nutzers.
+// 1. Firecrawl: 1.000 Punkte, jeden Monat neu. Suche = 2 Punkte, gelesene Seite = 1 Punkt.
+// 2. Jina als Reserve: einmaliges Startguthaben. r.jina.ai liest einzelne Seiten auch ohne Schlüssel.
 
-export const SUCHE_SCHLUESSEL_SEITE = 'https://jina.ai/api-dashboard/key-manager';
-
-// Gratis-Schlüssel: 100.000 Token pro Minute, eine Suche kostet mindestens 10.000.
+// Beide Dienste erlauben im Gratis-Tarif etwa 10 Suchen pro Minute.
 // Darum starten Suchen mit Abstand, und bei "zu schnell" (429) wird gewartet und wiederholt.
 const ABSTAND_MS = 6500;
 const WARTEN_429_MS = [20000, 40000];
 let naechsterStart = 0;
 const warte = ms => new Promise(r => setTimeout(r, ms));
 
-async function holeMitTempo(url, headers) {
+async function holeMitTempo(url, optionen) {
   for (let versuch = 0; ; versuch++) {
     const jetzt = Date.now(), start = Math.max(jetzt, naechsterStart);
     naechsterStart = start + ABSTAND_MS;
     if (start > jetzt) await warte(start - jetzt);
-    const r = await fetch(url, { headers });
+    const r = await fetch(url, optionen);
     if (r.status !== 429 || versuch >= WARTEN_429_MS.length) return r;
     await warte(WARTEN_429_MS[versuch]);
   }
@@ -54,29 +53,55 @@ export function wichtigsteStellen(text, max) {
   return [...nehmen].sort((a, b) => a - b).map(i => zeilen[i].slice(0, 220)).join('\n').slice(0, max);
 }
 
-export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 } = {}) {
-  const key = einstellungen.schluessel.jina;
-  if (!key) throw new Error('Kein Such-Schlüssel (Jina) eingetragen.');
-  const headers = { Accept: 'application/json', Authorization: `Bearer ${key}`, 'X-Retain-Images': 'none' };
-  if (!mitInhalt) headers['X-Respond-With'] = 'no-content';
-  const url = `https://s.jina.ai/?q=${encodeURIComponent(anfrage)}&gl=DE&hl=de`;
-  const r = await holeMitTempo(url, headers);
-  if (r.status === 401) throw new Error('Der Jina-Schlüssel stimmt nicht. Bitte in den Einstellungen neu einfügen.');
-  if (r.status === 402) throw new Error('Das Gratis-Guthaben von Jina ist aufgebraucht.');
-  if (!r.ok) throw new Error(`Suche ${r.status}: ${(await r.text()).slice(0, 160)}`);
-  const j = await r.json();
-  return (j.data || []).slice(0, max).map(d => ({
-    titel: d.title || '',
-    url: d.url || '',
-    beschreibung: d.description || '',
-    inhalt: saeubere(d.content || ''),
-  }));
+const klartext = async r => { const t = await r.text(); try { return JSON.parse(t).error || t; } catch { return t; } };
+
+async function sucheFirecrawl(key, anfrage, { mitInhalt, max }) {
+  const body = { query: anfrage, limit: max, country: 'DE', location: 'Germany' };
+  if (mitInhalt) body.scrapeOptions = { formats: [{ type: 'markdown' }], onlyMainContent: true };
+  const r = await holeMitTempo('https://api.firecrawl.dev/v2/search', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body),
+  });
+  if (r.status === 401) throw new Error('Der Firecrawl-Schlüssel stimmt nicht. Bitte in den Einstellungen neu einfügen.');
+  if (r.status === 402) throw new Error('Die Gratis-Punkte von Firecrawl sind für diesen Monat aufgebraucht.');
+  if (!r.ok) throw new Error(`Firecrawl ${r.status}: ${String(await klartext(r)).slice(0, 160)}`);
+  const d = (await r.json()).data;
+  return (Array.isArray(d) ? d : d?.web || []).map(t => ({ titel: t.title || t.metadata?.title || '', url: t.url || t.metadata?.sourceURL || '', beschreibung: t.description || '', inhalt: saeubere(t.markdown || '') }));
 }
 
-export async function leseSeite(einstellungen, url, max = 8000) {
-  const headers = { Accept: 'text/plain', 'X-Retain-Images': 'none' };
-  if (einstellungen.schluessel.jina) headers.Authorization = `Bearer ${einstellungen.schluessel.jina}`;
-  const r = await fetch(`https://r.jina.ai/${url}`, { headers });
+async function sucheJina(key, anfrage, { mitInhalt, max }) {
+  const headers = { Accept: 'application/json', Authorization: `Bearer ${key}`, 'X-Retain-Images': 'none' };
+  if (!mitInhalt) headers['X-Respond-With'] = 'no-content';
+  const r = await holeMitTempo(`https://s.jina.ai/?q=${encodeURIComponent(anfrage)}&gl=DE&hl=de`, { headers });
+  if (r.status === 401) throw new Error('Der Jina-Schlüssel stimmt nicht. Bitte in den Einstellungen neu einfügen.');
+  if (r.status === 402) throw new Error('Das Gratis-Guthaben von Jina ist aufgebraucht.');
+  if (!r.ok) throw new Error(`Jina ${r.status}: ${String(await klartext(r)).slice(0, 160)}`);
+  return ((await r.json()).data || []).slice(0, max).map(d => ({ titel: d.title || '', url: d.url || '', beschreibung: d.description || '', inhalt: saeubere(d.content || '') }));
+}
+
+// Sucht mit Firecrawl und springt bei Problemen auf Jina um (wenn ein Schlüssel da ist).
+export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 } = {}) {
+  const { firecrawl, jina } = einstellungen.schluessel;
+  const wege = [firecrawl && (() => sucheFirecrawl(firecrawl, anfrage, { mitInhalt, max })), jina && (() => sucheJina(jina, anfrage, { mitInhalt, max }))].filter(Boolean);
+  if (!wege.length) throw new Error('Kein Such-Schlüssel eingetragen (Firecrawl).');
+  const fehler = [];
+  for (const weg of wege) { try { return await weg(); } catch (e) { fehler.push(e.message); } }
+  throw new Error(fehler.join(' | '));
+}
+
+// Wie viele Firecrawl-Punkte sind diesen Monat noch da? null, wenn unbekannt.
+export async function restPunkte(einstellungen) {
+  const key = einstellungen.schluessel.firecrawl;
+  if (!key) return null;
+  try {
+    const r = await fetch('https://api.firecrawl.dev/v2/team/credit-usage', { headers: { Authorization: `Bearer ${key}` } });
+    const n = r.ok ? (await r.json()).data?.remainingCredits : null;
+    return Number.isFinite(n) ? n : null;
+  } catch { return null; }
+}
+
+// Liest eine einzelne Seite ohne Schlüssel (kostet kein Guthaben).
+export async function leseSeite(url, max = 8000) {
+  const r = await fetch(`https://r.jina.ai/${url}`, { headers: { Accept: 'text/plain', 'X-Retain-Images': 'none' } });
   if (!r.ok) throw new Error(`Seite nicht lesbar (${r.status})`);
   return (await r.text()).slice(0, max);
 }

@@ -7,7 +7,8 @@ lässt zwei KIs prüfen und schlägt die 3 besten vor. Alles kostenlos, kein Ser
 
 | Dienst | Wofür | Link | Nötig? |
 |---|---|---|---|
-| Jina | Internetsuche | https://jina.ai/api-dashboard/key-manager | ja |
+| Firecrawl | Internetsuche | https://www.firecrawl.dev/app/api-keys | ja |
+| Jina | Reserve für die Suche | https://jina.ai/api-dashboard/key-manager | optional |
 | Groq | KI 1 | https://console.groq.com/keys | eine KI ist Pflicht |
 | OpenRouter | KI 2 (zweite Meinung) | https://openrouter.ai/keys | empfohlen |
 | Mistral | Ersatz-KI | https://console.mistral.ai/api-keys | optional |
@@ -41,5 +42,6 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 ## Gratis-Grenzen (Stand Dez. 2026)
 
-Ein Suchlauf braucht ca. 14 Suchen und 4 KI-Anfragen. Jina gibt neuen Schlüsseln 10 Mio. Token, eine Suche kostet mindestens 10.000 (reicht für höchstens ca. 70 Läufe),
-Groq 100 Anfragen am Tag pro Modell, OpenRouter 50 am Tag. 1 Lauf pro Tag reicht für 3 Videos.
+Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 Punkte, ein Themenlauf ca. 21.
+Jeden Tag beides reicht also ca. 18 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
+Mistral: 1 Mrd. Token pro Monat. OpenRouter: 50 Anfragen am Tag. Groq: 100 Anfragen am Tag pro Modell.

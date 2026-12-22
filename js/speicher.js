@@ -2,7 +2,7 @@
 const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen' };
 
 export const STANDARD = {
-  schluessel: { groq: '', openrouter: '', mistral: '', jina: '' },
+  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
   plan: { werbung: 3, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },

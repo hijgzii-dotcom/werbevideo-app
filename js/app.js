@@ -1,5 +1,6 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE } from './themen.js';
+import { restPunkte } from './suche.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -22,7 +23,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 // ---------- Einstellungen
 function ladeFormular() {
   const e = S.ladeEinstellungen();
-  for (const k of ['jina', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
+  for (const k of ['firecrawl', 'jina', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter;
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
@@ -36,23 +37,27 @@ function zeigeTagesplan() {
 }
 $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
-  for (const k of ['jina', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
+  for (const k of ['firecrawl', 'jina', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
   e.zweiteKIandererAnbieter = $('#zweite').checked;
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { werbung: zahl($('#anzahl-werbung').value, 0, 25, 3), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
-  S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler();
+  S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
   $('#gespeichert').textContent = 'Gespeichert.';
   pruefeSchluessel();
 });
 function pruefeSchluessel() {
   const s = S.ladeEinstellungen().schluessel, fehlt = [];
-  if (!s.jina) fehlt.push('Jina (Suche)');
+  if (!s.firecrawl && !s.jina) fehlt.push('Firecrawl (Suche)');
   if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (Groq, OpenRouter oder Mistral)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0;
   $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = fehlt.length > 0;
+}
+async function zeigeGuthaben() {
+  const n = await restPunkte(S.ladeEinstellungen());
+  document.querySelectorAll('.guthaben').forEach(x => { x.textContent = n == null ? '' : `Suche: noch ${n} Gratis-Punkte in diesem Monat`; });
 }
 function zeigeZaehler() {
   const n = S.heuteGenommen(), ziel = Math.min(S.ladeEinstellungen().plan.werbung, 25);
@@ -75,7 +80,7 @@ $('#start').addEventListener('click', async () => {
     zeigeErgebnis(erg);
   } catch (e) {
     melde('Fehler: ' + e.message);
-  } finally { knopf.textContent = 'Produkte suchen'; pruefeSchluessel(); }
+  } finally { knopf.textContent = 'Produkte suchen'; pruefeSchluessel(); zeigeGuthaben(); }
 });
 
 function zeigeErgebnis(erg) {
@@ -182,7 +187,7 @@ $('#themenStart').addEventListener('click', async () => {
     melde(`Fertig: ${erg.ideen.length} Ideen bewertet.`);
     zeigeThemen(erg);
   } catch (e) { melde('Fehler: ' + e.message); }
-  finally { knopf.textContent = 'Themen suchen'; pruefeSchluessel(); }
+  finally { knopf.textContent = 'Themen suchen'; pruefeSchluessel(); zeigeGuthaben(); }
 });
 
 function zeigeThemen(erg) {
@@ -217,7 +222,7 @@ function zeigeLogbuch() {
 }
 
 // ---------- Start
-ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan();
+ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
