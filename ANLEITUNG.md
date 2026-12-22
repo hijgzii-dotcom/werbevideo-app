@@ -36,6 +36,16 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
    Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.
 3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
 
+## Video machen (normale Videos)
+
+1. Im Tab „Themen“ bei einem Thema auf „Video machen“ tippen und die App offen lassen.
+2. Die App liest im Internet und bei Wikipedia nach, eine KI schreibt das Drehbuch, eine zweite prüft die Fakten. Kosten: ca. 5 Firecrawl-Punkte.
+3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 90 MB, am besten im WLAN.
+4. Ansehen, „Teilen“ antippen und TikTok wählen. Text und Hashtags lassen sich kopieren.
+5. Stimmt etwas nicht: „Texte ändern und neu bauen“. Das kostet keine Punkte.
+
+Beim Posten in TikTok „KI-generierter Inhalt“ einschalten.
+
 ## Echte Verkaufszahlen (TikTok Shop USA)
 
 Die App liest bis zu 6 öffentliche Kategorieseiten von TikTok Shop USA, höchstens einmal am Tag. Deutsche Zahlen zeigt TikTok nicht öffentlich.

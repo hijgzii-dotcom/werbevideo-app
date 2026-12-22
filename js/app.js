@@ -1,6 +1,7 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE } from './themen.js';
 import { restPunkte } from './suche.js';
+import { machVideo, zeigeLetztes } from './videoseite.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -214,16 +215,27 @@ function zeigeThemen(erg) {
     kopf.append(el('span', 'rang', `#${i + 1}`), el('h2', null, t.thema), el('span', 'punkte', `${t.punkte} P`));
     const balken = el('div', 'balken');
     for (const key of Object.keys(namen)) balken.append(balkenZeile(namen[key], t.teile[key], THEMEN_GEWICHTE[key]));
-    const nehmen = el('button', 'nehmen gross', 'Nehmen');
+    const video = el('button', 'gross', 'Video machen');
+    video.addEventListener('click', () => machVideo(t, nachVideo));
+    const nehmen = el('button', 'nehmen gross zweit', 'Nur merken');
     nehmen.addEventListener('click', () => {
       S.zumLogbuch({ art: 'thema', name: t.thema, stil: t.stil, idee: t.idee, hook: t.hook, punkte: t.punkte });
       nehmen.textContent = 'Im Logbuch ✓'; nehmen.disabled = true; zeigeZaehler();
     });
-    k.append(kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
-      el('div', 'infos', [lueckeText(t), t.tiktok?.volumen != null && `Suchen auf TikTok: ${t.tiktok.volumen}`, woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')), nehmen);
+    k.append(...[kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
+      el('div', 'infos', [lueckeText(t), t.tiktok?.volumen != null && `Suchen auf TikTok: ${t.tiktok.volumen}`, woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')),
+      t.stil !== 'erklaer' && el('p', 'klein-text abstand', 'Wird im Moment als Erklärvideo mit Grafiken gebaut.'), video, nehmen].filter(Boolean));
     box.append(k);
   });
 }
+
+// ---------- Video
+function zeigeLetztesVideo() {
+  const e = S.ladeEntwurf(); $('#letztesVideo').classList.toggle('versteckt', !e);
+  if (e) $('#letztesVideoName').textContent = e.thema.thema;
+}
+function nachVideo() { zeigeLetztesVideo(); zeigeZaehler(); }
+$('#letztesVideoAuf').addEventListener('click', () => zeigeLetztes(nachVideo));
 
 function zeigeLogbuch() {
   const ul = $('#logliste'); ul.replaceChildren();
@@ -237,7 +249,7 @@ function zeigeLogbuch() {
 }
 
 // ---------- Start
-ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben();
+ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

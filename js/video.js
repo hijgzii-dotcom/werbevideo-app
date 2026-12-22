@@ -1,0 +1,119 @@
+// Baut aus dem Drehbuch das fertige Video: Stimme, Musik, Bilder, MP4. Alles auf dem Gerät, nichts wird hochgeladen.
+import { sprich, stimmeSchliessen, saetzeAus } from './stimme.js';
+import { sprechbar } from './skript.js';
+import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
+
+const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1;
+const lade = () => import('./lib/mediabunny.min.mjs');
+
+// ---------- Zeitplan
+// Wo beginnt und endet die Stimme wirklich (ohne die Stille am Rand)?
+function sprechbereich(ton, rate) {
+  let a = 0, b = ton.length - 1; while (a < b && Math.abs(ton[a]) < 0.012) a++; while (b > a && Math.abs(ton[b]) < 0.012) b--;
+  return [a / rate, (b + 1) / rate];
+}
+const gewicht = w => { const z = (w.match(/\d/g) || []).length; return w.length - z + z * 3 + 1.5 + (/[,;:]$/.test(w) ? 2 : 0); };
+
+export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
+  let t = VORLAUF, nr = 0; const szenen = [], stuecke = [], woerter = [];
+  skript.szenen.forEach((s, i) => {
+    const start = i ? t : 0;
+    for (const satz of saetzeJeSzene[i]) {
+      const x = ton[nr++], [a, b] = sprechbereich(x, rate), ws = satz.split(' '), summe = ws.reduce((n, w) => n + gewicht(w), 0);
+      stuecke.push({ ton: x, zeit: t }); let p = t + a;
+      for (const w of ws) { const d = (b - a) * gewicht(w) / summe; woerter.push({ wort: w, start: p, ende: p + d }); p += d; }
+      t += x.length / rate + SATZ_PAUSE;
+    }
+    t += SZENEN_PAUSE; szenen.push({ ...s, start, ende: t });
+  });
+  const dauer = Math.ceil((t + NACHLAUF) * BPS) / BPS; szenen.at(-1).ende = dauer;
+  const saat = saatAus(skript.thema + (skript.variante || 0));
+  return { szenen, stuecke, gruppen: untertitelGruppen(woerter), dauer, saat, look: LOOKS[saat % LOOKS.length] };
+}
+
+// ---------- Ton: Stimme plus leise, selbst erzeugte Musik (dadurch gibt es keine fremden Rechte)
+const AKKORDE = [[[57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62]], [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], [[62, 65, 69], [58, 62, 65], [53, 57, 60], [60, 64, 67]]];
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+
+export async function mischeTon(plan, rate) {
+  const k = new OfflineAudioContext(2, Math.ceil(plan.dauer * TON_RATE), TON_RATE);
+  const ausgang = k.createDynamicsCompressor(); ausgang.threshold.value = -10; ausgang.ratio.value = 6; ausgang.attack.value = 0.003; ausgang.release.value = 0.15; ausgang.connect(k.destination);
+  let spitze = 0.05; for (const s of plan.stuecke) for (let i = 0; i < s.ton.length; i += 4) spitze = Math.max(spitze, Math.abs(s.ton[i]));
+  const stimme = k.createGain(); stimme.gain.value = 0.95 / spitze; stimme.connect(ausgang);
+  for (const s of plan.stuecke) { const b = k.createBuffer(1, s.ton.length, rate); b.copyToChannel(s.ton, 0); const q = k.createBufferSource(); q.buffer = b; q.connect(stimme); q.start(s.zeit); }
+
+  const musik = k.createGain(); musik.gain.setValueAtTime(0.0001, 0); musik.gain.linearRampToValueAtTime(0.16, 0.6); musik.gain.setValueAtTime(0.16, plan.dauer - 1); musik.gain.linearRampToValueAtTime(0.0001, plan.dauer); musik.connect(ausgang);
+  const ton = (f, t, d, art, laut, ziel = musik) => { const o = k.createOscillator(), g = k.createGain(); o.type = art; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(laut, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(ziel); o.start(t); o.stop(t + d + 0.02); };
+  const folge = AKKORDE[plan.saat % AKKORDE.length], schlag = 60 / (96 + plan.saat % 17);
+  for (let t = 0, n = 0; t < plan.dauer - 0.3; t += schlag / 2, n++) {
+    const akkord = folge[Math.floor(n / 8) % 4];
+    ton(hz(akkord[[0, 1, 2, 1, 2, 0, 1, 2][n % 8]] + 12), t, 0.42, 'triangle', 0.32);
+    if (n % 8 === 0) for (const x of akkord) ton(hz(x), t, schlag * 4, 'sine', 0.22);
+    if (n % 2 === 0) { // weicher Bassschlag
+      const o = k.createOscillator(), g = k.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g).connect(musik); o.start(t); o.stop(t + 0.25);
+    }
+  }
+  // Wischgeräusch bei jedem Szenenwechsel
+  const rausch = k.createBuffer(1, TON_RATE / 2, TON_RATE), d = rausch.getChannelData(0); for (let i = 0, z = plan.saat || 1; i < d.length; i++) { z = (z * 16807) % 2147483647; d[i] = z / 1073741823 - 1; }
+  for (const s of plan.szenen.slice(1)) {
+    const q = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain(), t = Math.max(0, s.start - 0.08); q.buffer = rausch; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3800, t + 0.3); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.14); g.gain.linearRampToValueAtTime(0.0001, t + 0.36);
+    q.connect(f).connect(g).connect(ausgang); q.start(t); q.stop(t + 0.4);
+  }
+  return k.startRendering();
+}
+
+function stueck(puffer, von, bis) {
+  const a = Math.round(von * puffer.sampleRate), n = Math.min(puffer.length, Math.round(bis * puffer.sampleRate)) - a; if (n <= 0) return null;
+  const b = new AudioBuffer({ length: n, numberOfChannels: puffer.numberOfChannels, sampleRate: puffer.sampleRate });
+  for (let c = 0; c < puffer.numberOfChannels; c++) b.copyToChannel(puffer.getChannelData(c).subarray(a, a + n), c);
+  return b;
+}
+
+// ---------- MP4
+// Erst Full HD, dann kleiner: nicht jedes Handy kann große Videos bauen.
+async function waehleFormat(mb) {
+  for (const [codec, faktor, bitrate] of [['avc', 1, 7e6], ['avc', 2 / 3, 4e6], ['vp9', 2 / 3, 4e6]])
+    if (await mb.canEncodeVideo(codec, { width: W * faktor, height: H * faktor, bitrate }).catch(() => false)) return { codec, faktor, bitrate };
+  throw new Error('Dieser Browser kann keine Videos bauen. Bitte nimm Chrome in der neuesten Version.');
+}
+
+async function baueMp4(plan, bilder, ton, melde, abbruch) {
+  const mb = await lade(), { codec, faktor, bitrate } = await waehleFormat(mb);
+  if (!await mb.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: TON_RATE, bitrate: 128000 }).catch(() => false)) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
+  const flaeche = document.createElement('canvas'); flaeche.width = W * faktor; flaeche.height = H * faktor;
+  const g = flaeche.getContext('2d', { alpha: false }); g.setTransform(faktor, 0, 0, faktor, 0, 0);
+  const ausgabe = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() });
+  const bild = new mb.CanvasSource(flaeche, { codec, bitrate }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
+  ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
+  await ausgabe.start();
+  const gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
+  try {
+    for (let i = 0; i < gesamt; i++) {
+      if (abbruch?.aborted) throw new Error('Abgebrochen.');
+      if (i % BPS === 0) { const b = stueck(ton, i / BPS, i / BPS + 1); if (b) await audio.add(b); await new Promise(r => setTimeout(r)); } // kurz Luft für die Anzeige
+      zeichne(g, i / BPS, plan, bilder);
+      await bild.add(i / BPS, 1 / BPS);
+      const pct = Math.floor(100 * i / gesamt); if (pct >= zuletzt + 2) { zuletzt = pct; melde(`Video wird gebaut: ${pct} %`); }
+    }
+    bild.close(); audio.close(); await ausgabe.finalize();
+  } catch (e) { await ausgabe.cancel().catch(() => {}); throw e; }
+  return { blob: new Blob([ausgabe.target.buffer], { type: 'video/mp4' }), breite: flaeche.width, hoehe: flaeche.height, codec };
+}
+
+export async function baueVideo(skript, melde = () => {}, abbruch) {
+  let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
+  try {
+    const saetze = skript.szenen.map(s => saetzeAus(s.text)), gesprochen = saetze.flat().map(sprechbar);
+    if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
+    melde('Stimme wird vorbereitet …');
+    const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
+    gestoppt.catch(() => {});
+    const { ton, rate } = await Promise.race([sprich(gesprochen, { melde }), gestoppt]).finally(stimmeSchliessen);
+    const plan = baueZeitplan(skript, saetze, ton, rate);
+    melde('Bilder und Musik werden vorbereitet …');
+    const [bilder, puffer] = await Promise.all([ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
+    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer };
+  } finally { try { await wach?.release(); } catch { /* egal */ } }
+}

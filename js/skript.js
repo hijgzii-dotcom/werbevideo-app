@@ -1,0 +1,167 @@
+// Schreibt das Drehbuch für ein Erklärvideo: erst nachlesen, dann schreiben, dann von einer zweiten KI prüfen lassen.
+import { frageKI } from './ki.js';
+import { suche, wichtigsteStellen } from './suche.js';
+
+export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'schluss'];
+const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
+
+// Wikipedia ist gratis und ohne Schlüssel lesbar.
+async function leseWikipedia(begriff) {
+  const p = new URLSearchParams({ origin: '*', format: 'json', action: 'query', generator: 'search', gsrsearch: begriff, gsrlimit: '4', prop: 'extracts|info', inprop: 'url', explaintext: '1', exlimit: 'max', exintro: '1' });
+  const r = await fetch(`https://de.wikipedia.org/w/api.php?${p}`);
+  if (!r.ok) throw new Error(`Wikipedia ${r.status}`);
+  return Object.values((await r.json()).query?.pages || {}).sort((a, b) => a.index - b.index)
+    .map(s => ({ titel: `Wikipedia: ${s.title}`, url: s.fullurl, inhalt: s.extract || '' })).filter(s => s.inhalt.length > 150);
+}
+
+async function sammleQuellen(einstellungen, thema, melde) {
+  const quellen = [];
+  melde('Lese nach, was zum Thema stimmt …');
+  try { quellen.push(...(await suche(einstellungen, `${thema.thema} einfach erklärt`, { max: 3 })).filter(q => (q.inhalt || '').length > 400)); } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
+  try { quellen.push(...(await leseWikipedia(thema.suchbegriff || thema.thema)).slice(0, 3)); } catch (e) { melde(`Wikipedia übersprungen: ${e.message}`); }
+  if (!quellen.length) throw new Error('Zu diesem Thema habe ich keine Quellen gefunden. Nimm bitte ein anderes Thema.');
+  return quellen;
+}
+
+const SYSTEM = `Du schreibst Drehbücher für kurze deutsche TikTok-Erklärvideos. Du antwortest nur mit JSON.
+Du schreibst fehlerfreies, einfaches, gesprochenes Deutsch mit kurzen Sätzen. Du duzt die Zuschauer.
+Jede Aussage muss in den Quellen stehen. Erfinde keine Fakten, keine Zahlen und keine Zitate. Lass weg, was unsicher ist.
+Keine Gesundheits-, Finanz- oder Rechtstipps, keine echten Personen, keine Marken.`;
+
+const quellenText = (quellen, zeichen) => quellen.map((q, i) => `[${i}] ${q.titel}\n${wichtigsteStellen(q.inhalt, zeichen)}`).join('\n\n');
+
+function skriptPrompt(thema, quellen, zeichen) {
+  return `Schreib ein Erklärvideo mit ungefähr 30 Sekunden (insgesamt 65 bis 85 gesprochene Wörter) zum Thema: ${thema.thema}
+Idee: ${thema.idee || '-'}
+Vorschlag für den ersten Satz: ${thema.hook || '-'}
+
+Aufbau: 6 bis 7 Szenen. Szene 1 macht neugierig, die mittleren erklären Schritt für Schritt, warum es so ist, die letzte fasst in einem Satz zusammen und stellt eine Frage an die Zuschauer.
+Pro Szene 1 bis 2 kurze Sätze (höchstens 16 Wörter). Schreib Abkürzungen aus und nutze keine Klammern. Fang nicht mit "Hallo" oder "Wusstest du" an.
+
+Zu jeder Szene gehört eine Grafik, die genau das zeigt, was gesagt wird. "titel" steht groß im Bild: höchstens 4 kurze Wörter, nicht der ganze Satz.
+Bilder sind Emojis: genau ein Emoji pro Feld, möglichst Gegenstände statt Gesichter.
+Diese Grafiken gibt es:
+- hook: {"typ":"hook","text":"...","titel":"...","icon":"🧊"}
+- bild (ein großes Bild, dazu bis zu 3 kleine): {"typ":"bild","text":"...","titel":"...","icon":"💧","klein":["❄️","🌡️"]}
+- vergleich (zwei Dinge nebeneinander): {"typ":"vergleich","text":"...","titel":"...","links":{"icon":"💧","name":"Wasser"},"rechts":{"icon":"🧊","name":"Eis"},"zeichen":"<"}   zeichen: "<", ">", "=", "≠" oder "vs"
+- ablauf (2 bis 4 Schritte): {"typ":"ablauf","text":"...","titel":"...","schritte":[{"icon":"❄️","name":"Wasser friert"},{"icon":"📈","name":"Es dehnt sich aus"}]}
+- zahl (nur mit einer Zahl aus den Quellen): {"typ":"zahl","text":"...","titel":"...","wert":9,"einheit":"%","icon":"📈"}
+- balken (2 bis 4 Werte aus den Quellen): {"typ":"balken","text":"...","titel":"...","werte":[{"name":"Wasser","wert":1000},{"name":"Eis","wert":917}],"einheit":"kg"}
+- menge (Anteil als 10 kleine Bilder): {"typ":"menge","text":"...","titel":"...","icon":"🧊","davon":9,"name":"unter Wasser"}
+- schluss: {"typ":"schluss","text":"...","titel":"...","icon":"💬"}
+Namen in den Grafiken: höchstens 3 Wörter. Benutze mindestens 3 verschiedene Grafiken zwischen hook und schluss.
+
+Antworte exakt so: {"szenen":[ ... ],"beschreibung":"Text für den TikTok-Beitrag, 1 bis 2 Sätze","hashtags":["#wissen","#..."]}
+
+QUELLEN:
+${quellenText(quellen, zeichen)}`;
+}
+
+function pruefPrompt(szenen, quellen, zeichen, offen) {
+  return `Prüfe dieses Drehbuch streng gegen die Quellen. Gib für jede Szene an, ob alles stimmt, was gesagt und gezeigt wird.
+Wenn etwas falsch ist, übertrieben ist oder nicht in den Quellen steht: ok = false und schreib in "neu" einen richtigen Satz mit ähnlicher Länge. Sonst neu = null.
+Verbessere auch Rechtschreibung und Grammatik über "neu". Fragen und Aufforderungen an die Zuschauer sind in Ordnung.
+grafik_ok = false, wenn Zahlen, Namen oder Reihenfolge in der Grafik falsch sind.
+${offen.length ? `Diese Zahlen habe ich in den Quellen nicht gefunden, prüfe sie besonders: ${offen.join(', ')}.` : ''}
+Antworte exakt so: {"pruefung":[{"nr":0,"ok":true,"neu":null,"grafik_ok":true}]}
+
+DREHBUCH:
+${JSON.stringify(szenen.map((s, nr) => ({ nr, ...s })))}
+
+QUELLEN:
+${quellenText(quellen, zeichen)}`;
+}
+
+// ---------- Aufräumen: Die KI hält sich nicht immer an das Format. Hier entsteht immer eine Szene, die sich zeichnen lässt.
+const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const teile = s => (globalThis.Intl?.Segmenter ? [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(s)].map(x => x.segment) : [...s]);
+export const istEmoji = s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
+const emoji = (x, ersatz = '💡') => teile(String(x ?? '')).find(istEmoji) || ersatz;
+const zahl = x => { const n = typeof x === 'string' ? parseFloat(x.replace(/\.(?=\d{3})/g, '').replace(',', '.')) : x; return Number.isFinite(n) ? n : null; };
+const ding = d => (d && kurz(d.name, 28) ? { icon: emoji(d.icon), name: kurz(d.name, 28) } : null);
+
+export function saubereSzene(s) {
+  const text = kurz(s?.text, 260);
+  if (!text) return null;
+  const basis = { text, titel: kurz(s.titel, 42), icon: emoji(s.icon) };
+  const alsBild = { typ: 'bild', ...basis, klein: (Array.isArray(s.klein) ? s.klein : []).filter(istEmoji).slice(0, 3).map(x => emoji(x)) };
+  switch (s.typ) {
+    case 'hook': case 'schluss': return { typ: s.typ, ...basis };
+    case 'vergleich': {
+      const links = ding(s.links), rechts = ding(s.rechts);
+      return links && rechts ? { typ: 'vergleich', ...basis, links, rechts, zeichen: ['<', '>', '=', '≠', 'vs'].includes(s.zeichen) ? s.zeichen : 'vs' } : alsBild;
+    }
+    case 'ablauf': {
+      const schritte = (Array.isArray(s.schritte) ? s.schritte : []).map(ding).filter(Boolean).slice(0, 4);
+      return schritte.length >= 2 ? { typ: 'ablauf', ...basis, schritte } : alsBild;
+    }
+    case 'zahl': { const wert = zahl(s.wert); return wert == null ? alsBild : { typ: 'zahl', ...basis, wert, einheit: kurz(s.einheit, 14) }; }
+    case 'balken': {
+      const werte = (Array.isArray(s.werte) ? s.werte : []).map(w => ({ name: kurz(w?.name, 22), wert: zahl(w?.wert) })).filter(w => w.name && w.wert != null && w.wert >= 0).slice(0, 4);
+      return werte.length >= 2 && werte.some(w => w.wert > 0) ? { typ: 'balken', ...basis, werte, einheit: kurz(s.einheit, 10) } : alsBild;
+    }
+    case 'menge': { const davon = zahl(s.davon); return davon == null || davon < 0 || davon > 10 ? alsBild : { typ: 'menge', ...basis, davon: Math.round(davon), name: kurz(s.name, 28) }; }
+    default: return alsBild;
+  }
+}
+
+const zahlenIn = t => (String(t).match(/\d+(?:[.,]\d+)*/g) || []).map(z => z.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/\.0+$/, ''));
+const WORTE = { 1: 'ein', 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs', 7: 'sieben', 8: 'acht', 9: 'neun', 10: 'zehn' };
+// Zahlen, die in keiner Quelle stehen (weder als Ziffer noch als Wort).
+export function unbelegteZahlen(szene, quelltext) {
+  const da = new Set(zahlenIn(quelltext)), klein = quelltext.toLowerCase();
+  const gezeigt = szene.typ === 'zahl' ? [szene.wert] : szene.typ === 'balken' ? szene.werte.map(w => w.wert) : [];
+  return [...new Set([...zahlenIn(szene.text), ...zahlenIn(szene.titel), ...gezeigt.map(String)])]
+    .filter(z => !da.has(z) && !(WORTE[z] && new RegExp(`(^|[^a-zäöüß])${WORTE[z]}`).test(klein)));
+}
+
+const alsEinfachesBild = s => saubereSzene({ typ: 'bild', text: s.text, titel: /\d/.test(s.titel) ? '' : s.titel, icon: s.icon });
+
+export async function schreibeSkript(einstellungen, thema, melde = () => {}) {
+  const quellen = await sammleQuellen(einstellungen, thema, melde);
+  const zeichen = einstellungen.schluessel.groq ? 1800 : 5000;
+  const quelltext = quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ');
+
+  melde('KI schreibt das Drehbuch …');
+  let szenen = [], r = null;
+  for (let versuch = 0; versuch < 2 && szenen.length < MIN_SZENEN; versuch++) {
+    r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: skriptPrompt(thema, quellen, zeichen) }], { temperatur: 0.6, start: versuch });
+    szenen = (Array.isArray(r.daten?.szenen) ? r.daten.szenen : []).map(saubereSzene).filter(Boolean).slice(0, MAX_SZENEN);
+  }
+  if (szenen.length < MIN_SZENEN) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
+
+  melde('Zweite KI prüft die Fakten …');
+  const offen = [...new Set(szenen.flatMap(s => unbelegteZahlen(s, quelltext)))];
+  const andere = ['groq', 'openrouter', 'mistral'].some(id => id !== r.anbieter && einstellungen.schluessel[id]);
+  let geprueft = false;
+  try {
+    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen) }], { temperatur: 0, ...(andere ? { ausschliessen: [r.anbieter] } : {}) });
+    const urteile = Array.isArray(p.daten?.pruefung) ? p.daten.pruefung : [];
+    geprueft = urteile.length > 0;
+    szenen = szenen.map((s, nr) => {
+      const u = urteile.find(x => x?.nr != null && +x.nr === nr);
+      if (!u) return s;
+      const neu = kurz(u.neu, 260), mit = neu && neu.length > 8 ? { ...s, text: neu } : s;
+      return u.grafik_ok === false ? alsEinfachesBild(mit) : mit;
+    });
+  } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
+
+  // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
+  szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegteZahlen({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
+  szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegteZahlen(s, quelltext), typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }));
+  return {
+    thema: thema.thema, szenen, geprueft,
+    beschreibung: kurz(r.daten.beschreibung, 300) || thema.thema,
+    hashtags: (Array.isArray(r.daten.hashtags) ? r.daten.hashtags : []).map(h => `#${String(h).replace(/[^\p{L}\p{N}_]/gu, '')}`).filter(h => h.length > 1).slice(0, 5),
+    quellen: quellen.map(q => ({ titel: q.titel, url: q.url })),
+    woerter: szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL,
+  };
+}
+
+// Für die Stimme: Abkürzungen und Zeichen so schreiben, wie man sie spricht. Die Untertitel behalten den Originaltext.
+export function sprechbar(text) {
+  return text.replace(/z\.\s?B\./g, 'zum Beispiel').replace(/d\.\s?h\./g, 'das heißt').replace(/\bca\./g, 'circa').replace(/\busw\./g, 'und so weiter')
+    .replace(/(\d)\s?°\s?C/g, '$1 Grad').replace(/(\d)\s?°/g, '$1 Grad').replace(/(\d)\s?%/g, '$1 Prozent').replace(/(\d)\s?km\/h/g, '$1 Kilometer pro Stunde')
+    .replace(/(\d)\.(?=\d{3}(\D|$))/g, '$1').replace(/[„“”"»«()]/g, '').replace(/\s[–-]\s/g, ', ')
+    .replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
+}

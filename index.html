@@ -57,6 +57,7 @@
       <button id="themenStart" class="gross">Themen suchen</button>
       <p class="hinweis" id="themenHinweis"></p>
     </div>
+    <div id="letztesVideo" class="karte versteckt"><h2>Letztes Video</h2><p id="letztesVideoName"></p><button id="letztesVideoAuf" class="gross zweit">Ansehen</button></div>
     <div id="themenFortschritt" class="karte versteckt"><ol id="themenSchritte" class="schritte"></ol></div>
     <div id="themenErgebnis"></div>
   </section>
@@ -100,11 +101,16 @@
       <button id="speichern" class="gross">Speichern</button>
       <p class="hinweis" id="gespeichert"></p>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin geht nur die Sprache Deutsch und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin geht nur die Sprache Deutsch und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>
 </main>
+
+<div id="videoseite" class="versteckt" role="dialog" aria-modal="true" aria-labelledby="videoTitel">
+  <div class="videokopf"><h1 id="videoTitel"></h1><button id="videoZu" class="klein">Schließen</button></div>
+  <div id="videoInhalt"></div>
+</div>
 
 <template id="produktkarte">
   <article class="karte produkt">

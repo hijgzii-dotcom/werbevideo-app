@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf' };
 
 export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '' },
@@ -27,6 +27,10 @@ export const ladeAutoInsights = () => ({ tag: '', themen: [], ...lies(K.autoInsi
 export const speichereAutoInsights = d => schreib(K.autoInsights, d);
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
+
+// Das letzte Drehbuch, damit nach einem Absturz nichts verloren ist.
+export const ladeEntwurf = () => lies(K.entwurf, null);
+export const speichereEntwurf = e => schreib(K.entwurf, e);
 
 // Verkaufszahlen aus TikTok Shop USA: heutige Seiten und frühere Messungen je Produkt.
 export const ladeUsShop = () => ({ seiten: {}, verlauf: {}, ...lies(K.usshop, {}) });
