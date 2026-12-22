@@ -1,7 +1,7 @@
 // Internetsuche über Jina (kostenloser Schlüssel, geht direkt aus dem Browser).
 // s.jina.ai = Suche, r.jina.ai = Webseite als Text lesen.
 
-export const SUCHE_SCHLUESSEL_SEITE = 'https://jina.ai/?sui=apikey';
+export const SUCHE_SCHLUESSEL_SEITE = 'https://jina.ai/api-dashboard/key-manager';
 
 // Gratis-Schlüssel: 100.000 Token pro Minute, eine Suche kostet mindestens 10.000.
 // Darum starten Suchen mit Abstand, und bei "zu schnell" (429) wird gewartet und wiederholt.

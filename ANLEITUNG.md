@@ -7,7 +7,7 @@ lässt zwei KIs prüfen und schlägt die 3 besten vor. Alles kostenlos, kein Ser
 
 | Dienst | Wofür | Link | Nötig? |
 |---|---|---|---|
-| Jina | Internetsuche | https://jina.ai/?sui=apikey | ja |
+| Jina | Internetsuche | https://jina.ai/api-dashboard/key-manager | ja |
 | Groq | KI 1 | https://console.groq.com/keys | eine KI ist Pflicht |
 | OpenRouter | KI 2 (zweite Meinung) | https://openrouter.ai/keys | empfohlen |
 | Mistral | Ersatz-KI | https://console.mistral.ai/api-keys | optional |
