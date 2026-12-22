@@ -1,6 +1,7 @@
 // Produkt-Scout: sucht im Internet, fragt zwei KIs, bewertet, liefert die Top 3.
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
+import { holeUsVerkaeufe, beliebtheitAusVerkauf } from './usshop.js';
 import { messeLuecke, inInsights } from './themen.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -63,6 +64,36 @@ QUELLEN:
 ${text}`;
 }
 
+const MAX_US_GROQ = 45, MAX_US_SONST = 90, EURO_PRO_DOLLAR = 0.9; // grobe Umrechnung, nur für die Schätzung
+
+function usPrompt(liste) {
+  return `Das sind echte Verkaufszahlen aus TikTok Shop USA. Wähle bis zu 10 Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo in Deutschland eignen.
+Nimm Produkte mit "Was ist das denn?"- oder Wow-Effekt. Keine Alltagsware wie Müllbeutel, Papier oder Reinigungsmittel, nichts, was nur in den USA Sinn ergibt.
+Bewerte von 0 bis 10: ungewoehnlich, anlockend (gut im Video zu zeigen), konkret (10 = ein ganz bestimmter Gegenstand).
+name = kurzer, klarer deutscher Produktname (was es ist und was es besonders macht), ohne Marke.
+hook = ein kurzer, natürlicher deutscher Satz fürs Video. Keine Zahlen und keine Versprechen.
+Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision in Deutschland, meist 5 bis 25).
+Antworte exakt so: {"produkte":[{"nr":0,"name":"...","kategorie":"...","ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"..."}]}
+
+LISTE:
+${liste.map((p, nr) => `${nr}: ${p.titel.slice(0, 130)} | ${p.verkauft} verkauft | $${p.preisUsd ?? '?'}`).join('\n')}`;
+}
+
+// Produkte aus TikTok Shop USA: Die KI wählt nur aus, die Verkaufszahl kommt immer von der Seite.
+async function usProdukte(einstellungen, kategorien, melde) {
+  const liste = (await holeUsVerkaeufe(kategorien, melde)).slice(0, einstellungen.schluessel.groq ? MAX_US_GROQ : MAX_US_SONST);
+  if (!liste.length) return [];
+  melde(`KI wählt aus ${liste.length} US-Produkten mit echten Verkaufszahlen …`);
+  const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: usPrompt(liste) }]);
+  const nrGesehen = new Set();
+  return (Array.isArray(r.daten.produkte) ? r.daten.produkte : []).flatMap(p => {
+    const nr = p?.nr == null ? -1 : +p.nr, us = liste[nr];
+    if (!us || !p.name || nrGesehen.has(nr)) return [];
+    nrGesehen.add(nr);
+    return [{ ...p, name_quelle: us.titel, us, ki: { anbieter: r.anbieter, modell: r.modell }, beliebtheit: beliebtheitAusVerkauf(us), preis_eur: us.preisUsd == null ? null : Math.round(us.preisUsd * EURO_PRO_DOLLAR * 100) / 100, quellenUrls: [us.url] }];
+  });
+}
+
 function pruefPrompt(produkte) {
   return `Hier ist eine Produktliste eines anderen Scouts für TikTok-Shop-Werbevideos in Deutschland.
 Prüfe jedes Produkt kritisch und gib für JEDES Produkt deine eigene Bewertung (0 bis 10) mit derselben nr zurück.
@@ -72,7 +103,7 @@ Setze "gesundheitsversprechen": true, wenn ein Video dafür wahrscheinlich Heil-
 Antworte exakt so: {"pruefung":[{"nr":0,"echt":true,"konkret":9,"beliebtheit":6,"ungewoehnlich":5,"anlockend":7,"provision_prozent":10,"gesundheitsversprechen":false}]}
 
 LISTE:
-${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kategorie, preis_eur: p.preis_eur, warum: p.warum })))}`;
+${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kategorie, original: p.us?.titel.slice(0, 100), preis_eur: p.preis_eur, warum: p.warum })))}`;
 }
 
 const zahl = (x, d = 0) => (Number.isFinite(+x) ? +x : d);
@@ -110,6 +141,8 @@ export function bewerte(p) {
 export async function starteScout(einstellungen, logbuch, melde = () => {}, insights = []) {
   const kategorien = einstellungen.kategorien;
   const anfragen = suchanfragen(kategorien);
+  // Läuft neben der Internetsuche her, weil das Lesen der Shop-Seiten gut eine Minute dauert.
+  const usaLaeuft = usProdukte(einstellungen, kategorien, melde).catch(e => { melde(`US-Verkaufszahlen übersprungen: ${e.message}`); return []; });
   const quellen = [];
   for (const [i, a] of anfragen.entries()) {
     melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
@@ -117,7 +150,8 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
       for (const [rang, q] of (await suche(einstellungen, a, { max: 3 })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
-  if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Firecrawl-Schlüssel richtig?');
+  const ausUsa = await usaLaeuft;
+  if (!quellen.length && !ausUsa.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Firecrawl-Schlüssel richtig?');
   // Erst die besten Treffer jeder Suche, damit alle Suchen etwas beitragen.
   quellen.sort((a, b) => a.rang - b.rang);
   // Gesperrte oder leere Seiten nach hinten, damit sie keinen Platz wegnehmen.
@@ -135,7 +169,8 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
       produkte.push(...(Array.isArray(r.daten.produkte) ? r.daten.produkte : []).filter(p => p && p.name));
     } catch (e) { letzterFehler = e; melde(`Quellen ${ab + 1} bis ${Math.min(ab + PAKET, genutzt.length)} übersprungen: ${e.message}`); }
   }
-  if (!r1) throw letzterFehler;
+  if (!r1 && !ausUsa.length) throw letzterFehler || new Error('Keine KI hat geantwortet.');
+  r1 = r1 || ausUsa[0].ki;
 
   // Programmatische Gegenprobe: kommt das Produkt wirklich in einer genannten Quelle vor?
   const quelltext = i => { const q = genutzt[i]; return q ? `${q.titel} ${q.beschreibung} ${q.inhalt}` : ''; };
@@ -145,7 +180,8 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
     return belegt;
   }).map(p => ({ ...p, quellenUrls: (p.quellen || []).map(i => genutzt[i]?.url).filter(Boolean) }));
 
-  // Doppelte zusammenlegen
+  // Doppelte zusammenlegen, dabei gewinnen die Produkte mit echten Verkaufszahlen.
+  produkte = [...ausUsa, ...produkte];
   const gesehen = new Set();
   produkte = produkte.filter(p => { const n = normName(p.name); if (gesehen.has(n)) return false; gesehen.add(n); return true; });
   melde(`${produkte.length} belegte Produkte gefunden. KI 2 prüft gegen …`);
@@ -161,7 +197,7 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
         const q = pr.find(x => x && x.nr != null && +x.nr === nr);
         if (!q) return p;
         const mittel = k => (klemm(p[k]) + klemm(q[k])) / 2;
-        return { ...p, echt: q.echt !== false, konkret: Math.min(klemm(p.konkret ?? 10), klemm(q.konkret ?? 10)), beliebtheit: mittel('beliebtheit'), ungewoehnlich: mittel('ungewoehnlich'), anlockend: mittel('anlockend'),
+        return { ...p, echt: q.echt !== false, konkret: Math.min(klemm(p.konkret ?? 10), klemm(q.konkret ?? 10)), beliebtheit: p.us ? p.beliebtheit : mittel('beliebtheit'), ungewoehnlich: mittel('ungewoehnlich'), anlockend: mittel('anlockend'),
           provision_prozent: (zahl(p.provision_prozent, 10) + zahl(q.provision_prozent, 10)) / 2,
           gesundheitsversprechen: !!(p.gesundheitsversprechen || q.gesundheitsversprechen), pruefKI: `${r2.anbieter} (${r2.modell})` };
       });

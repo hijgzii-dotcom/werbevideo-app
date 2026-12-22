@@ -17,7 +17,7 @@ label.check{display:flex;gap:8px;align-items:center;font-weight:400}
 .schritte{margin:0;padding-left:20px;color:var(--q);font-size:14px}.schritte li:last-child{color:var(--t)}
 .produkt .kopf{display:flex;align-items:center;gap:10px}.rang{color:var(--a);font-weight:900;font-size:20px}.produkt h2{flex:1}
 .punkte{background:var(--a);color:#000;font-weight:800;border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
-.warum{color:var(--t)}.hook{color:var(--a2);font-style:italic}.infos{color:var(--q);font-size:14px;margin:8px 0}
+.warum{color:var(--t)}.verkauf{color:var(--t);font-weight:600;font-size:14px}.hook{color:var(--a2);font-style:italic}.infos{color:var(--q);font-size:14px;margin:8px 0}
 .balken{margin:10px 0}.zeile{display:grid;grid-template-columns:110px 1fr 52px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .nm{color:var(--q)}.bar{height:8px;background:#26262c;border-radius:9px;overflow:hidden}.fill{display:block;height:100%;background:var(--a)}.wert{text-align:right;color:var(--q)}
 .provision{display:flex;gap:8px;align-items:flex-end}.provision label{flex:1;margin:6px 0}.neu{background:transparent;color:var(--t);border:1px solid var(--r);border-radius:10px;padding:11px 12px;margin-bottom:6px}

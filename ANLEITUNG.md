@@ -23,7 +23,7 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 ## 3. Benutzen
 
 1. Einstellungen: Schlüssel einfügen, Kategorien prüfen, Speichern.
-2. Scout: „Produkte suchen“ (dauert ca. 2 Minuten, App dabei offen lassen).
+2. Scout: „Produkte suchen“ (dauert ca. 2 bis 4 Minuten, App dabei offen lassen).
 3. Bei den Top 3 die echte Provision aus dem TikTok-Affiliate-Marktplatz eintragen und „Neu bewerten“.
 4. „Nehmen“ legt das Produkt ins Logbuch, damit es nicht doppelt kommt.
 
@@ -33,6 +33,13 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 2. Besser: Screenshots aus Creator Search Insights (Filter „Inhaltslücke“) auswählen. Die KI liest die Themen ab.
    TikTok bietet diese Liste nur in der eigenen App an, darum geht das nicht automatisch.
 3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
+
+## Echte Verkaufszahlen (TikTok Shop USA)
+
+Die App liest bis zu 6 öffentliche Kategorieseiten von TikTok Shop USA, höchstens einmal am Tag. Deutsche Zahlen zeigt TikTok nicht öffentlich.
+Die Verkäufe ergeben die Beliebtheit (1.000 = 6, 10.000 = 8, 100.000 = 10 von 10). Ab dem zweiten Tag siehst du, was dazugekommen ist.
+Prüfe vor dem Video, ob es das Produkt auch in TikTok Shop Deutschland gibt. Der Euro-Preis ist grob aus Dollar umgerechnet.
+TikTok erlaubt automatisches Auslesen in seinen Regeln nicht ohne Zustimmung. Sperrt TikTok die Seiten, läuft die Suche ohne diese Zahlen weiter.
 
 ## Punkte
 

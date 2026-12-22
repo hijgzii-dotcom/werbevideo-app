@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop' };
 
 export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '' },
@@ -23,6 +23,10 @@ export const ladeInsights = () => lies(K.insights, '');
 export const speichereInsights = t => schreib(K.insights, t);
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
+
+// Verkaufszahlen aus TikTok Shop USA: heutige Seiten und frühere Messungen je Produkt.
+export const ladeUsShop = () => ({ seiten: {}, verlauf: {}, ...lies(K.usshop, {}) });
+export const speichereUsShop = d => { try { schreib(K.usshop, d); } catch { /* Speicher voll: beim nächsten Mal neu messen */ } };
 
 // art: 'produkt' oder 'thema' (alte Einträge ohne art sind Produkte)
 export function heuteGenommen(art = 'produkt') {

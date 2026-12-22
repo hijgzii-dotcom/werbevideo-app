@@ -92,7 +92,7 @@ function zeigeErgebnis(erg) {
   if (rest.length) {
     const d = el('details', 'karte'); d.append(el('summary', null, `Weitere ${rest.length} Produkte`));
     const ul = el('ul', 'liste');
-    rest.forEach(p => ul.append(el('li', null, `${p.punkte} P · ${p.name}${p.ausgeschlossen.length ? ' (raus: ' + p.ausgeschlossen.join(', ') + ')' : ''}`)));
+    rest.forEach(p => ul.append(el('li', null, `${p.punkte} P · ${p.name}${p.us ? ` (USA: ${ganz(p.us.verkauft)} verkauft)` : ''}${p.ausgeschlossen.length ? ' (raus: ' + p.ausgeschlossen.join(', ') + ')' : ''}`)));
     d.append(ul); box.append(d);
   }
   const q = el('details', 'karte'); q.append(el('summary', null, `Quellen (${erg.quellen.length}) · KI: ${erg.ki}`));
@@ -104,6 +104,12 @@ function lueckeText(p) {
   if (p.insightLuecke) return 'Inhaltslücke laut TikTok';
   const l = p.lueckeInfo || p.luecke;
   return l ? `${l.passend} passende TikToks gefunden, davon ${l.frisch} aus den letzten 60 Tagen` : 'Inhaltslücke unbekannt';
+}
+
+const ganz = n => new Intl.NumberFormat('de-DE').format(n);
+function verkaufText({ verkauft, preisUsd, zuwachs }) {
+  const plus = zuwachs?.plus > 0 ? `, +${ganz(zuwachs.plus)} seit ${new Date(zuwachs.seit).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}` : '';
+  return `In den USA ca. ${ganz(verkauft)}-mal verkauft${plus}${preisUsd != null ? ` (dort ${ganz(preisUsd)} $)` : ''}. Schau in TikTok nach, ob es das auch in Deutschland gibt.`;
 }
 
 function balkenZeile(name, wert, max) {
@@ -120,6 +126,7 @@ function produktKarte(p, i, erg) {
   k.querySelector('.punkte').textContent = `${p.punkte} P`;
   k.querySelector('.warum').textContent = p.warum || '';
   k.querySelector('.hook').textContent = p.hook ? `Erster Satz: „${p.hook}“` : '';
+  if (p.us) k.querySelector('.hook').before(el('p', 'verkauf', verkaufText(p.us)));
   const balken = k.querySelector('.balken');
   const max = { beliebtheit: GEWICHTE.beliebtheit, provision: GEWICHTE.provision, ungewoehnlich: GEWICHTE.ungewoehnlich, anlockend: GEWICHTE.anlockend, luecke: GEWICHTE.lueckeMax };
   const namen = { beliebtheit: 'Beliebtheit', provision: 'Provision', ungewoehnlich: 'Ungewöhnlich', anlockend: 'Anlockend', luecke: 'Lücke (Bonus)' };
