@@ -35,9 +35,12 @@ const SYSTEM = `Du bist ein erfahrener TikTok-Shop-Produktscout für Deutschland
 Regeln: Nimm nur konkrete Produkte, die in den Quellen wirklich vorkommen. Erfinde nichts. Keine Oberbegriffe wie "Küchengadgets".
 Keine Produkte mit Gesundheits- oder Heilversprechen, keine Medikamente, Nahrungsergänzung, Waffen, Erwachsenenartikel.`;
 
-function extraktionsPrompt(quellen, kategorien) {
-  const text = quellen.map((q, i) => `[Q${i}] ${q.titel}\n${q.url}\n${(q.inhalt || q.beschreibung).slice(0, 3500)}`).join('\n\n---\n\n');
-  return `Lies die Quellen und finde 15 bis 25 konkrete Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo eignen.
+// Kleine Päckchen, damit jede Anfrage ins Gratis-Limit von Groq (8.000 Token pro Minute) passt.
+const PAKET = 4, ZEICHEN_PRO_QUELLE = 2200, MAX_QUELLEN = 12;
+
+function extraktionsPrompt(quellen, kategorien, ab = 0) {
+  const text = quellen.map((q, i) => `[Q${i + ab}] ${q.titel}\n${q.url}\n${(q.inhalt || q.beschreibung).slice(0, ZEICHEN_PRO_QUELLE)}`).join('\n\n---\n\n');
+  return `Lies die Quellen und finde bis zu 8 konkrete Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo eignen.
 Bevorzugte Kategorien: ${kategorien.join(', ') || 'egal'}.
 Bewerte jedes Produkt von 0 bis 10:
 - beliebtheit: wie stark es gerade gekauft oder gehypt wird (laut Quellen)
@@ -103,15 +106,24 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
   for (const [i, a] of anfragen.entries()) {
     melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
     try {
-      for (const q of await suche(einstellungen, a, { max: 4 })) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
+      for (const [rang, q] of (await suche(einstellungen, a, { max: 4 })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
   if (!quellen.length) throw new Error('Die Suche hat keine Quellen geliefert. Ist der Jina-Schlüssel richtig?');
-  const genutzt = quellen.slice(0, 14);
+  // Erst die besten Treffer jeder Suche, damit alle Suchen etwas beitragen.
+  quellen.sort((a, b) => a.rang - b.rang);
+  const genutzt = quellen.slice(0, MAX_QUELLEN);
 
   melde(`KI 1 liest ${genutzt.length} Quellen und sucht Produkte …`);
-  const r1 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt, kategorien) }]);
-  let produkte = (r1.daten.produkte || []).filter(p => p && p.name);
+  let produkte = [], r1 = null, letzterFehler = null;
+  for (let ab = 0; ab < genutzt.length; ab += PAKET) {
+    try {
+      const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt.slice(ab, ab + PAKET), kategorien, ab) }], { start: ab / PAKET });
+      r1 = r1 || r;
+      produkte.push(...(Array.isArray(r.daten.produkte) ? r.daten.produkte : []).filter(p => p && p.name));
+    } catch (e) { letzterFehler = e; melde(`Quellen ${ab + 1} bis ${Math.min(ab + PAKET, genutzt.length)} übersprungen: ${e.message}`); }
+  }
+  if (!r1) throw letzterFehler;
 
   // Programmatische Gegenprobe: kommt das Produkt wirklich in einer genannten Quelle vor?
   const quelltext = i => { const q = genutzt[i]; return q ? `${q.titel} ${q.beschreibung} ${q.inhalt}` : ''; };
@@ -126,9 +138,12 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}) {
   produkte = produkte.filter(p => { const n = normName(p.name); if (gesehen.has(n)) return false; gesehen.add(n); return true; });
   melde(`${produkte.length} belegte Produkte gefunden. KI 2 prüft gegen …`);
 
+  // Zweite Meinung: anderer Anbieter, wenn ein Schlüssel da ist, sonst ein anderes Modell.
+  const andererAnbieterDa = ['groq', 'openrouter', 'mistral'].some(id => id !== r1.anbieter && einstellungen.schluessel[id]);
+  const andererPruefer = einstellungen.zweiteKIandererAnbieter && andererAnbieterDa ? { ausschliessen: [r1.anbieter] } : { nichtModell: r1.modell };
   if (produkte.length) {
     try {
-      const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], { ausschliessen: einstellungen.zweiteKIandererAnbieter ? [r1.anbieter] : [] });
+      const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], andererPruefer);
       const pr = r2.daten.pruefung || [];
       produkte = produkte.map(p => {
         const q = pr.find(x => normName(x.name) === normName(p.name));

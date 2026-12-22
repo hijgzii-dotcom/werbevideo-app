@@ -34,5 +34,5 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 ## Gratis-Grenzen (Stand Dez. 2026)
 
-Ein Suchlauf braucht ca. 14 Suchen und 2 KI-Anfragen. Jina gibt neuen Schlüsseln 10 Mio. Token, eine Suche kostet mindestens 10.000 (reicht für höchstens ca. 70 Läufe),
-Groq ca. 1.000 Anfragen am Tag, OpenRouter 50 am Tag. 1 Lauf pro Tag reicht für 3 Videos.
+Ein Suchlauf braucht ca. 14 Suchen und 4 KI-Anfragen. Jina gibt neuen Schlüsseln 10 Mio. Token, eine Suche kostet mindestens 10.000 (reicht für höchstens ca. 70 Läufe),
+Groq 100 Anfragen am Tag pro Modell, OpenRouter 50 am Tag. 1 Lauf pro Tag reicht für 3 Videos.
