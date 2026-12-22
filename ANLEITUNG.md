@@ -40,9 +40,10 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 
 1. Im Tab „Themen“ bei einem Thema auf „Video machen“ tippen und die App offen lassen.
 2. Die App liest im Internet und bei Wikipedia nach, eine KI schreibt das Drehbuch, eine zweite prüft die Fakten. Kosten: ca. 5 Firecrawl-Punkte.
-3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 90 MB, am besten im WLAN.
+3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 110 MB, am besten im WLAN.
+   Unter Einstellungen > „Art der Erklärvideos“ gibt es „Power“ (laute Stimme, schnelle Schnitte, große Wörter) und „Ruhig“ (normale Stimme, Untertitel).
 4. Ansehen, „Teilen“ antippen und TikTok wählen. Text und Hashtags lassen sich kopieren.
-5. Stimmt etwas nicht: „Texte ändern und neu bauen“. Das kostet keine Punkte.
+5. Stimmt etwas nicht: „Texte ändern und neu bauen“. Das kostet keine Punkte. Wörter zwischen Sternchen (*stark*) werden betont.
 
 Beim Posten in TikTok „KI-generierter Inhalt“ einschalten.
 

@@ -12,7 +12,7 @@ button{font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowe
 .gross{width:100%;background:var(--a);color:#000;border:0;border-radius:12px;padding:13px;font-weight:800;font-size:17px;margin-top:8px}
 .klein{background:transparent;color:var(--q);border:1px solid var(--r);border-radius:8px;padding:2px 8px;font-size:13px}
 label{display:block;margin:12px 0;font-weight:600;font-size:14px}label a{color:var(--a2);font-weight:400;margin-left:6px}
-textarea,input[type=text],input[type=password],input[type=number]{display:block;width:100%;margin-top:6px;background:#0f0f12;color:var(--t);border:1px solid var(--r);border-radius:10px;padding:11px;font:inherit}
+textarea,select,input[type=text],input[type=password],input[type=number]{display:block;width:100%;margin-top:6px;background:#0f0f12;color:var(--t);border:1px solid var(--r);border-radius:10px;padding:11px;font:inherit}
 label.check{display:flex;gap:8px;align-items:center;font-weight:400}
 .schritte{margin:0;padding-left:20px;color:var(--q);font-size:14px}.schritte li:last-child{color:var(--t)}
 .produkt .kopf{display:flex;align-items:center;gap:10px}.rang{color:var(--a);font-weight:900;font-size:20px}.produkt h2{flex:1}

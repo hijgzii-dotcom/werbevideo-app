@@ -31,7 +31,7 @@ const dateiname = thema => `${thema.toLowerCase().replace(/ä/g, 'ae').replace(/
 async function arbeite(tun, nochmal) {
   if (lauf) return;
   const steuer = lauf = new AbortController(), schritte = el('ol', 'schritte'), karte = el('div', 'karte');
-  karte.append(schritte, el('p', 'klein-text abstand', 'Lass die App offen, bis das Video fertig ist. Beim ersten Mal werden ca. 90 MB geladen, am besten im WLAN.'));
+  karte.append(schritte, el('p', 'klein-text abstand', 'Lass die App offen, bis das Video fertig ist. Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.'));
   inhalt.replaceChildren(karte);
   // Prozentangaben überschreiben ihre eigene Zeile, statt die Liste zu füllen.
   let art = '';
@@ -105,9 +105,9 @@ function zeigeFertig(entwurf, blob) {
   const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. Die Musik hat die App selbst erzeugt.'));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
-  const felder = skript.szenen.map((s, i) => {
-    const l = el('label', null, `Szene ${i + 1}`), titel = el('input'), t = el('textarea'); titel.type = 'text'; titel.value = s.titel; titel.maxLength = 42; titel.setAttribute('aria-label', `Titel im Bild, Szene ${i + 1}`);
-    t.rows = 3; t.value = s.text; t.maxLength = 260; t.setAttribute('aria-label', `Gesprochener Text, Szene ${i + 1}`); l.append(titel, t); aendern.append(l); return { titel, t };
+  const power = skript.stil === 'power', felder = skript.szenen.map((s, i) => {
+    const l = el('label', null, `Szene ${i + 1}`), titel = el('input'), t = el('textarea'); titel.type = 'text'; titel.value = s.titel || ''; titel.maxLength = 42; titel.setAttribute('aria-label', `Titel im Bild, Szene ${i + 1}`);
+    t.rows = 3; t.value = s.text; t.maxLength = power ? 170 : 260; if (power) t.rows = 2; t.setAttribute('aria-label', `Gesprochener Text, Szene ${i + 1}`); l.append(...(power ? [t] : [titel, t])); aendern.append(l); return { titel, t };
   });
   const uebernimm = variante => {
     const szenen = skript.szenen.map((s, i) => {
@@ -117,7 +117,7 @@ function zeigeFertig(entwurf, blob) {
     if (!szenen.length) return;
     entwurf.skript = { ...skript, szenen, variante }; S.speichereEntwurf(entwurf); box.scrollTop = 0; baue(entwurf);
   };
-  aendern.append(el('p', 'klein-text abstand', 'Oben steht der Titel im Bild, darunter der gesprochene Text. Leere Texte lassen die Szene weg.'),
+  aendern.append(el('p', 'klein-text abstand', power ? 'Wörter zwischen Sternchen, zum Beispiel *stark*, werden betont und groß gezeigt. Leere Texte lassen die Szene weg.' : 'Oben steht der Titel im Bild, darunter der gesprochene Text. Leere Texte lassen die Szene weg.'),
     knopf('gross', 'Neu bauen', () => uebernimm(skript.variante || 0)), knopf('gross zweit', 'Andere Farben und Musik', () => uebernimm((skript.variante || 0) + 1)));
 
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);

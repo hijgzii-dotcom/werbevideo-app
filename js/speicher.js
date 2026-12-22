@@ -5,6 +5,7 @@ export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
+  videoStil: 'power',
   plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
 };
 

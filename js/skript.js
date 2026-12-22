@@ -1,6 +1,7 @@
 // Schreibt das Drehbuch für ein Erklärvideo: erst nachlesen, dann schreiben, dann von einer zweiten KI prüfen lassen.
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
+import { saetzeVon } from './sprechtext.js';
 
 export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
@@ -59,10 +60,48 @@ QUELLEN:
 ${quellenText(quellen, zeichen)}`;
 }
 
+// ---------- Stil „Power": viele kurze, laute Szenen
+const POSEN = ['steht', 'muede', 'jubelt', 'rennt', 'schreit', 'sitzt', 'liegestuetz', 'zittert'], EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt'];
+const MIN_POWER = 9, MAX_POWER = 24;
+
+function powerPrompt(thema, quellen, zeichen) {
+  return `Schreib ein schnelles, mitreißendes TikTok-Video mit 40 bis 50 Sekunden zum Thema: ${thema.thema}
+Idee: ${thema.idee || '-'}
+Vorschlag für den Anfang: ${thema.hook || '-'}
+
+Ein Sprecher ruft kurze, starke Sätze. Jede Szene zeigt groß genau das, was er sagt.
+Schreib 16 bis 20 Szenen mit zusammen 75 bis 100 Wörtern. Pro Szene 2 bis 9 Wörter, ganz selten bis 12. Jeder Satz endet mit Punkt, Ausrufezeichen oder Fragezeichen.
+Setz in jeder Szene das wichtigste Wort zwischen Sternchen, zum Beispiel: "Dein Körper *gewöhnt* sich daran." Nur 1 Betonung pro Satz, höchstens 2 Wörter.
+Schreib Abkürzungen aus, keine Klammern, keine Emojis im Text. Fang nicht mit "Hallo" oder "Wusstest du" an.
+
+Aufbau:
+1. Sofort mitten ins Thema, 2 bis 3 Szenen, die neugierig machen.
+2. Schritt für Schritt erklären, was passiert und warum. Dazwischen eine überraschende Wendung ("Aber jetzt kommt der *Haken.*").
+3. Einmal der innere Schweinehund oder ein typischer Gedanke als erfundenes Zitat in „…“ mit "stimme":"jammern", danach eine laute Antwort. Niemals Zitate von echten Personen.
+4. Vorletzter Teil: ein Satz, der motiviert und zum Thema passt.
+5. Ganz am Ende: eine Frage, die man in die Kommentare schreibt, und die Bitte, das Video mit jemandem zu teilen, der das hören muss.
+
+"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal) oder "jammern" (nur das Zitat).
+Zu jeder Szene gehört ein "bild". Wechsle ständig ab, nie zweimal hintereinander das gleiche:
+- Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
+- Strichfigur: {"art":"figur","pose":"jubelt"}   pose: "steht", "muede", "jubelt", "rennt", "schreit", "sitzt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+- Zahl aus den Quellen, die auch gesagt wird: {"art":"zahl","wert":70,"einheit":"%"}
+- Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
+- Verlauf: {"art":"kurve","form":"abflachend","icon":"💪"}   form: "abflachend", "steigend", "fallend"
+- Farbtafeln, wenn die Szene aus genau 3 sehr kurzen Sätzen besteht: {"art":"tafeln"}
+- Zettel für 3 kurze Tipps oder Punkte: {"art":"liste"}
+Benutze mindestens 3 verschiedene Arten und nimm Emojis, die Gegenstände zeigen.
+
+Antworte exakt so: {"szenen":[{"text":"Dein Gehirn schaltet *ab!*","stimme":"laut","bild":{"art":"icon","icon":"🧠","icons":["💤"],"effekt":"klingelt"}}, ...],"beschreibung":"Text für den TikTok-Beitrag, 1 bis 2 Sätze","hashtags":["#wissen","#..."]}
+
+QUELLEN:
+${quellenText(quellen, zeichen)}`;
+}
+
 function pruefPrompt(szenen, quellen, zeichen, offen) {
   return `Prüfe dieses Drehbuch streng gegen die Quellen. Gib für jede Szene an, ob alles stimmt, was gesagt und gezeigt wird.
 Wenn etwas falsch ist, übertrieben ist oder nicht in den Quellen steht: ok = false und schreib in "neu" einen richtigen Satz mit ähnlicher Länge. Sonst neu = null.
-Verbessere auch Rechtschreibung und Grammatik über "neu". Fragen und Aufforderungen an die Zuschauer sind in Ordnung.
+Verbessere auch Rechtschreibung und Grammatik über "neu". Fragen, Aufforderungen an die Zuschauer, Motivation und erfundene Gedanken in „…“ sind in Ordnung. Sternchen (*Wort*) markieren die Betonung, behalte sie.
 grafik_ok = false, wenn Zahlen, Namen oder Reihenfolge in der Grafik falsch sind.
 ${offen.length ? `Diese Zahlen habe ich in den Quellen nicht gefunden, prüfe sie besonders: ${offen.join(', ')}.` : ''}
 Antworte exakt so: {"pruefung":[{"nr":0,"ok":true,"neu":null,"grafik_ok":true}]}
@@ -109,30 +148,54 @@ export function saubereSzene(s) {
   }
 }
 
+export function saubererBeat(s) {
+  let text = kurz(s?.text, 170).replace(/\*{2,}/g, '*').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
+  if ((text.match(/\*/g) || []).length % 2) text = text.replace(/\*/g, '');
+  if (!/[\p{L}\p{N}]/u.test(text)) return null;
+  const b = s.bild || {}, icons = (Array.isArray(b.icons) ? b.icons : []).filter(x => istEmoji(String(x))).slice(0, 2).map(x => emoji(x));
+  const symbol = { art: 'icon', icon: emoji(b.icon), icons, effekt: EFFEKTE.includes(b.effekt) ? b.effekt : 'puls' }; let bild = symbol;
+  if (b.art === 'figur') bild = { art: 'figur', pose: POSEN.includes(b.pose) ? b.pose : 'steht', staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
+  else if (b.art === 'zahl' && zahl(b.wert) != null) bild = { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
+  else if (b.art === 'kalender') bild = { art: 'kalender', tage: Math.max(1, Math.min(9999, Math.round(zahl(b.tage) ?? 30))) };
+  else if (b.art === 'kurve' && ['abflachend', 'steigend', 'fallend'].includes(b.form)) bild = { art: 'kurve', form: b.form, icon: b.icon ? emoji(b.icon) : '' };
+  else if (['tafeln', 'liste'].includes(b.art)) { const n = saetzeVon(text).length; bild = n > 1 && n < 5 ? { art: b.art } : null; } // sonst füllt der Text das ganze Bild
+  return { text, stimme: STIMMEN.includes(s.stimme) ? s.stimme : 'laut', bild };
+}
+// Ohne Aufruf am Ende fehlt das Wichtigste für Kommentare und geteilte Videos.
+function mitAufruf(szenen) {
+  const ende = szenen.slice(-3).map(s => s.text.toLowerCase()).join(' ');
+  if (!/kommentar/.test(ende)) szenen.push(saubererBeat({ text: 'Was denkst *du?* Schreib es in die *Kommentare!*', bild: { art: 'icon', icon: '💬', icons: ['👇'], effekt: 'puls' } }));
+  if (!/teil|schick/.test(ende)) szenen.push(saubererBeat({ text: 'Und *teile* das mit jemandem, der das hören *muss!*', bild: { art: 'icon', icon: '📲', icons: ['❤️'], effekt: 'zeigt' } }));
+  return szenen;
+}
+
 const zahlenIn = t => (String(t).match(/\d+(?:[.,]\d+)*/g) || []).map(z => z.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/\.0+$/, ''));
 const WORTE = { 1: 'ein', 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs', 7: 'sieben', 8: 'acht', 9: 'neun', 10: 'zehn' };
 // Zahlen, die in keiner Quelle stehen (weder als Ziffer noch als Wort).
 export function unbelegteZahlen(szene, quelltext) {
   const da = new Set(zahlenIn(quelltext)), klein = quelltext.toLowerCase();
-  const gezeigt = szene.typ === 'zahl' ? [szene.wert] : szene.typ === 'balken' ? szene.werte.map(w => w.wert) : [];
-  return [...new Set([...zahlenIn(szene.text), ...zahlenIn(szene.titel), ...zahlenIn(szene.marke || ''), ...gezeigt.map(String)])]
+  const gezeigt = szene.typ === 'zahl' ? [szene.wert] : szene.typ === 'balken' ? szene.werte.map(w => w.wert) : szene.bild?.art === 'zahl' ? [szene.bild.wert] : [];
+  return [...new Set([...zahlenIn(szene.text), ...zahlenIn(szene.titel || ''), ...zahlenIn(szene.marke || ''), ...gezeigt.map(String)])]
     .filter(z => !da.has(z) && !(WORTE[z] && new RegExp(`(^|[^a-zäöüß])${WORTE[z]}`).test(klein)));
 }
 
 const alsEinfachesBild = s => saubereSzene({ typ: 'bild', text: s.text, titel: /\d/.test(s.titel) ? '' : s.titel, icon: s.icon });
 
+const ohneZahl = s => (['zahl', 'kurve', 'kalender'].includes(s.bild?.art) ? { ...s, bild: null } : s);
+
 export async function schreibeSkript(einstellungen, thema, melde = () => {}) {
   const quellen = await sammleQuellen(einstellungen, thema, melde);
   const zeichen = einstellungen.schluessel.groq ? 1800 : 5000;
-  const quelltext = quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ');
+  const quelltext = `${thema.thema} ${quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ')}`; // Zahlen aus dem Thema selbst sind gewollt
 
   melde('KI schreibt das Drehbuch …');
+  const power = einstellungen.videoStil !== 'ruhig', saeubern = power ? saubererBeat : saubereSzene, mindestens = power ? MIN_POWER : MIN_SZENEN;
   let szenen = [], r = null;
-  for (let versuch = 0; versuch < 2 && szenen.length < MIN_SZENEN; versuch++) {
-    r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: skriptPrompt(thema, quellen, zeichen) }], { temperatur: 0.6, start: versuch });
-    szenen = (Array.isArray(r.daten?.szenen) ? r.daten.szenen : []).map(saubereSzene).filter(Boolean).slice(0, MAX_SZENEN);
+  for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
+    r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: (power ? powerPrompt : skriptPrompt)(thema, quellen, zeichen) }], { temperatur: power ? 0.8 : 0.6, start: versuch });
+    szenen = (Array.isArray(r.daten?.szenen) ? r.daten.szenen : []).map(saeubern).filter(Boolean).slice(0, power ? MAX_POWER : MAX_SZENEN);
   }
-  if (szenen.length < MIN_SZENEN) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
+  if (szenen.length < mindestens) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
 
   melde('Zweite KI prüft die Fakten …');
   const offen = [...new Set(szenen.flatMap(s => unbelegteZahlen(s, quelltext)))];
@@ -144,16 +207,17 @@ export async function schreibeSkript(einstellungen, thema, melde = () => {}) {
     szenen = szenen.map((s, nr) => {
       const u = urteile.find(x => x?.nr != null && +x.nr === nr);
       if (!u) return s;
-      const neu = kurz(u.neu, 260), mit = neu && neu.length > 8 ? { ...s, text: neu } : s;
-      return u.grafik_ok === false ? alsEinfachesBild(mit) : mit;
+      const neu = kurz(u.neu, 260), mit = neu && neu.length > 8 ? saeubern({ ...s, text: neu }) || s : s;
+      return u.grafik_ok !== false ? mit : power ? ohneZahl(mit) : alsEinfachesBild(mit);
     });
   } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
 
   // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
-  szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegteZahlen({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
-  szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegteZahlen(s, quelltext), typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }));
+  if (power) szenen = mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegteZahlen({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)));
+  else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegteZahlen({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
+  szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegteZahlen(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
-    thema: thema.thema, szenen, geprueft,
+    thema: thema.thema, szenen, geprueft, ...(power ? { stil: 'power' } : {}),
     beschreibung: kurz(r.daten.beschreibung, 300) || thema.thema,
     hashtags: (Array.isArray(r.daten.hashtags) ? r.daten.hashtags : []).map(h => `#${String(h).replace(/[^\p{L}\p{N}_]/gu, '')}`).filter(h => h.length > 1).slice(0, 5),
     quellen: quellen.map(q => ({ titel: q.titel, url: q.url })),
