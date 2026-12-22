@@ -41,8 +41,8 @@
       <p>Findet virale Themen für deine normalen Videos und sucht die mit wenig Konkurrenz auf TikTok (Inhaltslücke).</p>
       <div class="zaehler" id="themenZaehler"></div>
       <div class="zaehler guthaben"></div>
-      <details id="insightsBox"><summary>Bessere Treffer: Creator Search Insights (freiwillig)</summary>
-        <p>Diese Liste gibt es nur in der TikTok-App. So holst du sie:</p>
+      <details id="insightsBox"><summary>Creator Search Insights von Hand ergänzen (freiwillig)</summary>
+        <p>Mit einem Apify-Schlüssel (Einstellungen) holt die App die Liste jeden Tag selbst. Ohne Schlüssel geht es auch mit Screenshots:</p>
         <ol class="liste">
           <li>In TikTok oben auf die Lupe tippen und „creator search insights“ suchen.</li>
           <li>Oben auf „Anzeigen“ tippen und den Filter „Inhaltslücke“ wählen.</li>
@@ -73,6 +73,8 @@
         <input id="k-firecrawl" type="password" autocomplete="off" placeholder="fc-..."></label>
       <label>Jina (Reserve für die Suche) <a target="_blank" rel="noopener" href="https://jina.ai/api-dashboard/key-manager">Schlüssel holen</a>
         <input id="k-jina" type="password" autocomplete="off" placeholder="jina_..."></label>
+      <label>Apify (Creator Search Insights, jeden Monat 5 $ gratis) <a target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Schlüssel holen</a>
+        <input id="k-apify" type="password" autocomplete="off" placeholder="apify_api_..."></label>
       <label>Groq (KI) <a target="_blank" rel="noopener" href="https://console.groq.com/keys">Schlüssel holen</a>
         <input id="k-groq" type="password" autocomplete="off" placeholder="gsk_..."></label>
       <label>OpenRouter (KI, zweite Meinung) <a target="_blank" rel="noopener" href="https://openrouter.ai/keys">Schlüssel holen</a>
@@ -98,7 +100,7 @@
       <button id="speichern" class="gross">Speichern</button>
       <p class="hinweis" id="gespeichert"></p>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin geht nur die Sprache Deutsch und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an Mistral oder OpenRouter. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

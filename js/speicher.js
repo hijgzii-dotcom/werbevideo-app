@@ -1,8 +1,8 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights' };
 
 export const STANDARD = {
-  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '' },
+  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
   plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
@@ -23,6 +23,8 @@ export const speichereLetztenScout = s => schreib(K.letzter, s);
 
 export const ladeInsights = () => lies(K.insights, '');
 export const speichereInsights = t => schreib(K.insights, t);
+export const ladeAutoInsights = () => ({ tag: '', themen: [], ...lies(K.autoInsights, {}) });
+export const speichereAutoInsights = d => schreib(K.autoInsights, d);
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
 

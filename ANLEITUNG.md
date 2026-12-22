@@ -8,6 +8,7 @@ lässt zwei KIs prüfen und schlägt die 3 besten vor. Alles kostenlos, kein Ser
 | Dienst | Wofür | Link | Nötig? |
 |---|---|---|---|
 | Firecrawl | Internetsuche | https://www.firecrawl.dev/app/api-keys | ja |
+| Apify | Creator Search Insights automatisch | https://console.apify.com/settings/integrations | empfohlen |
 | Jina | Reserve für die Suche | https://jina.ai/api-dashboard/key-manager | optional |
 | Groq | KI 1 | https://console.groq.com/keys | eine KI ist Pflicht |
 | OpenRouter | KI 2 (zweite Meinung) | https://openrouter.ai/keys | empfohlen |
@@ -30,8 +31,9 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 ## Themen für normale Videos
 
 1. Tab „Themen“, dann „Themen suchen“ (ca. 2 Minuten). Quellen: Google Trends und Trend-Webseiten.
-2. Besser: Screenshots aus Creator Search Insights (Filter „Inhaltslücke“) auswählen. Die KI liest die Themen ab.
-   TikTok bietet diese Liste nur in der eigenen App an, darum geht das nicht automatisch.
+2. Mit Apify-Schlüssel holt die App einmal am Tag bis zu 60 deutsche Themen mit Inhaltslücke aus Creator Search Insights. Kosten: ca. 0,03 $ pro Tag, gratis sind 5 $ im Monat.
+   Dahinter stehen zwei Programme fremder Anbieter, denn TikTok bietet selbst keine Schnittstelle dafür an. Fallen sie aus, läuft die Suche mit Google Trends weiter.
+   Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.
 3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
 
 ## Echte Verkaufszahlen (TikTok Shop USA)

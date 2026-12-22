@@ -23,7 +23,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 // ---------- Einstellungen
 function ladeFormular() {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
+  for (const k of ['firecrawl', 'jina', 'apify', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter;
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
@@ -37,7 +37,7 @@ function zeigeTagesplan() {
 }
 $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
+  for (const k of ['firecrawl', 'jina', 'apify', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
   e.zweiteKIandererAnbieter = $('#zweite').checked;
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
@@ -220,7 +220,7 @@ function zeigeThemen(erg) {
       nehmen.textContent = 'Im Logbuch ✓'; nehmen.disabled = true; zeigeZaehler();
     });
     k.append(kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
-      el('div', 'infos', [lueckeText(t), woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')), nehmen);
+      el('div', 'infos', [lueckeText(t), t.tiktok?.volumen != null && `Suchen auf TikTok: ${t.tiktok.volumen}`, woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')), nehmen);
     box.append(k);
   });
 }

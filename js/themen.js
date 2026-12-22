@@ -2,6 +2,7 @@
 // sucht virale Themen, misst die Inhaltslücke auf TikTok und macht daraus fertige Video-Ideen.
 import { frageKI, liesBilder } from './ki.js';
 import { suche, leseSeite, wichtigsteStellen } from './suche.js';
+import { holeInsights } from './insights.js';
 import { normName, kommtVor } from './scout.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -77,17 +78,26 @@ viral 0 bis 10: wie stark das Thema laut den Listen gerade gefragt ist.
 passend 0 bis 10: wie gut es nur mit Grafik, Stimme oder KI-Bildern geht.
 suchbegriff: 2 bis 4 Wörter, so wie jemand auf TikTok danach sucht.
 herkunft: "A", "B" oder "C".
-Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"C","viral":7,"passend":8,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"erster Satz im Video"}]}
+nr_a: die Nummer aus Liste A, wenn die Idee genau dieses Thema behandelt, sonst null.
+Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"A","nr_a":3,"viral":7,"passend":8,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"erster Satz im Video"}]}
 heikel = true, wenn das Thema unter die Verbote fällt.
 
 LISTE A, Creator Search Insights von TikTok:
-${insights.length ? insights.map(t => `- ${t.thema}${t.luecke ? ' (Inhaltslücke)' : ''}`).join('\n') : '(leer)'}
+${insights.length ? insights.map((t, nr) => `${nr}: ${t.thema}${t.luecke ? ' (Inhaltslücke)' : ''}${t.volumen != null ? ` | Suchen: ${t.volumen}` : ''}${t.videos != null ? ` | Videos: ${t.videos}` : ''}`).join('\n') : '(leer)'}
 
 LISTE B, Google Trends Deutschland, letzte 7 Tage:
 ${trends.length ? trends.map(t => `- ${t.thema} (${t.volumen} Suchen)`).join('\n') : '(leer)'}
 
 LISTE C, Webseiten über TikTok-Trends:
 ${quellen.length ? quellen.map(q => `${q.titel}\n${wichtigsteStellen(q.inhalt || q.beschreibung, 1800)}`).join('\n---\n') : '(leer)'}`;
+}
+
+// Welches TikTok-Thema steckt hinter der Idee? Die Nummer der KI zählt nur, wenn die Wörter dazu passen.
+export function tiktokThema(idee, insights) {
+  const text = `${idee.thema} ${idee.suchbegriff || ''}`;
+  const genau = insights.find(t => [idee.thema, idee.suchbegriff].some(x => x && normName(x) === normName(t.thema)));
+  const genannt = idee.nr_a == null ? null : insights[+idee.nr_a];
+  return genau || (genannt && kommtVor(genannt.thema, text) ? genannt : null);
 }
 
 export function bewerteThema(i) {
@@ -99,7 +109,10 @@ export function bewerteThema(i) {
 export async function starteThemenScout(einstellungen, insightsText, logbuch, melde = () => {}) {
   const stile = einstellungen.plan.stile.filter(s => STILE[s]);
   if (!stile.length) throw new Error('Wähle unter Einstellungen mindestens einen Stil für normale Videos.');
-  const insights = leseInsights(insightsText);
+  // Erst die selbst eingetragenen Themen, dann die automatisch geholten ohne Doppelte.
+  const eigene = leseInsights(insightsText);
+  const auto = await holeInsights(einstellungen, melde);
+  const insights = [...eigene, ...auto.filter(t => !eigene.some(e => normName(e.thema) === normName(t.thema)))].slice(0, einstellungen.schluessel.groq ? 40 : 100);
   const datum = new Date(), wann = `${MONATE[datum.getMonth()]} ${datum.getFullYear()}`;
 
   melde('Lese Google Trends für Deutschland …');
@@ -127,12 +140,15 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
     const n = normName(i.thema);
     if (gesehen.has(n) || schonGemacht.some(s => normName(s) === n)) return false;
     gesehen.add(n); return true;
-  }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema, insightLuecke: !!inInsights(i.thema, insights.filter(t => t.luecke)) }));
+  }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema }))
+    .map(i => { const t = tiktokThema(i, insights); return { ...i, tiktok: t, insightLuecke: !!t?.luecke }; });
   if (!ideen.length) throw new Error('Die KI hat keine passenden Themen gefunden. Versuch es noch einmal.');
 
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
-  for (const [n, i] of ideen.slice(0, 5).entries()) {
-    melde(`Inhaltslücke ${n + 1}/${Math.min(5, ideen.length)}: ${i.suchbegriff}`);
+  // Von TikTok bestätigte Lücken müssen nicht noch einmal geschätzt werden.
+  const offen = ideen.slice(0, 5).filter(i => !i.insightLuecke);
+  for (const [n, i] of offen.entries()) {
+    melde(`Inhaltslücke ${n + 1}/${offen.length}: ${i.suchbegriff}`);
     i.luecke = await messeLuecke(einstellungen, i.suchbegriff);
   }
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
