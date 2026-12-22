@@ -60,7 +60,7 @@ function pruefeSchluessel() {
   if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0;
-  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = fehlt.length > 0;
+  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = $('#eigenesStart').disabled = fehlt.length > 0;
 }
 async function zeigeGuthaben() {
   const n = await restPunkte(S.ladeEinstellungen());
@@ -247,6 +247,11 @@ function zeigeLetztesVideo() {
   const e = S.ladeEntwurf(); $('#letztesVideo').classList.toggle('versteckt', !e);
   if (e) $('#letztesVideoName').textContent = e.thema.thema;
 }
+$('#eigenesStart').addEventListener('click', () => {
+  const thema = $('#eigenesThema').value.replace(/\s+/g, ' ').trim();
+  if (thema.length < 5) { $('#eigenesThema').focus(); return; }
+  machVideo({ thema }, nachVideo);
+});
 function nachVideo() { zeigeLetztesVideo(); zeigeZaehler(); }
 $('#letztesVideoAuf').addEventListener('click', () => zeigeLetztes(nachVideo));
 

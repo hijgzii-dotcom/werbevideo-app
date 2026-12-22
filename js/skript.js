@@ -2,7 +2,7 @@
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
 
-export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'schluss'];
+export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
 
 // Wikipedia ist gratis und ohne Schlüssel lesbar.
@@ -48,6 +48,8 @@ Diese Grafiken gibt es:
 - zahl (nur mit einer Zahl aus den Quellen): {"typ":"zahl","text":"...","titel":"...","wert":9,"einheit":"%","icon":"📈"}
 - balken (2 bis 4 Werte aus den Quellen): {"typ":"balken","text":"...","titel":"...","werte":[{"name":"Wasser","wert":1000},{"name":"Eis","wert":917}],"einheit":"kg"}
 - menge (Anteil als 10 kleine Bilder): {"typ":"menge","text":"...","titel":"...","icon":"🧊","davon":9,"name":"unter Wasser"}
+- kurve (Verlauf über die Zeit, ohne Zahlen): {"typ":"kurve","text":"...","titel":"...","icon":"💪","form":"abflachend","von":"Start","bis":"1 Jahr"}   form: "abflachend", "steigend" oder "fallend"
+- figur (gezeichnete Person, die Liegestütze macht, nur bei Themen über Liegestütze oder Muskeltraining): {"typ":"figur","text":"...","titel":"...","icon":"💪","staerke":3,"marke":"Woche 1"}   staerke 0 bis 10: wie muskulös sie ist
 - schluss: {"typ":"schluss","text":"...","titel":"...","icon":"💬"}
 Namen in den Grafiken: höchstens 3 Wörter. Benutze mindestens 3 verschiedene Grafiken zwischen hook und schluss.
 
@@ -101,6 +103,8 @@ export function saubereSzene(s) {
       return werte.length >= 2 && werte.some(w => w.wert > 0) ? { typ: 'balken', ...basis, werte, einheit: kurz(s.einheit, 10) } : alsBild;
     }
     case 'menge': { const davon = zahl(s.davon); return davon == null || davon < 0 || davon > 10 ? alsBild : { typ: 'menge', ...basis, davon: Math.round(davon), name: kurz(s.name, 28) }; }
+    case 'kurve': return ['abflachend', 'steigend', 'fallend'].includes(s.form) ? { typ: 'kurve', ...basis, form: s.form, von: kurz(s.von, 14), bis: kurz(s.bis, 14) } : alsBild;
+    case 'figur': { const st = zahl(s.staerke); return { typ: 'figur', ...basis, staerke: Math.max(0, Math.min(10, st ?? 3)), marke: kurz(s.marke, 18) }; }
     default: return alsBild;
   }
 }
@@ -111,7 +115,7 @@ const WORTE = { 1: 'ein', 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs
 export function unbelegteZahlen(szene, quelltext) {
   const da = new Set(zahlenIn(quelltext)), klein = quelltext.toLowerCase();
   const gezeigt = szene.typ === 'zahl' ? [szene.wert] : szene.typ === 'balken' ? szene.werte.map(w => w.wert) : [];
-  return [...new Set([...zahlenIn(szene.text), ...zahlenIn(szene.titel), ...gezeigt.map(String)])]
+  return [...new Set([...zahlenIn(szene.text), ...zahlenIn(szene.titel), ...zahlenIn(szene.marke || ''), ...gezeigt.map(String)])]
     .filter(z => !da.has(z) && !(WORTE[z] && new RegExp(`(^|[^a-zäöüß])${WORTE[z]}`).test(klein)));
 }
 

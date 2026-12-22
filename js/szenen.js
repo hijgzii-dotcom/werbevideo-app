@@ -1,5 +1,6 @@
 // Zeichnet jedes Bild des Erklärvideos. zeichne(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { istEmoji } from './skript.js';
+import { zeichneLiegestuetz } from './figur.js';
 
 export const W = 1080, H = 1920;
 const FONT = 'WvaInter, Inter, system-ui, sans-serif';
@@ -221,6 +222,30 @@ const ZEICHNER = {
     }
     textBlock(g, `${s.davon} von 10`, W / 2, MITTE_Y + 215, { breite: 900, groesse: 130, zeilen: 1, farbe: l.akzent, p: (u - 1) / 0.5 });
     textBlock(g, s.name, W / 2, MITTE_Y + 320, { breite: 880, groesse: 60, zeilen: 1, farbe: l.text, dicke: 700, p: (u - 1.15) / 0.5 });
+  },
+  figur(g, s, l, u, d, b, t) { // Person bei Liegestützen, wird mit staerke kräftiger
+    titel(g, s, l, u);
+    strahlen(g, t, W / 2, MITTE_Y + 40, 760, l.akzent, 0.09);
+    const p = aus(u / 0.45);
+    g.save(); g.globalAlpha *= p; zeichneLiegestuetz(g, l, t, W / 2 + 20 + (1 - p) * 260, MITTE_Y + 285, { staerke: s.staerke, zoom: 1.13 }); g.restore();
+    const q = feder((u - 0.35) / 0.45);
+    if (s.marke && q > 0) {
+      g.save(); g.translate(W / 2, MITTE_Y - 235); g.scale(q, q); const f = passend(g, s.marke, 620, 84, 1), br = g.measureText(s.marke).width + 100;
+      kasten(g, -br / 2, -72, br, 144, 72, l.akzent); g.font = schrift(f.gr); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.akzent === '#e8361e' ? '#fff' : '#17110a'; g.fillText(s.marke, 0, 4); g.restore();
+    }
+  },
+  kurve(g, s, l, u, d, b, t) { // Verlauf ohne Zahlen: steigt, fällt oder flacht ab
+    titel(g, s, l, u);
+    const x0 = 150, y0 = MITTE_Y + 290, br = 780, ho = 520, p = aus((u - 0.3) / Math.max(1.2, d * 0.6));
+    const hoehe = { abflachend: x => (1 - Math.exp(-4.2 * x)) / 0.985 * 0.86, steigend: x => 0.06 + 0.86 * x ** 1.5, fallend: x => 0.9 - 0.8 * x ** 0.8 }[s.form];
+    g.save(); g.globalAlpha *= aus(u / 0.4); kasten(g, 90, y0 - ho - 50, 900, ho + 150, 46, l.karte, l.rand);
+    g.strokeStyle = l.text; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x0, y0 - ho); g.lineTo(x0, y0); g.lineTo(x0 + br, y0); g.stroke();
+    g.font = schrift(44, 700); g.fillStyle = l.text; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(s.von, x0, y0 + 50); g.textAlign = 'right'; g.fillText(s.bis, x0 + br, y0 + 50); g.restore();
+    if (p <= 0) return;
+    const punkt = x => [x0 + 10 + (br - 60) * x, y0 - 10 - (ho - 40) * hoehe(x)];
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(...punkt(0)); for (let i = 1; i <= 60; i++) g.lineTo(...punkt(p * i / 60));
+    g.strokeStyle = l.akzent; g.lineWidth = 20; g.stroke(); const [ex, ey] = punkt(p); g.lineTo(ex, y0 - 6); g.lineTo(x0 + 10, y0 - 6); g.closePath(); g.globalAlpha *= 0.16; g.fillStyle = l.akzent; g.fill(); g.restore();
+    icon(g, b, s.icon, ex, ey - 8 + 5 * Math.sin(t * 3), 150 * feder((u - 0.3) / 0.4));
   },
   schluss(g, s, l, u, d, b, t) {
     textBlock(g, s.titel, W / 2, 400, { breite: 930, groesse: 128, zeilen: 3, farbe: l.text, p: u / 0.5 });

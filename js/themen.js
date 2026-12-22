@@ -79,6 +79,7 @@ Jedes Thema muss eine genaue Wissensfrage sein, die man in 30 Sekunden mit nachp
 Gut: "Warum schwimmt Eis oben", "Wie kommt das Salz ins Meer". Schlecht: "Wissenschaft", "Ruhige Backvideos", "DIY lohnt sich", "Grafiken für YouTube".
 Nicht geeignet: Videos zum Anschauen oder Entspannen, Bastel- und Kochanleitungen, Anleitungen für Apps und Bildbearbeitung, Tipps für Creator, Vorlagen, Musik, Tänze, Meinungen und Listen mit Empfehlungen.
 Aus einem Suchthema darfst du eine Wissensfrage machen, wenn sie zu dem passt, was die Leute dort suchen. Die wichtigen Wörter des Suchthemas müssen im Thema oder im Suchbegriff vorkommen. Lass alles andere weg.
+Nimm bei gleicher Eignung das Thema mit den meisten Suchen und der überraschendsten Antwort.
 Findest du so weniger als 8 Themen, ergänze eigene überraschende Alltagsfragen mit herkunft "D".
 ${schonGemacht.length ? `Schon gemacht, nicht noch einmal: ${schonGemacht.slice(0, 40).join('; ')}.` : ''}
 viral 0 bis 10: wie stark das Thema laut den Listen gerade gefragt ist. Bei D höchstens 5.
@@ -108,9 +109,17 @@ export function tiktokThema(idee, insights) {
   return genau || (genannt && kommtVor(genannt.thema, text) ? genannt : null);
 }
 
+// "258K" -> Punkte 0..10. Echte Suchzahlen von TikTok zählen mehr als die Schätzung der KI. 10K = 5, 100K = 7, 1M = 9.
+export function punkteAusSuchen(volumen) {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*([KM])\b/i.exec(typeof volumen === 'string' ? volumen : '');
+  if (!m) return null;
+  const n = parseFloat(m[1].replace(',', '.')) * (m[2].toUpperCase() === 'M' ? 1e6 : 1e3);
+  return n > 0 ? klemm(Math.round((3 + 2 * Math.log10(n / 1000)) * 10) / 10) : null;
+}
+
 export function bewerteThema(i) {
   const l = i.insightLuecke ? 10 : i.luecke ? i.luecke.punkte : 4; // 4 = unbekannt, vorsichtig geschätzt
-  const teile = { luecke: THEMEN_GEWICHTE.luecke * l / 10, viral: THEMEN_GEWICHTE.viral * klemm(i.viral) / 10, passend: THEMEN_GEWICHTE.passend * klemm(i.passend) / 10 };
+  const teile = { luecke: THEMEN_GEWICHTE.luecke * l / 10, viral: THEMEN_GEWICHTE.viral * klemm(punkteAusSuchen(i.tiktok?.volumen) ?? i.viral) / 10, passend: THEMEN_GEWICHTE.passend * klemm(i.passend) / 10 };
   return { ...i, teile, punkte: Math.round(teile.luecke + teile.viral + teile.passend) };
 }
 
