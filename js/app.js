@@ -67,13 +67,13 @@ let probeUrl = null;
 $('#googleProbe').addEventListener('click', async () => {
   const key = $('#k-google').value.trim(), stimme = $('#googleName').value, status = $('#googleStatus'), knopf = $('#googleProbe'), ton = $('#googleTon');
   if (!key) { status.textContent = 'Füge zuerst den Google-Schlüssel ein.'; return; }
-  knopf.disabled = true; status.textContent = `${stimme} spricht … (kann eine halbe Minute dauern)`;
+  knopf.disabled = true; const seit = Date.now(), zeig = () => { status.textContent = `${stimme} wird aufgenommen … ${Math.round((Date.now() - seit) / 1000)} Sekunden`; }, uhr = setInterval(zeig, 1000); zeig();
   try {
-    const art = $('#videoStil').value, { ton: teile, rate } = await sprichGoogle(PROBE, { key, stimme, art, stimmen: PROBE.map(() => (art === 'power' ? 'laut' : 'ruhig')) });
-    if (probeUrl) URL.revokeObjectURL(probeUrl);
+    const art = $('#videoStil').value, { ton: teile, rate } = await sprichGoogle(PROBE, { key, stimme, art, geduld: 40000, stimmen: PROBE.map(() => (art === 'power' ? 'laut' : 'ruhig')) });
+    clearInterval(uhr); if (probeUrl) URL.revokeObjectURL(probeUrl);
     ton.src = probeUrl = URL.createObjectURL(alsWav(teile, rate)); ton.classList.remove('versteckt'); status.textContent = `Das ist ${stimme}. Gefällt sie dir, tippe unten auf „Speichern“.`;
     ton.play().catch(() => {}); // sonst tippt man selbst auf Abspielen
-  } catch (e) { status.textContent = `${e.message}${e.art === 'limit' ? ' Versuche es morgen wieder.' : ''}`; } finally { knopf.disabled = false; }
+  } catch (e) { clearInterval(uhr); status.textContent = `${e.message}${e.art === 'limit' ? ' Versuche es morgen wieder.' : ''}`; } finally { knopf.disabled = false; }
 });
 async function testeSchluessel() {
   const ul = $('#schluesselTest'); ul.replaceChildren(el('li', null, 'Schlüssel werden geprüft …'));

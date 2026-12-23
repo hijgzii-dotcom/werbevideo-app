@@ -85,9 +85,9 @@ export function regie(saetze, stimmen) {
 
 class GoogleFehler extends Error { constructor(text, art) { super(text); this.art = art; } }
 
-async function frage(modell, { key, stimme, text, stil, abbruch }) {
+async function frage(modell, { key, stimme, text, stil, abbruch, geduld }) {
   const r = await fetch(URL_TON, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.any([AbortSignal.timeout(180000), ...(abbruch ? [abbruch] : [])]),
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.any([AbortSignal.timeout(geduld), ...(abbruch ? [abbruch] : [])]),
     body: JSON.stringify({
       model: modell, response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: stimme }] },
       input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: stil }] }] }],
@@ -108,7 +108,7 @@ async function frage(modell, { key, stimme, text, stil, abbruch }) {
 const schluesselFuer = async x => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(x))))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 
 // Liefert { ton, rate, laute } wie die Stimme auf dem Gerät. Dieselbe Aufnahme wird gemerkt, damit „Neu bauen" kein Limit kostet.
-export async function sprichGoogle(saetze, { key, stimme = 'Fenrir', stimmen = [], art = 'power', melde = () => {}, abbruch } = {}) {
+export async function sprichGoogle(saetze, { key, stimme = 'Fenrir', stimmen = [], art = 'power', melde = () => {}, abbruch, geduld = 120000 } = {}) {
   const auftrag = { text: regie(saetze, stimmen), stil: ART[art], stimme }, adresse = `./ton-${await schluesselFuer(auftrag)}.wav`;
   let speicher = null, letzter = null; try { speicher = await caches.open(SPEICHER); } catch { /* geht auch ohne */ }
   const pruefe = bytes => {
@@ -122,7 +122,7 @@ export async function sprichGoogle(saetze, { key, stimme = 'Fenrir', stimmen = [
   for (const modell of MODELLE) for (let versuch = 0; versuch < 2; versuch++) {
     try {
       melde('Google spricht den Text ein …');
-      const bytes = await frage(modell, { key, abbruch, ...auftrag }), fertig = pruefe(bytes);
+      const bytes = await frage(modell, { key, abbruch, geduld, ...auftrag }), fertig = pruefe(bytes);
       try { await speicher?.put(adresse, new Response(bytes)); const alle = await speicher.keys(); for (const x of alle.slice(0, -MERKEN)) await speicher.delete(x); } catch { /* kein Platz */ }
       return fertig;
     } catch (e) {
