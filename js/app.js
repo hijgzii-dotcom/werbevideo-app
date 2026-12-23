@@ -74,11 +74,12 @@ function luvvoiceEinschalten() {
   S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'datei' }); history.replaceState(null, '', location.pathname); ladeFormular();
   document.querySelector('nav button[data-tab="themen"]').click();
 }
-// …/#stimmen öffnet die Hauptstimmen, …/#elevenlabs dort gleich ElevenLabs
+// …/#stimmen öffnet die Hauptstimmen, …/#elevenlabs dort gleich ElevenLabs, …/#auswahl unsere Auswahl
 function zeigeStimmenLink() {
-  if (!['#stimmen', '#elevenlabs'].includes(location.hash)) return;
+  if (!['#stimmen', '#elevenlabs', '#auswahl'].includes(location.hash)) return;
   S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'auto' }); ladeFormular(); // der Bot spricht wieder selbst
   if (location.hash === '#elevenlabs') { $('#stDienst').value = 'elevenlabs'; zeigeDienst(); }
+  if (location.hash === '#auswahl') { $('#stDienst').value = 'top'; $('#topLand').value = 'WIR'; zeigeDienst(); }
   history.replaceState(null, '', location.pathname); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#stimmenBereich').scrollIntoView();
 }
 const nachLink = () => { googleFreischalten(); luvvoiceEinschalten(); zeigeStimmenLink(); };
@@ -105,7 +106,7 @@ $('#googleProbe').addEventListener('click', () => {
 });
 
 // ---------- Hauptstimmen
-$('#topLand').replaceChildren(...['US', 'GB', 'IE', 'CA', 'AU', 'SG', 'DE', 'AT', 'CH'].map(code => new Option(TOP[code].name, code)));
+$('#topLand').replaceChildren(...['WIR', 'US', 'GB', 'IE', 'CA', 'AU', 'SG', 'DE', 'AT', 'CH'].map(code => new Option(TOP[code].name, code)));
 const INFO = {
   top: 'Beliebte Stimmen mit viel Betonung. Für die von ElevenLabs brauchst du dort einen bezahlten Plan, für die von Qwen Guthaben bei OpenRouter.',
   qwen: 'Nutzt deinen OpenRouter-Schlüssel. Das Anhören ist kostenlos, für Aufnahmen brauchst du dort Guthaben.',
@@ -122,6 +123,7 @@ function zeigeDienst() {
   const falsch = dienst === 'top' && fremd(TOP[land].sprache);
   $('#stInfo').textContent = [INFO[dienst], dienst === 'top' && TOP[land].hinweis, falsch].filter(Boolean).join(' '); document.querySelectorAll('#stimmenBereich [data-dienst]').forEach(d => d.classList.toggle('versteckt', !d.dataset.dienst.split(' ').includes(dienst)));
   $('#stName').replaceChildren(...(liste.length ? liste : [{ id: '', name: 'Tippe zuerst auf „Meine Stimmen laden“' }]).map(v => { const o = el('option', null, dienst === 'top' ? `${v.name} · ${DIENSTE[v.dienst].name}` : v.name); o.value = v.id; return o; }));
+  $('#topAlle').textContent = land === 'WIR' ? 'Beide als Hauptstimmen nehmen' : `Alle ${angebot.top.length} als Hauptstimmen nehmen`;
   zeigeStimmknoepfe();
 }
 function zeigeStimmknoepfe() { $('#stHoeren').classList.toggle('versteckt', !gewaehlt()?.vorschau); $('#stStatus').textContent = ''; $('#stTon').pause(); $('#stTon').classList.add('versteckt');
@@ -163,9 +165,12 @@ $('#stDazu').addEventListener('click', () => {
 });
 $('#topAlle').addEventListener('click', () => {
   const status = $('#stStatus'), warnung = fremd(angebot.top[0].sprache); if (warnung) { status.textContent = warnung; return; }
-  const e = S.ladeEinstellungen(), elevenlabs = $('#k-elevenlabs').value.trim(); if (e.hauptstimmen.length && !confirm('Deine jetzigen Hauptstimmen werden ersetzt. Weiter?')) return;
-  S.speichereEinstellungen({ ...e, hauptstimmen: angebot.top.map(({ dienst, id, name, sprache }) => ({ dienst, id, name, sprache })), schluessel: { ...e.schluessel, elevenlabs } });
-  zeigeHauptstimmen(); status.textContent = `Fertig. Diese ${angebot.top.length} Stimmen wechseln sich jetzt ab.${elevenlabs ? '' : ' Die von ElevenLabs überspringt der Bot, bis du dort den Schlüssel einträgst.'}`;
+  const e = S.ladeEinstellungen(), elevenlabs = $('#k-elevenlabs').value.trim(), dazu = $('#topLand').value === 'WIR'; // unsere Auswahl kommt zu den vorhandenen dazu, ein Land ersetzt sie
+  if (!dazu && e.hauptstimmen.length && !confirm('Deine jetzigen Hauptstimmen werden ersetzt. Weiter?')) return;
+  const neu = angebot.top.map(({ dienst, id, name, sprache }) => ({ dienst, id, name, sprache })), rest = dazu ? e.hauptstimmen.filter(h => !neu.some(n => kennung(n) === kennung(h))) : [];
+  if (neu.length + rest.length > HOECHSTENS) { status.textContent = `Mehr als ${HOECHSTENS} Hauptstimmen gehen nicht. Entferne zuerst welche.`; return; }
+  S.speichereEinstellungen({ ...e, hauptstimmen: [...neu, ...rest], schluessel: { ...e.schluessel, elevenlabs } });
+  zeigeHauptstimmen(); status.textContent = `Fertig. Diese ${neu.length + rest.length} Stimmen wechseln sich jetzt ab.${elevenlabs ? '' : ' Die von ElevenLabs überspringt der Bot, bis du dort den Schlüssel einträgst.'}`;
 });
 $('#elevenLaden').addEventListener('click', async () => {
   const key = $('#k-elevenlabs').value.trim(), status = $('#stStatus'), knopf = $('#elevenLaden');

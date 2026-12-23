@@ -7,12 +7,19 @@ const eleven = (id, name, probe) => ({ dienst: 'elevenlabs', id, name, vorschau:
 const qwen = (id, name) => ({ dienst: 'qwen', id, name, vorschau: STIMMEN_QWEN.find(v => v.id === id)?.vorschau });
 const gratis = (id, name) => ({ dienst: 'qwengratis', id, name });
 
-// sprache: in dieser Sprache sprechen die Stimmen.
+// Den alten „Adam“ (pNInz6obpgDQGcFmaJgB) schaltet ElevenLabs mit allen Standard-Stimmen am 31.12.2026 ab. Das ist seine Neuauflage.
+const ADAM = { dienst: 'elevenlabs', id: 'eGSd0uV8dNQnZuEEX9lu', name: 'Adam (männlich, dominant)', vorschau: `${PROBE}premade/voices/pNInz6obpgDQGcFmaJgB/d6905d7a-dd26-4187-bfff-1bd3a5ea7cac.mp3` };
+
+// sprache: in dieser Sprache sprechen die Stimmen. Fehlt sie, gelten sie für alle Videos.
 export const TOP = {
+  WIR: { name: 'Unsere Auswahl', hinweis: 'Helmut ist eine deutsche Stimme und kann auf Englisch einen Akzent haben. Für ihn gibt es keine kostenlose Hörprobe, nur den Test mit Schlüssel.', stimmen: [
+    ADAM,
+    { dienst: 'elevenlabs', id: 'OwYx4Jd2f6DQax9m8SVa', name: 'Helmut (männlich, natürlich)' },
+  ] },
   US: { name: 'USA', sprache: 'en', stimmen: [
     eleven('yl2ZDV1MzN4HbQJbMihG', 'Alex (männlich, energisch)', 'custom/voices/ID/TxJIOexqYqCv1Dzexs6Y'),
     qwen('Brian_v3.1', 'Brian (männlich, starke Betonung)'),
-    eleven('ODq5zmih8GrVes37Dizd', 'Patrick (männlich, schreit)', 'premade/voices/ID/0ebec87a-2569-4976-9ea5-0170854411a9'),
+    ADAM,
     eleven('15CVCzDByBinCIoCblXo', 'Lucan Rook (männlich, energisch)', 'XfNHbUnzYlfKcyqwGAOVIYehri33/voices/ID/7b63eb9a-f231-4f7e-8214-5810a5913b2e'),
     qwen('David_v3.1', 'David (männlich, tief)'),
     eleven('kPzsL2i3teMYv0FxEYQ6', 'Brittney (weiblich, Social Media)', 'custom/voices/ID/4sLh92VdgT3Hppimhb4W'),
@@ -24,7 +31,7 @@ export const TOP = {
     qwen('Eric_v3.1', 'Eric (männlich, starke Betonung)'),
     eleven('Fahco4VZzobUeiPqni1S', 'Archer (männlich, Gespräch)', 'database/user/H8fljyNoujV57QrTUGG0DCtAt4M2/voices/ID/BYI5QD0F6odzbXe3n2Nl'),
     qwen('Luca_v3.1', 'Luca (männlich)'),
-    eleven('Xb7hH8MSUJpSbSDYk0k2', 'Alice (weiblich, klar)', 'premade/voices/ID/d10f7534-11f6-41fe-a012-2de1e482d336'),
+    eleven('oW8bn5YtBB89X2nJ0DT9', 'Verity (weiblich, schnell, lustig)', 'database/workspace/74153da071174f7f8dd35a526d6db5d4/voices/ID/GTdRKV5twarPIEzU4Lid'),
     eleven('ZF6FPAbjXT4488VcRRnw', 'Amelia (weiblich, begeistert)', 'custom/voices/ID/PXswrdJcgsGr8VdoVA43'),
   ] },
   CA: { name: 'Kanada', sprache: 'en', hinweis: 'Brian und Andy sprechen amerikanisch. Das klingt in Kanada fast gleich.', stimmen: [

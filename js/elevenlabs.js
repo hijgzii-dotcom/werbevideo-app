@@ -5,6 +5,7 @@ import { gemerkt, betont } from './googlestimme.js';
 
 const API = 'https://api.elevenlabs.io/v1';
 const MODELLE = ['eleven_v4', 'eleven_multilingual_v2']; // das zweite nur, wenn das Konto das erste nicht nutzen darf
+const AUSWEICH = { eGSd0uV8dNQnZuEEX9lu: 'pNInz6obpgDQGcFmaJgB' }; // Adam: die alte Kennung geht noch bis 31.12.2026
 const BEFEHLE = { laut: '[shouting] ', leise: '[whispers] ', jammern: '[sighs] ' };
 
 function fehler(status, roh) {
@@ -40,7 +41,12 @@ export async function holeGuthaben(key) {
   return { rest: Math.max(0, d.character_limit - d.character_count), gratis: d.tier === 'free' };
 }
 
-export async function sprichElevenLabs(saetze, { key, stimme, stimmen = [], melde = () => {}, abbruch, geduld } = {}) {
+export async function sprichElevenLabs(saetze, optionen = {}) {
+  try { return await sprichMit(saetze, optionen); }
+  catch (e) { const alt = AUSWEICH[optionen.stimme]; if (!alt || !['stimme', 'plan'].includes(e.art)) throw e; return sprichMit(saetze, { ...optionen, stimme: alt }); }
+}
+
+async function sprichMit(saetze, { key, stimme, stimmen = [], melde = () => {}, abbruch, geduld }) {
   const text = betont(saetze, stimmen, BEFEHLE).join('\n\n');
   return gemerkt({ dienst: 'elevenlabs', stimme, text }, async () => {
     melde('ElevenLabs spricht den Text ein …');
