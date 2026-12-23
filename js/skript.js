@@ -109,13 +109,16 @@ QUELLEN:
 ${quellenText(quellen, zeichen)}`;
 }
 
-function pruefPrompt(szenen, quellen, zeichen, offen) {
+function pruefPrompt(szenen, quellen, zeichen, offen, maengel = null) {
   return `Prüfe dieses Drehbuch streng gegen die Quellen. Gib für jede Szene an, ob alles stimmt, was gesagt und gezeigt wird.
 Wenn etwas falsch ist, übertrieben ist oder nicht in den Quellen steht: ok = false und schreib in "neu" einen richtigen Satz mit ähnlicher Länge. Sonst neu = null.
 Verbessere auch Rechtschreibung und Grammatik über "neu". Fragen, Aufforderungen an die Zuschauer, Motivation und erfundene Gedanken in Anführungszeichen sind in Ordnung. Sternchen (*Wort*) markieren die Betonung, behalte sie.
 grafik_ok = false, wenn Zahlen, Namen oder Reihenfolge in der Grafik falsch sind.
+${maengel ? `Prüfe außerdem streng, ob ein gelangweilter Zuschauer dranbleibt. ok = false und einen besseren, genauso kurzen Satz in "neu" (nur mit Fakten aus den Quellen) gibt es auch, wenn ein Satz nichts Genaues sagt, etwas wiederholt oder ein Fachwort enthält.
+"icon": Zeigt das Symbol nicht das Ding, von dem der Satz spricht, dann ein passenderes Emoji, sonst null.
+${maengel.length ? `Diese Fehler habe ich schon gefunden, sie MÜSSEN in "neu" behoben sein:\n${maengel.map(m => `- Szene ${m.nr}: ${m.was}`).join('\n')}` : ''}` : ''}
 ${offen.length ? `Diese Zahlen habe ich in den Quellen nicht gefunden, prüfe sie besonders: ${offen.join(', ')}.` : ''}
-Antworte exakt so: {"pruefung":[{"nr":0,"ok":true,"neu":null,"grafik_ok":true}]}
+Antworte exakt so: {"pruefung":[{"nr":0,"ok":true,"neu":null,"grafik_ok":true${maengel ? ',"icon":null' : ''}}]}
 
 DREHBUCH:
 ${JSON.stringify(szenen.map((s, nr) => ({ nr, ...s })))}
@@ -184,6 +187,41 @@ function ohneLeere(szenen) {
   });
   return szenen;
 }
+// ---------- Textkontrolle: Diese Fehler lassen Zuschauer weiterwischen. Die prüfende KI bekommt die Liste und muss sie beheben.
+const LEERE_SAETZE = {
+  de: /timing ist alles|einfacher,? als du denkst|das ist erst der anfang|du wirst (es )?nicht glauben|es kommt darauf an|bleib dran|schau bis zum ende|heb dein .* auf|das ändert alles|das ist der schlüssel/i,
+  en: /timing is everything|(easier|simpler) than you think|just the beginning|you won.t believe|it (all )?depends|stay tuned|watch (un)?till the end|level up|game.?changer|changes everything|that.s the key|take it to the next level/i,
+};
+const FLAUER_ANFANG = { de: /^(hallo|hey|hi|willst du|möchtest du|wusstest du|heute)(?![a-zäöüß])/i, en: /^(hello|hey|hi|want|do you want|did you know|today|in this video|welcome)\b/i };
+const BEKANNT = /^(USA?|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
+export function textMaengel(szenen, sprache) {
+  const liste = [], gesehen = new Map();
+  szenen.forEach((s, nr) => {
+    const text = ohneStern(s.text), n = woerterIn(text).length, sag = was => liste.push({ nr, was });
+    if (nr === 0 && n > 8) sag(`Der erste Satz hat ${n} Wörter, erlaubt sind 7.`);
+    if (nr === 0 && FLAUER_ANFANG[sprache].test(text.replace(/^[^\p{L}]+/u, ''))) sag('Der Anfang ist langweilig. Fang mit einer überraschenden Behauptung an.');
+    if (LEERE_SAETZE[sprache].test(text)) sag('Leerer Satz. Sag stattdessen etwas Genaues.');
+    const abk = (text.match(/(?<![\p{L}\p{N}])\p{Lu}{2,4}s?(?![\p{L}\p{N}])/gu) || []).filter(w => !BEKANNT.test(w));
+    if (abk.length && /\p{Ll}{2}/u.test(text)) sag(`"${abk[0]}" versteht nicht jeder. Sag es mit einfachen Wörtern.`);
+    if (n > 14 && !['tafeln', 'liste'].includes(s.bild?.art)) sag(`${n} Wörter sind zu viel, höchstens 12.`);
+    const gleich = woerterIn(text.toLowerCase()).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).join(' ');
+    if (gesehen.has(gleich)) sag(`Wiederholt Szene ${gesehen.get(gleich)}. Sag etwas Neues.`); else gesehen.set(gleich, nr);
+  });
+  return liste;
+}
+// Was die KI trotzdem stehen lässt: leere und doppelte Sätze fallen weg, gleiche Bilder hintereinander werden getauscht.
+export function strenger(szenen, sprache) {
+  const doppelt = new Set(textMaengel(szenen, sprache).filter(m => m.was.startsWith('Wiederholt')).map(m => m.nr)); let uebrig = szenen.length;
+  const gut = szenen.filter((s, i) => !(i > 0 && uebrig > MIN_POWER && (doppelt.has(i) || (LEERE_SAETZE[sprache].test(ohneStern(s.text)) && saetzeVon(s.text).length === 1)) && uebrig--));
+  const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
+  gut.forEach((s, i) => {
+    if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
+    const pose = ['steht', 'schreit', 'jubelt', 'rennt'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
+    s.bild = { art: 'figur', pose, staerke: s.bild.staerke ?? 2 };
+  });
+  return gut;
+}
+
 // Ohne Aufruf am Ende fehlt das Wichtigste für Kommentare und geteilte Videos.
 const AUFRUF = {
   de: { kommentar: /kommentar/, teilen: /teil|schick/, frage: 'Was denkst *du?* Schreib es in die *Kommentare!*', bitte: 'Und *teile* das mit jemandem, der das hören *muss!*' },
@@ -242,23 +280,24 @@ export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
   }
   if (szenen.length < mindestens) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
 
-  melde('Zweite KI prüft die Fakten …');
+  melde(power ? 'Zweite KI prüft Fakten und langweilige Sätze …' : 'Zweite KI prüft die Fakten …');
   const offen = [...new Set(szenen.flatMap(s => unbelegt(s, quelltext)))];
   let geprueft = false;
   try {
-    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM[sprache] }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen) }], { temperatur: 0, lieberNicht: r.anbieter, nichtModell: r.modell });
+    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM[sprache] }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen, power ? textMaengel(szenen, sprache) : null) }], { temperatur: 0, lieberNicht: r.anbieter, nichtModell: r.modell });
     const urteile = Array.isArray(p.daten?.pruefung) ? p.daten.pruefung : [];
     geprueft = urteile.length > 0;
     szenen = szenen.map((s, nr) => {
       const u = urteile.find(x => x?.nr != null && +x.nr === nr);
       if (!u) return s;
-      const neu = kurz(u.neu, 260), mit = neu && neu.length > 8 ? saeubern({ ...s, text: neu }) || s : s;
+      const neu = kurz(u.neu, 260), besser = power && s.bild?.art === 'icon' && istEmoji(String(u.icon ?? '')) ? { ...s, bild: { ...s.bild, icon: emoji(u.icon) } } : s, mit = neu && neu.length > 8 ? saeubern({ ...besser, text: neu }) || besser : besser;
       return u.grafik_ok !== false ? mit : power ? ohneZahl(mit) : alsEinfachesBild(mit);
     });
   } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
 
   // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
   if (power) szenen = ohneLeere(mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache));
+  if (power) szenen = strenger(szenen, sprache);
   else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegt({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
