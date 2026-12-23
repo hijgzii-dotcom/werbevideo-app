@@ -4,6 +4,7 @@ import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
+import { sprichElevenLabs, holeStimmen } from './elevenlabs.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -26,10 +27,11 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 // ---------- Einstellungen
 function ladeFormular() {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
+  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#stimmQuelle').value = e.stimmQuelle;
   $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
+  zeigeStimmen([]);
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
   document.querySelectorAll('.stile input').forEach(c => { c.checked = e.plan.stile.includes(c.value); });
 }
@@ -41,9 +43,10 @@ function zeigeTagesplan() {
 }
 $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
+  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
   e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.stimmQuelle = $('#stimmQuelle').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
+  const wahl = $('#elevenName').selectedOptions[0]; e.elevenStimme = wahl?.value ? { id: wahl.value, name: wahl.textContent } : { id: '', name: '' };
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
@@ -67,19 +70,44 @@ function luvvoiceEinschalten() {
   S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'datei' }); history.replaceState(null, '', location.pathname); ladeFormular();
   document.querySelector('nav button[data-tab="themen"]').click();
 }
-addEventListener('hashchange', () => { googleFreischalten(); luvvoiceEinschalten(); });
+// …/#elevenlabs öffnet den ElevenLabs-Bereich
+function zeigeElevenLabs() {
+  if (location.hash !== '#elevenlabs') return;
+  S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'auto' }); ladeFormular(); // der Bot spricht wieder selbst
+  history.replaceState(null, '', location.pathname); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#elevenBereich').scrollIntoView();
+}
+const nachLink = () => { googleFreischalten(); luvvoiceEinschalten(); zeigeElevenLabs(); };
+addEventListener('hashchange', nachLink);
 const PROBE = ['Morgen? GIBT ES NICHT!', 'Du sagst jeden Tag: Ich fange morgen an.', 'Und was passiert? Nichts!', 'Steh auf! Fünfzig LIEGESTÜTZE. Jetzt!'];
-let probeUrl = null;
-$('#googleProbe').addEventListener('click', async () => {
-  const key = $('#k-google').value.trim(), stimme = $('#googleName').value, status = $('#googleStatus'), knopf = $('#googleProbe'), ton = $('#googleTon');
-  if (!key) { status.textContent = 'Füge zuerst den Google-Schlüssel ein.'; return; }
-  knopf.disabled = true; const seit = Date.now(), zeig = () => { status.textContent = `${stimme} wird aufgenommen … ${Math.round((Date.now() - seit) / 1000)} Sekunden`; }, uhr = setInterval(zeig, 1000); zeig();
-  try {
-    const art = $('#videoStil').value, { ton: teile, rate } = await sprichGoogle(PROBE, { key, stimme, art, geduld: 40000, stimmen: PROBE.map(() => (art === 'power' ? 'laut' : 'ruhig')) });
-    clearInterval(uhr); if (probeUrl) URL.revokeObjectURL(probeUrl);
-    ton.src = probeUrl = URL.createObjectURL(alsWav(teile, rate)); ton.classList.remove('versteckt'); status.textContent = `Das ist ${stimme}. Gefällt sie dir, tippe unten auf „Speichern“.`;
-    ton.play().catch(() => {}); // sonst tippt man selbst auf Abspielen
-  } catch (e) { clearInterval(uhr); status.textContent = `${e.message}${e.art === 'limit' ? ' Versuche es morgen wieder.' : ''}`; } finally { knopf.disabled = false; }
+// Lässt eine Stimme den Probetext sprechen. art: 'google' oder 'eleven' (Anfang der Feldnamen).
+function probeKnopf(art, sprich, { keyFeld, nameFeld, ohneStimme }) {
+  let url = null;
+  $(`#${art}Probe`).addEventListener('click', async () => {
+    const key = $(keyFeld).value.trim(), wahl = $(nameFeld).selectedOptions[0], status = $(`#${art}Status`), knopf = $(`#${art}Probe`), ton = $(`#${art}Ton`);
+    if (!key) { status.textContent = 'Füge zuerst den Schlüssel ein.'; return; }
+    if (!wahl?.value) { status.textContent = ohneStimme; return; }
+    knopf.disabled = true; const name = wahl.textContent.replace(/ \(.*/, ''), seit = Date.now(), zeig = () => { status.textContent = `${name} wird aufgenommen … ${Math.round((Date.now() - seit) / 1000)} Sekunden`; }, uhr = setInterval(zeig, 1000); zeig();
+    try {
+      const stil = $('#videoStil').value, { ton: teile, rate } = await sprich(PROBE, { key, stimme: wahl.value, art: stil, geduld: 40000, stimmen: PROBE.map(() => (stil === 'power' ? 'laut' : 'ruhig')) });
+      clearInterval(uhr); if (url) URL.revokeObjectURL(url);
+      ton.src = url = URL.createObjectURL(alsWav(teile, rate)); ton.classList.remove('versteckt'); status.textContent = `Das ist ${name}. Gefällt sie dir, tippe unten auf „Speichern“.`;
+      ton.play().catch(() => {}); // sonst tippt man selbst auf Abspielen
+    } catch (e) { clearInterval(uhr); status.textContent = `${e.message}${art === 'google' && e.art === 'limit' ? ' Versuche es morgen wieder.' : ''}`; } finally { knopf.disabled = false; }
+  });
+}
+probeKnopf('google', sprichGoogle, { keyFeld: '#k-google', nameFeld: '#googleName' });
+probeKnopf('eleven', sprichElevenLabs, { keyFeld: '#k-elevenlabs', nameFeld: '#elevenName', ohneStimme: 'Tippe zuerst auf „Meine Stimmen laden“ und wähle eine aus.' });
+
+// ---------- ElevenLabs: Stimmen aus dem eigenen Konto zur Auswahl. Die gespeicherte bleibt immer wählbar.
+function zeigeStimmen(liste) {
+  const feld = $('#elevenName'), alt = S.ladeEinstellungen().elevenStimme, alle = alt.id && !liste.some(v => v.id === alt.id) ? [alt, ...liste] : liste;
+  feld.replaceChildren(...[{ id: '', name: 'noch keine gewählt' }, ...alle].map(v => { const o = el('option', null, v.name); o.value = v.id; return o; })); feld.value = alt.id;
+}
+$('#elevenLaden').addEventListener('click', async () => {
+  const key = $('#k-elevenlabs').value.trim(), status = $('#elevenStatus'), knopf = $('#elevenLaden');
+  if (!key) { status.textContent = 'Füge zuerst den Schlüssel ein.'; return; }
+  knopf.disabled = true; status.textContent = 'Stimmen werden geladen …';
+  try { const liste = await holeStimmen(key); zeigeStimmen(liste); status.textContent = `${liste.length} Stimmen geladen. Wähle eine aus und höre sie an.`; } catch (e) { status.textContent = e.message; } finally { knopf.disabled = false; }
 });
 async function testeSchluessel() {
   const ul = $('#schluesselTest'); ul.replaceChildren(el('li', null, 'Schlüssel werden geprüft …'));
@@ -302,5 +330,5 @@ function zeigeLogbuch() {
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
-googleFreischalten(); luvvoiceEinschalten();
+nachLink();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

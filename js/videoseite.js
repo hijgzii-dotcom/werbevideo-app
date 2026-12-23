@@ -55,7 +55,7 @@ async function arbeite(tun, nochmal) {
 const baue = entwurf => arbeite(async (melde, signal) => {
   await loescheVideo();
   const eigen = entwurf.tonText && entwurf.tonText === sprechtext(entwurf.skript) ? await holeTon() : null;
-  const v = await baueVideo(entwurf.skript, melde, signal, { google: S.googleZugang(), datei: eigen });
+  const v = await baueVideo(entwurf.skript, melde, signal, { elevenlabs: S.elevenZugang(), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
   await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || '';
   if (!entwurf.imLogbuch) {
@@ -116,9 +116,10 @@ function zeigeFertig(entwurf, blob) {
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
   const karte = el('div', 'karte'); karte.append(video);
 
-  if (entwurf.stimme === 'google') karte.append(el('p', 'klein-text abstand', 'Gesprochen von Google.'));
+  const wer = { google: 'Google', elevenlabs: 'ElevenLabs' }[entwurf.stimme];
+  if (wer) karte.append(el('p', 'klein-text abstand', `${entwurf.hinweis ? `${entwurf.hinweis} ` : ''}Gesprochen von ${wer}.`));
   else if (entwurf.stimme === 'datei') karte.append(el('p', 'klein-text abstand', 'Gesprochen mit deiner Tondatei.'));
-  else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal mit Google.`));
+  else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));

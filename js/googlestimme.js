@@ -73,14 +73,14 @@ export function schneide(ton, rate, saetze) {
 }
 
 // Baut den Text mit Regieanweisungen. Befehle in <...> spricht Google nicht aus, GROSSE Wörter werden betont.
-export function regie(saetze, stimmen) {
+export const regie = (saetze, stimmen) => betont(saetze, stimmen, { laut: '<shout> ', leise: '<whispers> ', jammern: '<sigh> ' }).join(' <short pause> ');
+// Setzt die Befehle vor die passenden Sätze. Geschrien wird höchstens jeder dritte, sonst wirkt es nicht mehr.
+export function betont(saetze, stimmen, befehle) {
   let schrei = -9;
   return saetze.map((s, i) => {
-    let vor = '';
-    if (stimmen[i] !== stimmen[i - 1]) vor = { leise: '<whispers> ', jammern: '<sigh> ' }[stimmen[i]] || '';
-    if (stimmen[i] === 'laut' && /!$/.test(s) && i - schrei > 2) { schrei = i; vor = '<shout> '; }
-    return vor + s;
-  }).join(' <short pause> ');
+    if (stimmen[i] === 'laut' && /!$/.test(s) && i - schrei > 2) { schrei = i; return befehle.laut + s; }
+    return stimmen[i] !== 'laut' && stimmen[i] !== stimmen[i - 1] ? (befehle[stimmen[i]] || '') + s : s;
+  });
 }
 
 class GoogleFehler extends Error { constructor(text, art) { super(text); this.art = art; } }
@@ -107,31 +107,41 @@ async function frage(modell, { key, stimme, text, stil, abbruch, geduld }) {
 
 const schluesselFuer = async x => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(x))))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 
-// Liefert { ton, rate, laute } wie die Stimme auf dem Gerät. Dieselbe Aufnahme wird gemerkt, damit „Neu bauen" kein Limit kostet.
+// Dieselbe Aufnahme wird gemerkt, damit „Neu bauen" kein Limit und kein Guthaben kostet.
+// hole: neue Aufnahme als Bytes. lies: macht daraus { ton, rate, laute } oder wirft einen Fehler.
+export async function gemerkt(auftrag, hole, lies) {
+  const adresse = `./ton-${await schluesselFuer(auftrag)}.wav`; let speicher = null; try { speicher = await caches.open(SPEICHER); } catch { /* geht auch ohne */ }
+  const da = await speicher?.match(adresse).catch(() => null);
+  if (da) try { return await lies(new Uint8Array(await da.arrayBuffer())); } catch { await speicher.delete(adresse); }
+  const bytes = await hole(), fertig = await lies(bytes);
+  try { await speicher?.put(adresse, new Response(bytes)); const alle = await speicher.keys(); for (const x of alle.slice(0, -MERKEN)) await speicher.delete(x); } catch { /* kein Platz */ }
+  return fertig;
+}
+
+// Liefert { ton, rate, laute } wie die Stimme auf dem Gerät.
 export async function sprichGoogle(saetze, { key, stimme = 'Fenrir', stimmen = [], art = 'power', melde = () => {}, abbruch, geduld = 120000 } = {}) {
-  const auftrag = { text: regie(saetze, stimmen), stil: ART[art], stimme }, adresse = `./ton-${await schluesselFuer(auftrag)}.wav`;
-  let speicher = null, letzter = null; try { speicher = await caches.open(SPEICHER); } catch { /* geht auch ohne */ }
+  const auftrag = { text: regie(saetze, stimmen), stil: ART[art], stimme };
+  let letzter = null;
   const pruefe = bytes => {
     const { ton, rate } = leseWav(bytes), sek = ton.length / rate, zeichen = saetze.join(' ').length;
     if (sek < zeichen / 40 || sek > zeichen / 4 + 5) throw new GoogleFehler('Die Aufnahme von Google war unvollständig.', 'kurz');
     const teile = schneide(ton, rate, saetze); if (!teile) throw new GoogleFehler('Die Aufnahme von Google ließ sich nicht schneiden.', 'kurz');
     return { ton: teile, rate, laute: [] };
   };
-  const da = await speicher?.match(adresse).catch(() => null);
-  if (da) try { return pruefe(new Uint8Array(await da.arrayBuffer())); } catch { await speicher.delete(adresse); }
-  for (const modell of MODELLE) for (let versuch = 0; versuch < 2; versuch++) {
-    try {
-      melde('Google spricht den Text ein …');
-      const bytes = await frage(modell, { key, abbruch, geduld, ...auftrag }), fertig = pruefe(bytes);
-      try { await speicher?.put(adresse, new Response(bytes)); const alle = await speicher.keys(); for (const x of alle.slice(0, -MERKEN)) await speicher.delete(x); } catch { /* kein Platz */ }
-      return fertig;
-    } catch (e) {
-      if (abbruch?.aborted) throw e;
-      letzter = e instanceof GoogleFehler ? e : new GoogleFehler(e.name === 'TimeoutError' ? 'Google hat zu lange nicht geantwortet.' : 'Google war nicht erreichbar.', 'netz');
-      if (letzter.art === 'schluessel') throw letzter;
-      if (letzter.art !== 'kurz') break; // Limit oder falsche Anfrage: gleich das andere Modell
-      if (!versuch) await new Promise(ok => setTimeout(ok, 3000));
+  return gemerkt(auftrag, async () => {
+    for (const modell of MODELLE) for (let versuch = 0; versuch < 2; versuch++) {
+      try {
+        melde('Google spricht den Text ein …');
+        const bytes = await frage(modell, { key, abbruch, geduld, ...auftrag });
+        pruefe(bytes); return bytes; // unvollständig: gleich noch einmal versuchen
+      } catch (e) {
+        if (abbruch?.aborted) throw e;
+        letzter = e instanceof GoogleFehler ? e : new GoogleFehler(e.name === 'TimeoutError' ? 'Google hat zu lange nicht geantwortet.' : 'Google war nicht erreichbar.', 'netz');
+        if (letzter.art === 'schluessel') throw letzter;
+        if (letzter.art !== 'kurz') break; // Limit oder falsche Anfrage: gleich das andere Modell
+        if (!versuch) await new Promise(ok => setTimeout(ok, 3000));
+      }
     }
-  }
-  throw letzter;
+    throw letzter;
+  }, pruefe);
 }

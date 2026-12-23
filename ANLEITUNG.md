@@ -43,6 +43,7 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 110 MB, am besten im WLAN.
    Unter Einstellungen > „Art der Erklärvideos“ gibt es „Power“ (laute Stimme, schnelle Schnitte, große Wörter) und „Ruhig“ (normale Stimme, Untertitel).
    Stimme aus einer anderen App (z. B. LuvVoice): Einstellungen > „Stimme für die Videos“ > „Eigene Tondatei“. Nach dem Drehbuch den Text kopieren, dort sprechen lassen und die MP3 in der App auswählen.
+   ElevenLabs-Stimme: Einstellungen > ElevenLabs, Schlüssel einfügen, „Meine Stimmen laden“, Stimme wählen, speichern. Zum Geldverdienen ist ein bezahlter Plan nötig. Ist das Guthaben leer, spricht Google (falls eingerichtet) oder die eingebaute Stimme.
    Google-Stimme (nur für eigene Videos): https://hijgzii-dotcom.github.io/werbevideo-app/#google-stimme öffnen, Schlüssel von https://aistudio.google.com/apikey einfügen, Stimme anhören, speichern.
    Gratis sind ca. 10 Aufnahmen am Tag, ein Video braucht eine. Ist das Limit erreicht, spricht die eingebaute Stimme.
    Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel, darum ist der Bereich ohne den Link versteckt.

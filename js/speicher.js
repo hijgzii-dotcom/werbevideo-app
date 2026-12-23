@@ -2,11 +2,12 @@
 const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf' };
 
 export const STANDARD = {
-  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '' },
+  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
   videoStil: 'power',
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
+  elevenStimme: { id: '', name: '' },
   googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md
   plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
 };
@@ -19,6 +20,7 @@ const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { .
 export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
 // Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
 export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
+export const elevenZugang = () => { const e = ladeEinstellungen(); return e.schluessel.elevenlabs && e.elevenStimme.id ? { key: e.schluessel.elevenlabs, stimme: e.elevenStimme.id } : null; };
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);
 export const zumLogbuch = eintrag => { const l = ladeLogbuch(); l.unshift({ ...eintrag, datum: new Date().toISOString() }); schreib(K.log, l); return l; };
