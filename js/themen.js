@@ -83,7 +83,7 @@ const HOOK = 'erster Satz im Video, wie zu einem Freund: eine Alltagsszene in Du
 function ideenPrompt(insights, trends, quellen, fragen, stile, schonGemacht, en, landName) {
   return `Wähle bis zu 12 Themen, die gerade viele Leute interessieren, und mach aus jedem eine Video-Idee mit etwa 30 Sekunden.
 Erlaubte Stile (nur diese Kürzel verwenden): ${stile.map(s => `${s} = ${STILE[s]}`).join('; ')}.
-Bevorzuge zuerst Liste A, vor allem Themen mit Inhaltslücke, dann E, dann C, dann B. In B stehen viele Nachrichten und Namen: nimm daraus nur, was als neutrales Erklärvideo taugt.
+Bevorzuge zuerst Liste A, vor allem Themen mit Inhaltslücke, dann E, dann C, dann B. In B stehen viele Nachrichten und Namen: nimm daraus nur, was als neutrales Erklärvideo taugt. In E stecken auch Liedzeilen, Spiele und Witze: die ignorierst du.
 Jedes Thema muss eine genaue Wissensfrage sein, die man in 30 Sekunden mit nachprüfbaren Fakten beantworten kann (Natur, Tiere, Weltall, Körper ohne Gesundheitstipps, Technik, Geschichte, Sprache, Essen, Alltag).
 Gut: ${en ? '"Why does ice float", "How did salt get into the sea"' : '"Warum schwimmt Eis oben", "Wie kommt das Salz ins Meer"'}. Schlecht: "Wissenschaft", "Ruhige Backvideos", "DIY lohnt sich", "Grafiken für YouTube".
 Nicht geeignet: Videos zum Anschauen oder Entspannen, Bastel- und Kochanleitungen, Anleitungen für Apps und Bildbearbeitung, Tipps für Creator, Vorlagen, Musik, Tänze, Meinungen und Listen mit Empfehlungen.

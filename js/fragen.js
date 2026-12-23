@@ -3,10 +3,13 @@
 import { leseSeite } from './suche.js';
 import { kommtVor, normName } from './scout.js';
 
+// Geprüft am 23.12.2026: Anfänge wie „why are“ oder „why do i always“ liefern fast nur Liedzeilen und Memes und fehlen darum.
 const ANFAENGE = {
-  en: ['why do we', 'why do i always', 'why does my', 'why do cats', 'why do dogs', 'what happens if you', 'what happens when you', 'why is it that', 'why do people', 'why are', 'how do animals', 'why does time', 'what if the earth', 'why do airplanes', 'why does food'],
-  de: ['warum müssen wir', 'warum ist', 'warum haben', 'warum machen katzen', 'warum machen hunde', 'was passiert wenn man', 'was passiert wenn', 'warum können', 'warum sind', 'wieso', 'wie können tiere', 'warum vergeht', 'was wäre wenn', 'warum fliegen', 'warum schmeckt'],
+  en: ['why do we', 'why do cats', 'why do planes', 'what happens if you', 'why does the moon', 'why do dogs', 'why do humans', 'why does your brain', 'why do onions', 'what if the earth', 'why do people', 'why does your body', 'why do babies', 'what happens when you', 'why does time'],
+  de: ['warum müssen wir', 'warum haben katzen', 'warum können', 'was passiert wenn man', 'warum ist der mond', 'warum bellen', 'warum haben menschen', 'warum haben wir', 'warum ist die', 'was passiert wenn die erde', 'warum schlafen', 'warum fliegen', 'warum bekommt man', 'was wäre wenn es', 'warum vergeht die zeit'],
 };
+// Spiele, Filme, Lieder und Ekliges sind keine Wissensfragen
+const MUELL = /\b(gta|ps[45]|roblox|minecraft|fortnite|lyrics|songs?|lied|hörspiel|batman|avengers|marvel|movie|film|meme|poop|kacka?|girlfriend|boyfriend|sex|hate me)\b/i;
 export const PRO_TAG = 5;
 
 // Jeden Tag andere Anfänge, nach 3 Tagen beginnt die Reihe von vorn.
@@ -28,7 +31,7 @@ export async function vorschlaege(anfrage, sprache, land) {
 export async function holeFragen(sprache, land, melde = () => {}) {
   melde('Lese echte Suchfragen von YouTube …');
   const listen = await Promise.all(anfaengeHeute(sprache).map(a => vorschlaege(a, sprache, land).catch(() => [])));
-  const fragen = new Map(); for (const f of listen.flat()) if (f.split(' ').length >= 4) fragen.set(normName(f), f);
+  const fragen = new Map(); for (const f of listen.flat()) if (f.split(' ').length >= 4 && !MUELL.test(f)) fragen.set(normName(f), f);
   melde(fragen.size ? `${fragen.size} echte Suchfragen gefunden.` : 'Suchfragen übersprungen: keine Antwort.');
   return [...fragen.values()].slice(0, 45);
 }
