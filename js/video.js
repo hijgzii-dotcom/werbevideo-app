@@ -6,7 +6,8 @@ import { sprichHauptstimme } from './hauptstimmen.js';
 import { tonAusDatei } from './eigenerton.js';
 import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
-import { mischePower } from './powerton.js';
+import { mischePower, EIGENER_TAKT } from './powerton.js';
+import { legeAuf } from './takt.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
@@ -37,7 +38,29 @@ export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
 }
 
 // Zeitplan für den Stil „Power": jedes Wort bekommt seinen Moment, dazu die Lautstärke der Stimme für jedes Bild.
-export function bauePowerplan(skript, ton, rate, laute = []) {
+// musik: { song, takt, einbauen } oder nichts, dann spielt der eigene Beat. Alle Schnitte liegen auf dem Takt, der Drop auf einer Antwort.
+export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
+  const saat = saatAus(skript.thema + (skript.variante || 0)), LANG = 180;
+  const lege = ab => (musik ? legeAuf(musik.takt, musik.song.duration, ab, LANG) : EIGENER_TAKT(saat, LANG));
+  let takt = lege(0), plan = legeSzenen(skript, ton, rate, laute, takt);
+  // Die stärkste Stelle gehört auf eine Szene im ersten Drittel, am besten auf die Antwort nach einem Zwischenruf.
+  const ziele = plan.szenen.map((s, i) => ({ i, start: s.start, wert: -Math.abs(s.start / plan.dauer - 0.3) + (plan.szenen[i - 1]?.stimme === 'frage' ? 0.2 : 0) })).filter(z => z.start > 3 && z.start < plan.dauer * 0.6).sort((a, b) => b.wert - a.wert);
+  if (!musik) takt.drop = ziele[0]?.start ?? null;
+  else if (musik.takt.drop != null && musik.einbauen) {
+    const ziel = ziele.find(z => z.start <= musik.takt.drop + 0.05);
+    for (let k = 0; ziel && k < 3; k++) { takt = lege(Math.max(0, musik.takt.drop - plan.szenen[ziel.i].start)); plan = legeSzenen(skript, ton, rate, laute, takt); }
+  }
+  if (takt.drop > plan.dauer - 2) takt.drop = null;
+  const puls = new Float32Array(plan.huelle.length); let j = -1;
+  for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
+  return gestalte({ stil: 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+}
+// Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
+function aufTakt(t, { schlaege }) {
+  let i = schlaege.findIndex(s => s >= t - 0.04); if (i <= 0) return t;
+  const halb = (schlaege[i - 1] + schlaege[i]) / 2; return halb >= t - 0.04 ? halb : schlaege[i];
+}
+function legeSzenen(skript, ton, rate, laute, takt) {
   let t = VORLAUF, nr = 0; const szenen = [], stuecke = [];
   skript.szenen.forEach((s, i) => {
     const start = i ? t - 0.1 : 0, woerter = zerlege(s.text), anzahl = woerter.at(-1).satz + 1;
@@ -47,14 +70,14 @@ export function bauePowerplan(skript, ton, rate, laute = []) {
       ws.forEach((w, j) => { w.start = t + (j ? leiseStelle(x, rate, a + (b - a) * p / summe) - a : 0); p += n[j]; });
       t += b - a + (k < anzahl - 1 ? 0.16 : 0); nr++;
     }
-    t += PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
+    t += i < skript.szenen.length - 1 ? aufTakt(t + PAUSE_POWER - 0.16, takt) - t + 0.1 : PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
   });
   const dauer = Math.ceil((t + 0.9) * BPS) / BPS, huelle = new Float32Array(Math.ceil(dauer * BPS) + 1); szenen.at(-1).ende = dauer;
   for (const s of stuecke) {
     const w = rate / BPS, werte = Array.from({ length: Math.floor(s.ton.length / w) }, (_, i) => { let q = 0; for (let j = Math.floor(i * w); j < (i + 1) * w; j++) q += (s.ton[j] || 0) ** 2; return Math.sqrt(q / w); }), max = Math.max(0.01, ...werte);
     werte.forEach((v, i) => { const j = Math.round(s.zeit * BPS) + i; if (j >= 0 && j < huelle.length) huelle[j] = Math.max(huelle[j], v / max); });
   }
-  return gestalte({ stil: 'power', szenen, stuecke, huelle, dauer, saat: saatAus(skript.thema + (skript.variante || 0)) });
+  return { szenen, stuecke, huelle, dauer };
 }
 // Der Zuschauer im Video klingt heller und schneller als der Sprecher. So hört man zwei Personen, auch wenn nur eine Stimme spricht.
 function hoeher(ton, faktor) {
@@ -163,7 +186,7 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
 // Höchstens etwa 25 MB, sonst nehmen Chats und Vorschauen das Video nicht an. TikTok rechnet es ohnehin noch einmal klein.
 const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
 
-export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei } = {}) {
+export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
   try {
     const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
@@ -174,9 +197,9 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
     const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
     const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
     if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
-    const plan = power ? bauePowerplan(skript, ton, rate, laute) : baueZeitplan(skript, saetze, ton, rate);
+    const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
     melde('Bilder und Musik werden vorbereitet …');
     const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...wer };
+    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von } : {}), ...wer };
   } finally { try { await wach?.release(); } catch { /* egal */ } }
 }

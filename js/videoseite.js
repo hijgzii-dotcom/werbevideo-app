@@ -3,6 +3,7 @@ import { schreibeSkript } from './skript.js';
 import { baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
+import { holeMusik, merkeSong, vergissSong, songInfo, songDatei } from './musik.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const knopf = (cls, text, tun) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', tun); return b; };
@@ -56,9 +57,10 @@ async function arbeite(tun, nochmal) {
 const baue = entwurf => arbeite(async (melde, signal) => {
   await loescheVideo();
   const eigen = entwurf.tonText && entwurf.tonText === sprechtext(entwurf.skript) ? await holeTon() : null;
-  const v = await baueVideo(entwurf.skript, melde, signal, { hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
+  const musik = entwurf.skript.stil === 'power' ? await holeMusik(melde) : null;
+  const v = await baueVideo(entwurf.skript, melde, signal, { musik, hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme;
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', idee: t.idee, hook: t.hook, punkte: t.punkte });
@@ -109,13 +111,42 @@ export async function zeigeLetztes(fertig) {
   if (blob) zeigeFertig(entwurf, blob); else if (mitDatei() && !entwurf.tonText) frageNachTon(entwurf); else baue(entwurf);
 }
 
+// ---------- Virale Musik
+const link = (cls, text, ziel) => { const a = el('a', cls, text); a.href = ziel; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+function musikKarte(entwurf) {
+  const karte = el('details', 'karte'), info = songInfo(), feld = el('input'), l = el('label', null, 'Song als Datei auswählen (MP3)'), status = el('p', 'hinweis'), art = el('select'), la = el('label', null, 'Was soll der Bot damit machen?');
+  feld.type = 'file'; feld.accept = 'audio/*,.mp3,.wav,.m4a,.ogg'; l.append(feld);
+  art.append(new Option('Nur den Takt nehmen (sicher)', 'takt'), new Option('Song ins Video einbauen', 'song')); art.value = info?.einbauen ? 'song' : 'takt'; la.append(art);
+  const erklaerung = el('p', 'klein-text abstand'), zeige = () => { erklaerung.textContent = art.value === 'takt' ? 'Schnitte und Effekte passen zum Song, aber im Video selbst ist keine Musik. Füge denselben Song danach in TikTok hinzu. So darfst du virale Songs in normalen Videos benutzen.' : 'Nur für Songs, die du benutzen darfst. Erkennt TikTok einen geschützten Song in der Datei, kann es das Video stumm schalten.'; };
+  art.addEventListener('change', zeige); zeige();
+  const los = knopf('gross', 'Video mit diesem Song bauen', async () => {
+    const datei = feld.files[0] || (info && await songDatei()); if (!datei) { status.textContent = 'Wähle zuerst einen Song aus.'; return; }
+    if (datei.size > 3e7) { status.textContent = 'Die Datei ist zu groß (höchstens 30 MB).'; return; }
+    los.disabled = true;
+    try { await merkeSong(feld.files[0] || new File([datei], `${info.name}.mp3`), art.value === 'song'); } catch { status.textContent = 'Auf dem Handy ist nicht genug Platz für den Song.'; los.disabled = false; return; }
+    box.scrollTop = 0; baue(entwurf);
+  });
+  karte.append(el('summary', null, 'Virale Musik nehmen'), ...(info ? [el('p', 'klein-text abstand', `Dein Song jetzt: ${info.name}. Er gilt für alle neuen Videos.`)] : []),
+    link('gross zweit', 'Virale Songs ansehen (TikTok)', 'https://ads.tiktok.com/business/creativecenter/inspiration/popular/music/pc/en'), l, la, erklaerung, los, status,
+    el('p', 'klein-text abstand', 'Für Werbevideos mit Produkten sind nur Songs aus der Commercial Music Library von TikTok erlaubt.'));
+  if (info) karte.append(knopf('gross zweit', 'Wieder Musik vom Bot nehmen', async () => { await vergissSong(); box.scrollTop = 0; baue(entwurf); }));
+  return karte;
+}
+// Im Modus „Nur den Takt" läuft der Song in der Vorschau nebenher, damit man hört, wie es in TikTok wirkt.
+async function songDazu(video) {
+  const datei = await songDatei(); if (!datei) return; const ton = new Audio(URL.createObjectURL(datei)); ton.volume = 0.35;
+  const gleich = () => { if (video.currentTime < (ton.duration || Infinity)) ton.currentTime = video.currentTime; };
+  video.addEventListener('play', () => { gleich(); ton.play().catch(() => {}); }); video.addEventListener('pause', () => ton.pause()); video.addEventListener('seeked', gleich);
+}
+
 // ---------- Fertiges Video
 function zeigeFertig(entwurf, blob) {
   const { skript } = entwurf, datei = new File([blob], dateiname(skript.thema), { type: 'video/mp4' });
   if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
   const video = el('video'); video.src = url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
-  const karte = el('div', 'karte'); karte.append(video);
+  const karte = el('div', 'karte'); karte.append(video); const nurTakt = entwurf.musik && !entwurf.musik.einbauen; if (nurTakt) songDazu(video);
+  if (nurTakt) karte.append(el('p', 'achtung', `Im gespeicherten Video ist keine Musik, du hörst sie nur hier dazu. Füge in TikTok „${entwurf.musik.name}“ hinzu, von Anfang an und leiser als die Stimme.`));
 
   const wer = entwurf.stimme === 'google' ? 'Google' : DIENSTE[entwurf.stimme] && [entwurf.stimmName, DIENSTE[entwurf.stimme].name].filter(Boolean).join(', ');
   if (wer) karte.append(el('p', 'klein-text abstand', `${entwurf.hinweis ? `${entwurf.hinweis} ` : ''}Gesprochen von ${wer}.`));
@@ -137,7 +168,7 @@ function zeigeFertig(entwurf, blob) {
     try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); }
     kopieren.textContent = 'Kopiert ✓'; setTimeout(() => { kopieren.textContent = 'Text kopieren'; }, 2000);
   });
-  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. Die Musik hat die App selbst erzeugt.'));
+  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. '+ (entwurf.musik ? '' : 'Die Musik hat die App selbst erzeugt.')));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
   const power = skript.stil === 'power', felder = skript.szenen.map((s, i) => {
@@ -160,5 +191,5 @@ function zeigeFertig(entwurf, blob) {
   if (!entwurf.tonText && reihenfolge(skript.sprache).filter(v => !v.reserve).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
-  inhalt.replaceChildren(karte, post, aendern, stimme, quellen);
+  inhalt.replaceChildren(karte, post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
 }

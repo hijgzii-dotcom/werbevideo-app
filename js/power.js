@@ -252,9 +252,13 @@ const BILDER = {
   },
 };
 
+// Der Drop: kurzer Blitz und ein kräftiger Stoß, davor zieht sich das Bild langsam zusammen.
+const dropNah = (plan, t) => { const q = t - (plan.drop ?? -9); return { stoss: q >= 0 && q < 0.5 ? (1 - q / 0.5) ** 2 : 0, vor: q < 0 && q > -0.9 ? (1 + q / 0.9) ** 2 : 0, blitz: q >= 0 && q < 0.2 ? 1 - q / 0.2 : 0 }; };
+
 // ---------- Eine ganze Szene
 function szene(g, plan, nr, t, bilder) {
   const s = plan.szenen[nr], l = t >= s.wende ? s.look2 : s.look, u = t - s.start + (nr ? 0 : 0.35), d = s.ende - s.start, laut = plan.huelle[klemm(Math.round(t * 30), 0, plan.huelle.length - 1)] || 0;
+  const puls = plan.puls?.[klemm(Math.floor(t * 30), 0, plan.puls.length - 1)] || 0, dr = dropNah(plan, t);
   g.fillStyle = l.grund; g.fillRect(0, 0, W, H);
   if (s.anordnung === 'tafeln') { // jeder Satz bekommt seinen eigenen Streifen
     const n = s.saetze.length, h = H / n, tafel = [1, 2, 0].map(i => plan.flaechen[i]);
@@ -268,8 +272,8 @@ function szene(g, plan, nr, t, bilder) {
   }
   muster(g, s.muster, t, l, nr);
   // Stoß: Bei betonten Wörtern wackelt und springt das Bild kurz
-  let stoss = 0; for (const x of s.stoesse) { const q = t - x; if (q >= 0 && q < 0.35) stoss = Math.max(stoss, 1 - q / 0.35); }
-  g.save(); g.translate(W / 2 + 20 * stoss * stoss * Math.sin(t * 91), H / 2 + 20 * stoss * stoss * Math.cos(t * 77)); const k = 1 + 0.035 * klemm(u / d) + 0.045 * stoss * stoss; g.scale(k, k); g.translate(-W / 2, -H / 2);
+  let stoss = 1.6 * dr.stoss; for (const x of s.stoesse) { const q = t - x; if (q >= 0 && q < 0.35) stoss = Math.max(stoss, 1 - q / 0.35); }
+  g.save(); g.translate(W / 2 + 20 * stoss * stoss * Math.sin(t * 91), H / 2 + 20 * stoss * stoss * Math.cos(t * 77)); const k = 1 + 0.035 * klemm(u / d) + 0.045 * stoss * stoss + 0.022 * puls - 0.07 * dr.vor; g.scale(k, k); g.translate(-W / 2, -H / 2);
   if (s.anordnung === 'liste') {
     const n = s.saetze.length, zh = Math.min(300, 1050 / n), y0 = 900 - n * zh / 2;
     s.saetze.forEach((satz, i) => {
@@ -280,7 +284,7 @@ function szene(g, plan, nr, t, bilder) {
     });
   } else {
     const zitat = istZitat(s);
-    if (s.bild) BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, W / 2, s.bildY, s.bildZoom);
+    if (s.bild) BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, W / 2, s.bildY, s.bildZoom * (1 + 0.075 * puls)); // die Grafik tanzt im Takt
     if (zitat) { // Sprechblase
       const te = s.text2, x = 70, y = s.textY - 40, p = feder(u / 0.25); g.save(); g.translate(W / 2, y + te.hoehe / 2); g.scale(p, p); g.translate(-W / 2, -(y + te.hoehe / 2));
       g.fillStyle = l.tinte; g.beginPath(); g.roundRect(x, y, W - 140, te.hoehe + 90, 60); g.fill(); g.beginPath(); g.moveTo(W / 2 - 60, y + te.hoehe + 80); g.lineTo(W / 2 - 20, y + te.hoehe + 180); g.lineTo(W / 2 + 60, y + te.hoehe + 80); g.fill();
@@ -318,6 +322,14 @@ export function gestalte(plan) {
 
 let A = null, B = null;
 export function zeichnePower(g, t, plan, bilder) {
+  male(g, t, plan, bilder);
+  const { blitz } = dropNah(plan, t), q = (t - (plan.drop ?? -9)) / 0.7; if (q < 0 || q >= 1) return;
+  g.save(); g.lineCap = 'butt'; // Druckwelle läuft nach außen
+  for (const [i, farbe] of [DUNKEL, HELL, ROT].entries()) { const p = klemm(q * 1.35 - i * 0.12); if (p <= 0 || p >= 1) continue; g.globalAlpha = 1 - p; g.strokeStyle = farbe; g.lineWidth = 90 * (1 - p) + 6; g.beginPath(); g.arc(W / 2, H * 0.5, 60 + 1250 * aus(p), 0, 7); g.stroke(); }
+  g.restore(); if (!blitz) return;
+  g.save(); g.globalAlpha = 0.75 * blitz; g.fillStyle = HELL; g.fillRect(0, 0, W, H); g.restore();
+}
+function male(g, t, plan, bilder) {
   let nr = plan.szenen.findIndex(s => t < s.ende); if (nr < 0) nr = plan.szenen.length - 1;
   // Der Wischer liegt genau auf dem Szenenwechsel.
   const naechste = nr + 1 < plan.szenen.length && plan.szenen[nr].ende - t < WISCH / 2 ? nr + 1 : 0, wechsel = naechste || (nr && t - plan.szenen[nr].start < WISCH / 2 ? nr : 0);

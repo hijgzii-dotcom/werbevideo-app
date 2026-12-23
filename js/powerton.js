@@ -3,6 +3,22 @@
 const RATE = 48000;
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 const FOLGEN = [[45, 45, 41, 43], [43, 43, 39, 41], [40, 43, 45, 38]]; // Grundtöne, je 1 Takt
+const LEISER = 0.4, LAUTER = 0.8, SONG_PEGEL = 0.22; // Musik beim Sprechen und in den Pausen
+
+const _ = null, MELODIEN = [ // 2 Takte in Sechzehnteln, Abstand zum Grundton
+  [0, _, _, 0, _, _, 3, _, 0, _, _, 7, _, _, 5, _, 0, _, _, 0, _, _, 3, _, 7, _, 5, _, 3, _, _, _],
+  [0, _, 7, _, _, 5, _, _, 3, _, _, 5, _, _, 3, _, 0, _, 7, _, _, 8, _, _, 7, _, _, 5, _, 3, _, _],
+  [12, _, _, 7, _, _, 8, _, _, _, 7, _, 5, _, _, _, 12, _, _, 7, _, _, 3, _, _, _, 5, _, 7, _, _, _],
+];
+const viertelVon = saat => 60 / (132 + saat % 13);
+export const EIGENER_TAKT = (saat, dauer) => { const v = viertelVon(saat), n = Math.floor(dauer / v); return { schlaege: Array.from({ length: n }, (_, i) => i * v), staerke: Array.from({ length: n }, (_, i) => (i % 2 ? 1 : 0.75)), drop: null }; };
+
+// Spielt den Song des Nutzers, auf dieselbe Lautstärke gebracht wie der eigene Beat.
+function spieleSong(k, { song, teile }, ziel, ende) {
+  let q = 0, n = 0; for (let c = 0; c < song.numberOfChannels; c++) { const x = song.getChannelData(c); for (let i = 0; i < x.length; i += 7) { q += x[i] * x[i]; n++; } }
+  const g = k.createGain(); g.gain.value = Math.min(4, SONG_PEGEL / Math.sqrt(q / Math.max(1, n) + 1e-9)); g.connect(ziel);
+  for (const t of teile) if (t.bei < ende) { const x = k.createBufferSource(); x.buffer = song; x.connect(g); x.start(t.bei, t.von, Math.min(t.dauer, ende - t.bei)); }
+}
 
 export async function mischePower(plan, rate) {
   const k = new OfflineAudioContext(2, Math.ceil(plan.dauer * RATE), RATE), ende = plan.dauer;
@@ -22,8 +38,8 @@ export async function mischePower(plan, rate) {
 
   // ---------- Musik: wird leiser, sobald gesprochen wird, und dumpf, wenn gejammert oder geflüstert wird
   const musik = k.createGain(), dumpf = k.createBiquadFilter(), lauter = k.createGain(); dumpf.type = 'lowpass'; dumpf.frequency.value = 16000; musik.connect(dumpf).connect(lauter).connect(ausgang);
-  lauter.gain.setValueAtTime(0.5, 0);
-  for (const s of plan.stuecke) { lauter.gain.setTargetAtTime(0.2, Math.max(0, s.von - 0.05), 0.03); lauter.gain.setTargetAtTime(0.5, s.bis, 0.07); }
+  lauter.gain.setValueAtTime(LAUTER, 0);
+  for (const s of plan.stuecke) { lauter.gain.setTargetAtTime(LEISER, Math.max(0, s.von - 0.05), 0.03); lauter.gain.setTargetAtTime(LAUTER, s.bis, 0.07); }
   lauter.gain.setTargetAtTime(0.0001, ende - 0.45, 0.13);
   for (const s of plan.szenen) if (['jammern', 'leise'].includes(s.stimme)) { dumpf.frequency.setTargetAtTime(260, Math.max(0, s.start), 0.04); dumpf.frequency.setTargetAtTime(16000, s.ende - 0.12, 0.03); }
 
@@ -32,14 +48,20 @@ export async function mischePower(plan, rate) {
   const zisch = (t, art, f, laut, dauer, ziel = musik, q = 0.8) => { if (t < 0 || t >= ende) return; const x = k.createBufferSource(), y = k.createBiquadFilter(); x.buffer = rausch; y.type = art; y.frequency.value = f; y.Q.value = q; x.connect(y).connect(huelle(t, laut, dauer, ziel)); x.start(t, (t * 7.3) % 0.4); x.stop(t + dauer + 0.02); };
   const bumm = (t, von, bis, laut, dauer, ziel = musik) => { if (t < 0 || t >= ende) return; const o = k.createOscillator(); o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + 0.09); o.connect(huelle(t, laut, dauer, ziel)); o.start(t); o.stop(t + dauer + 0.02); };
   const klang = (n, t, dauer, art, laut, filter) => { if (t >= ende) return; const o = k.createOscillator(), y = k.createBiquadFilter(); o.type = art; o.frequency.value = hz(n); y.type = 'lowpass'; y.frequency.setValueAtTime(filter, t); y.frequency.exponentialRampToValueAtTime(filter / 5, t + dauer); o.connect(y).connect(huelle(t, laut, dauer, musik)); o.start(t); o.stop(t + dauer + 0.02); };
-  const folge = FOLGEN[plan.saat % FOLGEN.length], viertel = 60 / (132 + plan.saat % 13), sechz = viertel / 4;
-  for (let n = 0; n * sechz < ende; n++) {
-    const t = n * sechz, i = n % 16, takt = Math.floor(n / 16), grund = folge[takt % 4];
-    if ([0, 6, 10].includes(i) || (i === 15 && takt % 2)) bumm(t, 165, 46, 0.95, 0.24);
-    if (i === 4 || i === 12) { zisch(t, 'bandpass', 1900, 0.75, 0.17); zisch(t + 0.012, 'highpass', 3500, 0.3, 0.12); }
-    if (i % 2 === 0 || (takt % 2 && i > 11)) zisch(t, 'highpass', 8500, i % 4 === 2 ? 0.26 : 0.14, 0.05);
-    if ([0, 3, 6, 10, 13].includes(i)) klang(grund - 12, t, 0.3, 'sawtooth', 0.42, 620);
-    if (i % 4 === 2 || i === 7) for (const x of [12, 15, 19]) klang(grund + x + (grund % 5 === 1 && x === 15 ? 1 : 0), t, 0.17, 'square', 0.075, 2600);
+  if (plan.musik) { if (plan.musik.einbauen) spieleSong(k, plan.musik, musik, ende); }
+  else {
+    // Eigener Beat im Phonk-Stil: gedämpfter Anfang, Anlauf, dann der Drop mit Glocken-Melodie.
+    const folge = FOLGEN[plan.saat % FOLGEN.length], melodie = MELODIEN[plan.saat % MELODIEN.length], sechz = viertelVon(plan.saat) / 4, drop = plan.drop ?? 0;
+    const glocke = (n, t, laut) => { const g = huelle(t, laut, 0.26, musik), y = k.createBiquadFilter(); y.type = 'bandpass'; y.frequency.value = hz(n) * 1.6; y.Q.value = 0.9; y.connect(g); for (const f of [1, 1.504]) { const o = k.createOscillator(); o.type = 'square'; o.frequency.value = hz(n) * f; o.connect(y); o.start(t); o.stop(t + 0.3); } };
+    for (let n = 0; n * sechz < ende; n++) {
+      const t = n * sechz, i = n % 16, takt = Math.floor(n / 16), grund = folge[takt % 4], voll = t >= drop - 0.01, pause = !voll && t > drop - 4 * sechz - 0.01; if (pause) continue; // ein Schlag Stille vor dem Drop
+      if ([0, 4, 8, 12].includes(i) || (voll && [10, 15].includes(i) && takt % 2)) bumm(t, 165, 46, voll ? 1 : 0.7, 0.24);
+      if (voll && (i === 4 || i === 12)) { zisch(t, 'bandpass', 1900, 0.75, 0.17); zisch(t + 0.012, 'highpass', 3500, 0.3, 0.12); }
+      if (i % 2 === 0 || (voll && takt % 2 && i > 11)) zisch(t, 'highpass', 8500, i % 4 === 2 ? 0.26 : 0.12, 0.05);
+      if ([0, 3, 6, 10, 13].includes(i)) klang(grund - 12, t, 0.3, 'sawtooth', voll ? 0.5 : 0.3, voll ? 700 : 260);
+      const ton = melodie[(n % 32)]; if (ton != null && t + 0.3 < ende) glocke(grund + 24 + ton, t, voll ? 0.5 : 0.2);
+    }
+    if (drop > 2) { zisch(drop, 'highpass', 4200, 0.55, 1.3); const x = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain(), von = drop - 8 * sechz; x.buffer = rausch; x.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(400, von); f.frequency.exponentialRampToValueAtTime(7000, drop); g.gain.setValueAtTime(0.0001, von); g.gain.exponentialRampToValueAtTime(0.5, drop - 0.03); g.gain.linearRampToValueAtTime(0.0001, drop); x.connect(f).connect(g).connect(musik); x.start(von); x.stop(drop); }
   }
 
   // ---------- Einschläge auf betonten Wörtern, Wischer bei jedem Szenenwechsel
