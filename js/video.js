@@ -2,6 +2,7 @@
 import { sprich, stimmeSchliessen, saetzeAus } from './stimme.js';
 import { sprechbar } from './skript.js';
 import { sprichGoogle } from './googlestimme.js';
+import { tonAusDatei } from './eigenerton.js';
 import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
 import { mischePower } from './powerton.js';
@@ -135,8 +136,14 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
 // Google betont GROSS geschriebene Wörter. Kurze Wörter bleiben klein, sonst werden sie buchstabiert.
 const mitBetonung = text => { const s = []; for (const w of zerlege(text)) (s[w.satz] ||= []).push(w.betont && /\p{L}{4}/u.test(w.wort) && !/\d/.test(w.wort) ? w.wort.toUpperCase() : w.wort); return s.filter(Boolean).map(x => x.join(' ')); };
 
+// Die Sätze, wie sie gesprochen werden, je Szene
+const saetzeJe = skript => skript.szenen.map(s => (skript.stil === 'power' ? saetzeVon(s.text) : saetzeAus(s.text)));
+export const sprechtext = skript => saetzeJe(skript).flat().map(sprechbar).join('\n');
+
+// datei: fertige Aufnahme aus einer anderen App.
 // google: { key, stimme } oder nichts. Klappt es dort nicht, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
-async function spricheAlles(skript, gesprochen, stimmen, power, { google, melde, abbruch }) {
+async function spricheAlles(skript, gesprochen, stimmen, power, { google, datei, melde, abbruch }) {
+  if (datei) return { ...await tonAusDatei(datei, gesprochen), stimme: 'datei' };
   let hinweis = '';
   if (google?.key) {
     const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(sprechbar) : gesprochen;
@@ -146,16 +153,16 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { google, melde,
   return { ...await sprich(gesprochen, { stimmen, melde }), stimme: 'geraet', hinweis };
 }
 
-export async function baueVideo(skript, melde = () => {}, abbruch, google) {
+export async function baueVideo(skript, melde = () => {}, abbruch, { google, datei } = {}) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
   try {
-    const power = skript.stil === 'power', saetze = skript.szenen.map(s => (power ? saetzeVon(s.text) : saetzeAus(s.text))), gesprochen = saetze.flat().map(sprechbar);
+    const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(sprechbar);
     if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
     melde('Stimme wird vorbereitet …');
     const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
     gestoppt.catch(() => {});
     const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
-    const { ton, rate, laute, stimme, hinweis } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { google, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
+    const { ton, rate, laute, stimme, hinweis } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
     if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
     const plan = power ? bauePowerplan(skript, ton, rate, laute) : baueZeitplan(skript, saetze, ton, rate);
     melde('Bilder und Musik werden vorbereitet …');

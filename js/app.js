@@ -28,7 +28,7 @@ function ladeFormular() {
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
-  $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil;
+  $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#stimmQuelle').value = e.stimmQuelle;
   $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
   document.querySelectorAll('.stile input').forEach(c => { c.checked = e.plan.stile.includes(c.value); });
@@ -43,7 +43,7 @@ $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
-  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
+  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.stimmQuelle = $('#stimmQuelle').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
@@ -61,7 +61,13 @@ function googleFreischalten() {
   history.replaceState(null, '', location.pathname); ladeFormular();
   document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#googleBereich').scrollIntoView();
 }
-addEventListener('hashchange', googleFreischalten);
+// …/#luvvoice stellt auf eigene Tondateien um
+function luvvoiceEinschalten() {
+  if (location.hash !== '#luvvoice') return;
+  S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'datei' }); history.replaceState(null, '', location.pathname); ladeFormular();
+  document.querySelector('nav button[data-tab="themen"]').click();
+}
+addEventListener('hashchange', () => { googleFreischalten(); luvvoiceEinschalten(); });
 const PROBE = ['Morgen? GIBT ES NICHT!', 'Du sagst jeden Tag: Ich fange morgen an.', 'Und was passiert? Nichts!', 'Steh auf! Fünfzig LIEGESTÜTZE. Jetzt!'];
 let probeUrl = null;
 $('#googleProbe').addEventListener('click', async () => {
@@ -296,5 +302,5 @@ function zeigeLogbuch() {
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
-googleFreischalten();
+googleFreischalten(); luvvoiceEinschalten();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
