@@ -14,6 +14,7 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | Baustein | Lizenz | Herkunft |
 |---|---|---|
 | Stimme de_DE-thorsten_emotional-medium | CC0 (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
+| Stimme en_US-bryce-medium | gemeinfrei (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
 | Fluent Emoji 3D und einfarbig | MIT | https://github.com/microsoft/fluentui-emoji |
 
 Einzige Änderung: Der Import in `mediabunny-aac-encoder.min.mjs` zeigt auf die Datei in diesem Ordner.

@@ -31,12 +31,15 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 ## Themen für normale Videos
 
 1. Tab „Themen“, dann „Themen suchen“ (ein paar Minuten). Die App sucht genaue Wissensfragen, denn nur Erklärvideos kann sie schon bauen. Quellen: Creator Search Insights, Google Trends, Webseiten und eigene Fragen der KI.
-2. Mit Apify-Schlüssel holt die App einmal am Tag bis zu 60 deutsche Themen mit Inhaltslücke aus Creator Search Insights. Kosten: ca. 0,03 $ pro Tag, gratis sind 5 $ im Monat.
+2. Mit Apify-Schlüssel holt die App einmal am Tag bis zu 60 Themen mit Inhaltslücke (in der Sprache der Videos) aus Creator Search Insights. Kosten: ca. 0,03 $ pro Tag, gratis sind 5 $ im Monat.
    Dahinter stehen zwei Programme fremder Anbieter, denn TikTok bietet selbst keine Schnittstelle dafür an. Fallen sie aus, läuft die Suche mit Google Trends weiter.
    Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.
 3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
 
 ## Video machen (normale Videos)
+
+Die Videos sind auf Englisch (Einstellungen > „Sprache der Videos“, auch Deutsch möglich). Themen kannst du trotzdem auf Deutsch eintippen.
+Die Themensuche nimmt bei Englisch Google Trends USA und die englische Liste aus Creator Search Insights.
 
 1. Im Tab „Themen“ bei einem Thema auf „Video machen“ tippen und die App offen lassen.
 2. Die App liest im Internet und bei Wikipedia nach, eine KI schreibt das Drehbuch, eine zweite prüft die Fakten. Kosten: ca. 5 Firecrawl-Punkte.

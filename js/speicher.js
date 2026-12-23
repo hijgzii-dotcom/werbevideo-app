@@ -5,6 +5,7 @@ export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
+  videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
   videoStil: 'power',
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
   elevenStimme: { id: '', name: '' },

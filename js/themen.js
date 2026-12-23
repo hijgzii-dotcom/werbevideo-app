@@ -5,6 +5,7 @@ import { suche, leseSeite, wichtigsteStellen } from './suche.js';
 import { holeInsights } from './insights.js';
 import { normName, kommtVor } from './scout.js';
 
+const MONATE_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 export const THEMEN_GEWICHTE = { luecke: 45, viral: 35, passend: 20 };
 export const STILE = {
@@ -15,7 +16,7 @@ export const STILE = {
 };
 // Nur diese Stile kann „Video machen“ schon bauen. Themen für andere Stile würden als Erklärvideo nicht funktionieren.
 export const FERTIGE_STILE = ['erklaer'];
-const TRENDS_URL = 'https://trends.google.com/trending?geo=DE&hours=168&sort=search-volume';
+const trendsUrl = sprache => `https://trends.google.com/trending?geo=${sprache === 'en' ? 'US' : 'DE'}&hours=168&sort=search-volume`;
 const klemm = x => Math.max(0, Math.min(10, Number.isFinite(+x) ? +x : 0));
 
 // ---------- Inhaltslücke
@@ -38,8 +39,8 @@ export function rechneLuecke(begriff, treffer, jetzt = Date.now()) {
   return { passend: passend.length, frisch, punkte: Math.round(punkte * 10) / 10 };
 }
 
-export async function messeLuecke(einstellungen, begriff) {
-  try { return rechneLuecke(begriff, await suche(einstellungen, `site:tiktok.com ${begriff}`, { mitInhalt: false, max: 10 })); }
+export async function messeLuecke(einstellungen, begriff, sprache = 'de') {
+  try { return rechneLuecke(begriff, await suche(einstellungen, `site:tiktok.com ${begriff}`, { mitInhalt: false, max: 10, sprache })); }
   catch { return null; }
 }
 
@@ -66,17 +67,17 @@ export function leseGoogleTrends(text) {
   return [...text.matchAll(/^[|\s]*([^|\n]+?)\s+(\d+(?:[.,]\d+)?[KM]?\+)\s+searches/gm)].map(m => ({ thema: m[1].trim(), volumen: m[2] })).slice(0, 30);
 }
 
-const SYSTEM = `Du planst kurze TikTok-Videos für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies, einfaches Deutsch.
+const system = en => `Du planst kurze TikTok-Videos ${en ? 'auf Englisch, vor allem für Zuschauer in den USA. Du antwortest nur mit JSON. "thema", "suchbegriff" und "hook" schreibst du in natürlichem amerikanischem Englisch, nur "idee" auf Deutsch' : 'für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies, einfaches Deutsch'}.
 Die Videos sind Erklärvideos und entstehen komplett am Computer: einfache Grafiken, Schrift und eine Sprecherstimme. Es gibt keine Kamera, keine gefilmten Szenen und keine echten Personen.
 Verboten: Unglücke, Verbrechen, Todesfälle, Krankheiten und Gesundheitstipps, Krieg, Parteipolitik, Finanztipps, Gerüchte, echte Personen, Vereine, geschützte Figuren und Logos.
 Erfinde keine Fakten und keine Zahlen.`;
 
-function ideenPrompt(insights, trends, quellen, stile, schonGemacht) {
+function ideenPrompt(insights, trends, quellen, stile, schonGemacht, en) {
   return `Wähle bis zu 10 Themen, die gerade viele Leute interessieren, und mach aus jedem eine Video-Idee mit etwa 30 Sekunden.
 Erlaubte Stile (nur diese Kürzel verwenden): ${stile.map(s => `${s} = ${STILE[s]}`).join('; ')}.
 Bevorzuge zuerst Liste A, vor allem Themen mit Inhaltslücke, dann C, dann B. In B stehen viele Nachrichten und Namen: nimm daraus nur, was als neutrales Erklärvideo taugt.
 Jedes Thema muss eine genaue Wissensfrage sein, die man in 30 Sekunden mit nachprüfbaren Fakten beantworten kann (Natur, Tiere, Weltall, Körper ohne Gesundheitstipps, Technik, Geschichte, Sprache, Essen, Alltag).
-Gut: "Warum schwimmt Eis oben", "Wie kommt das Salz ins Meer". Schlecht: "Wissenschaft", "Ruhige Backvideos", "DIY lohnt sich", "Grafiken für YouTube".
+Gut: ${en ? '"Why does ice float", "How did salt get into the sea"' : '"Warum schwimmt Eis oben", "Wie kommt das Salz ins Meer"'}. Schlecht: "Wissenschaft", "Ruhige Backvideos", "DIY lohnt sich", "Grafiken für YouTube".
 Nicht geeignet: Videos zum Anschauen oder Entspannen, Bastel- und Kochanleitungen, Anleitungen für Apps und Bildbearbeitung, Tipps für Creator, Vorlagen, Musik, Tänze, Meinungen und Listen mit Empfehlungen.
 Aus einem Suchthema darfst du eine Wissensfrage machen, wenn sie zu dem passt, was die Leute dort suchen. Die wichtigen Wörter des Suchthemas müssen im Thema oder im Suchbegriff vorkommen. Lass alles andere weg.
 Nimm bei gleicher Eignung das Thema mit den meisten Suchen und der überraschendsten Antwort.
@@ -94,7 +95,7 @@ heikel = true, wenn das Thema unter die Verbote fällt.
 LISTE A, Creator Search Insights von TikTok:
 ${insights.length ? insights.map((t, nr) => `${nr}: ${t.thema}${t.luecke ? ' (Inhaltslücke)' : ''}${t.volumen != null ? ` | Suchen: ${t.volumen}` : ''}${t.videos != null ? ` | Videos: ${t.videos}` : ''}`).join('\n') : '(leer)'}
 
-LISTE B, Google Trends Deutschland, letzte 7 Tage:
+LISTE B, Google Trends ${en ? 'USA' : 'Deutschland'}, letzte 7 Tage:
 ${trends.length ? trends.map(t => `- ${t.thema} (${t.volumen} Suchen)`).join('\n') : '(leer)'}
 
 LISTE C, Webseiten über TikTok-Trends:
@@ -124,23 +125,23 @@ export function bewerteThema(i) {
 }
 
 export async function starteThemenScout(einstellungen, insightsText, logbuch, melde = () => {}) {
-  const stile = FERTIGE_STILE;
+  const stile = FERTIGE_STILE, sprache = einstellungen.videoSprache === 'de' ? 'de' : 'en', en = sprache === 'en';
   // Erst die selbst eingetragenen Themen, dann die automatisch geholten ohne Doppelte.
   const eigene = leseInsights(insightsText);
   const auto = await holeInsights(einstellungen, melde);
   const insights = [...eigene, ...auto.filter(t => !eigene.some(e => normName(e.thema) === normName(t.thema)))].slice(0, einstellungen.schluessel.groq ? 40 : 100);
-  const datum = new Date(), wann = `${MONATE[datum.getMonth()]} ${datum.getFullYear()}`;
+  const datum = new Date(), wann = `${(en ? MONATE_EN : MONATE)[datum.getMonth()]} ${datum.getFullYear()}`;
 
-  melde('Lese Google Trends für Deutschland …');
+  melde(`Lese Google Trends für ${en ? 'die USA' : 'Deutschland'} …`);
   let trends = [];
-  try { trends = leseGoogleTrends(await leseSeite(TRENDS_URL, 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
+  try { trends = leseGoogleTrends(await leseSeite(trendsUrl(sprache), 60000)); } catch (e) { melde(`Google Trends übersprungen: ${e.message}`); }
 
   const quellen = [];
-  const anfragen = [`TikTok Trends Deutschland diese Woche ${wann}`, 'kuriose Alltagsfragen einfach erklärt warum ist das so', `überraschende Fakten Wissen aktuell ${wann}`];
+  const anfragen = en ? [`TikTok trends this week ${wann}`, 'curious everyday questions explained why does this happen', `surprising science facts ${wann}`] : [`TikTok Trends Deutschland diese Woche ${wann}`, 'kuriose Alltagsfragen einfach erklärt warum ist das so', `überraschende Fakten Wissen aktuell ${wann}`];
   for (const a of anfragen) {
     melde(`Suche: ${a}`);
     try {
-      for (const q of (await suche(einstellungen, a, { max: 3 })).filter(q => (q.inhalt || '').length >= 400).slice(0, 2)) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
+      for (const q of (await suche(einstellungen, a, { max: 3, sprache })).filter(q => (q.inhalt || '').length >= 400).slice(0, 2)) if (!quellen.some(x => x.url === q.url)) quellen.push(q);
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
   if (!insights.length && !trends.length && !quellen.length) throw new Error('Keine Trends gefunden. Prüfe den Firecrawl-Schlüssel und die Internetverbindung.');
@@ -148,7 +149,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   melde(`KI wählt aus ${insights.length} TikTok-Themen, ${trends.length} Google-Trends und ${quellen.length} Webseiten …`);
   const schonGemacht = logbuch.map(l => l.name);
   const zuKurz = einstellungen.schluessel.groq ? 3 : 6; // Groq erlaubt nur kleine Anfragen
-  const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: ideenPrompt(insights, trends, quellen.slice(0, zuKurz), stile, schonGemacht) }], { temperatur: 0.6 });
+  const r = await frageKI(einstellungen, [{ role: 'system', content: system(en) }, { role: 'user', content: ideenPrompt(insights, trends, quellen.slice(0, zuKurz), stile, schonGemacht, en) }], { temperatur: 0.6 });
   const gesehen = new Set();
   let ideen = (Array.isArray(r.daten?.ideen) ? r.daten.ideen : []).filter(i => {
     if (!i || !i.thema || i.heikel === true || (i.wissen != null && klemm(i.wissen) < 6)) return false;
@@ -156,7 +157,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
     if (gesehen.has(n) || schonGemacht.some(s => normName(s) === n)) return false;
     gesehen.add(n); return true;
   }).map(i => ({ ...i, stil: stile.includes(i.stil) ? i.stil : stile[0], suchbegriff: i.suchbegriff || i.thema, viral: i.herkunft === 'D' ? Math.min(5, klemm(i.viral)) : i.viral }))
-    .map(i => { const t = tiktokThema(i, insights); return { ...i, tiktok: t, insightLuecke: !!t?.luecke }; });
+    .map(i => { const t = tiktokThema(i, insights); return { ...i, sprache, tiktok: t, insightLuecke: !!t?.luecke }; });
   if (!ideen.length) throw new Error('Die KI hat keine passenden Themen gefunden. Versuch es noch einmal.');
 
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
@@ -164,7 +165,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   const offen = ideen.slice(0, 5).filter(i => !i.insightLuecke);
   for (const [n, i] of offen.entries()) {
     melde(`Inhaltslücke ${n + 1}/${offen.length}: ${i.suchbegriff}`);
-    i.luecke = await messeLuecke(einstellungen, i.suchbegriff);
+    i.luecke = await messeLuecke(einstellungen, i.suchbegriff, sprache);
   }
   ideen = ideen.map(bewerteThema).sort((a, b) => b.punkte - a.punkte);
   return { zeit: new Date().toISOString(), ki: `${r.anbieter} (${r.modell})`, ideen, quellen: quellen.map(q => ({ titel: q.titel, url: q.url })) };

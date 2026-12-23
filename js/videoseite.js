@@ -81,7 +81,7 @@ function tonFelder(entwurf) {
     if (datei.size > 5e7) { status.textContent = 'Die Datei ist zu groß.'; return; }
     los.disabled = true; await merkeTon(datei); entwurf.tonText = text.value; S.speichereEntwurf(entwurf); box.scrollTop = 0; baue(entwurf);
   });
-  return [l1, kopieren, link, el('p', 'klein-text abstand', `Dort Deutsch und eine Stimme wählen, den Text einfügen, sprechen lassen und als MP3 speichern. Ändere den Text dort nicht, sonst passen die Bilder nicht zum Ton. Dieser Text hat ${text.value.length} Zeichen.`), l2, los, status];
+  return [l1, kopieren, link, el('p', 'klein-text abstand', `Dort ${entwurf.skript.sprache === 'en' ? 'Englisch' : 'Deutsch'} und eine Stimme wählen, den Text einfügen, sprechen lassen und als MP3 speichern. Ändere den Text dort nicht, sonst passen die Bilder nicht zum Ton. Dieser Text hat ${text.value.length} Zeichen.`), l2, los, status];
 }
 function frageNachTon(entwurf) {
   const karte = el('div', 'karte'); karte.append(el('h2', null, 'Jetzt die Stimme'), el('p', null, 'Das Drehbuch ist fertig. Lass den Text sprechen und lade den Ton hier hinein.'), ...tonFelder(entwurf),

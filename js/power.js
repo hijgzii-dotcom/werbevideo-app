@@ -23,7 +23,7 @@ const feder = x => { x = klemm(x); const c = 2.2; return 1 + (c + 1) * (x - 1) *
 const streu = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const flaeche = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
 const mische = (a, b, p) => a + (b - a) * p;
-const nf = n => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(n);
+const nf = (n, s) => new Intl.NumberFormat(s.sprache === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 2 }).format(n), prozent = s => (s.einheit === '%' ? (s.sprache === 'en' ? '%' : ' %') : '');
 
 // ---------- Text
 const messer = () => (messer.g ||= flaeche(8, 8).getContext('2d'));
@@ -216,7 +216,7 @@ const BILDER = {
     (s.icons || []).forEach((k, i) => { const p = feder((u - 0.3 - i * 0.18) / 0.25), w = -2.35 + i * 1.55; symbol(g, b, k, l.akzent, x + Math.cos(w) * 345 * z, y + Math.sin(w) * 315 * z + 12 * Math.sin(t * 7 + i), 215 * z * p, 0.14 * Math.sin(t * 9 + i * 2)); });
   },
   zahl(g, s, l, u, d, b, t, laut, x, y, z) { // fertig gezählt, wenn die Zahl ausgesprochen wird
-    const lang = Math.max(0.5, s.bis || Math.min(1.1, d * 0.6)), p = beide(u / lang) ** 0.8, voll = nf(s.wert) + (s.einheit === '%' ? ' %' : ''), gr = Math.min(400 * z, 940 / breite(voll, 1)), ende = klemm((u - lang) / 0.25);
+    const lang = Math.max(0.5, s.bis || Math.min(1.1, d * 0.6)), p = beide(u / lang) ** 0.8, voll = nf(s.wert, s) + prozent(s), gr = Math.min(400 * z, 940 / breite(voll, 1)), ende = klemm((u - lang) / 0.25);
     const wert = Number.isInteger(s.wert) ? Math.round(s.wert * p) : s.wert * p;
     if (s.einheit === '%') { // Ring füllt sich
       const r = 360 * z; g.save(); g.lineCap = 'butt'; g.lineWidth = 62 * z; g.globalAlpha *= 0.15; g.strokeStyle = l.tinte; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore();
@@ -224,7 +224,7 @@ const BILDER = {
     }
     stosslinien(g, x, y, 470 * z, ende, l.akzent, 18);
     g.save(); g.translate(x, y + (s.einheit === '%' ? 8 : 0)); const k = 1 + 0.14 * Math.sin(ende * Math.PI); g.scale(k, k); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.tinte;
-    g.font = `${s.einheit === '%' ? Math.min(gr, 205 * z) : gr}px ${SCHRIFT}`; g.fillText(nf(wert) + (s.einheit === '%' ? ' %' : ''), 0, 0); g.restore();
+    g.font = `${s.einheit === '%' ? Math.min(gr, 205 * z) : gr}px ${SCHRIFT}`; g.fillText(nf(wert, s) + prozent(s), 0, 0); g.restore();
   },
   kalender(g, s, l, u, d, b, t, laut, x, y, z) {
     const n = Math.max(1, Math.round(mische(1, s.tage || 365, beide(u / Math.max(0.6, d * 0.8))))), br = 560 * z, ho = 560 * z, p = feder(u / 0.25);
@@ -234,7 +234,7 @@ const BILDER = {
     g.save(); g.translate(x, y); g.scale(p, p); g.rotate(0.03 * Math.sin(t * 19)); g.fillStyle = l.tinte; g.beginPath(); g.roundRect(-br / 2, -ho / 2, br, ho, 44 * z); g.fill();
     g.fillStyle = l.akzent; g.beginPath(); g.roundRect(-br / 2, -ho / 2, br, 135 * z, [44 * z, 44 * z, 0, 0]); g.fill(); g.fillStyle = l.grund;
     for (const k of [-0.27, 0.27]) { g.beginPath(); g.arc(br * k, -ho / 2 + 66 * z, 25 * z, 0, 7); g.fill(); }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${62 * z}px ${SCHRIFT}`; g.fillText('TAG', 0, -55 * z); g.font = `${225 * z}px ${SCHRIFT}`; g.fillText(String(n), 0, 110 * z); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${62 * z}px ${SCHRIFT}`; g.fillText(s.sprache === 'en' ? 'DAY' : 'TAG', 0, -55 * z); g.font = `${225 * z}px ${SCHRIFT}`; g.fillText(String(n), 0, 110 * z); g.restore();
   },
   kurve(g, s, l, u, d, b, t, laut, x, y, z) {
     const br = 830 * z, ho = 560 * z, x0 = x - br / 2 - 25, y0 = y + ho / 2, p = aus(u / Math.max(0.7, d * 0.7));

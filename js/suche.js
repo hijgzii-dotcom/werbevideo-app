@@ -57,8 +57,8 @@ export function wichtigsteStellen(text, max) {
 
 const klartext = async r => { const t = await r.text(); try { return JSON.parse(t).error || t; } catch { return t; } };
 
-async function sucheFirecrawl(key, anfrage, { mitInhalt, max }) {
-  const body = { query: anfrage, limit: max, country: 'DE', location: 'Germany' };
+async function sucheFirecrawl(key, anfrage, { mitInhalt, max, sprache }) {
+  const body = { query: anfrage, limit: max, ...(sprache === 'en' ? { country: 'US', location: 'United States' } : { country: 'DE', location: 'Germany' }) };
   if (mitInhalt) body.scrapeOptions = { formats: [{ type: 'markdown' }], onlyMainContent: true };
   const r = await holeMitTempo('https://api.firecrawl.dev/v2/search', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body),
@@ -70,10 +70,10 @@ async function sucheFirecrawl(key, anfrage, { mitInhalt, max }) {
   return (Array.isArray(d) ? d : d?.web || []).map(t => ({ titel: t.title || t.metadata?.title || '', url: t.url || t.metadata?.sourceURL || '', beschreibung: t.description || '', inhalt: saeubere(t.markdown || '') }));
 }
 
-async function sucheJina(key, anfrage, { mitInhalt, max }) {
+async function sucheJina(key, anfrage, { mitInhalt, max, sprache }) {
   const headers = { Accept: 'application/json', Authorization: `Bearer ${key}`, 'X-Retain-Images': 'none' };
   if (!mitInhalt) headers['X-Respond-With'] = 'no-content';
-  const r = await holeMitTempo(`https://s.jina.ai/?q=${encodeURIComponent(anfrage)}&gl=DE&hl=de`, { headers });
+  const r = await holeMitTempo(`https://s.jina.ai/?q=${encodeURIComponent(anfrage)}${sprache === 'en' ? '&gl=US&hl=en' : '&gl=DE&hl=de'}`, { headers });
   if (r.status === 401) throw new Error('Der Jina-Schlüssel stimmt nicht. Bitte in den Einstellungen neu einfügen.');
   if (r.status === 402) throw new Error('Das Gratis-Guthaben von Jina ist aufgebraucht.');
   if (!r.ok) throw new Error(`Jina ${r.status}: ${String(await klartext(r)).slice(0, 160)}`);
@@ -81,9 +81,9 @@ async function sucheJina(key, anfrage, { mitInhalt, max }) {
 }
 
 // Sucht mit Firecrawl und springt bei Problemen auf Jina um (wenn ein Schlüssel da ist).
-export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5 } = {}) {
+export async function suche(einstellungen, anfrage, { mitInhalt = true, max = 5, sprache = 'de' } = {}) {
   const { firecrawl, jina } = einstellungen.schluessel;
-  const wege = [firecrawl && (() => sucheFirecrawl(firecrawl, anfrage, { mitInhalt, max })), jina && (() => sucheJina(jina, anfrage, { mitInhalt, max }))].filter(Boolean);
+  const wege = [firecrawl && (() => sucheFirecrawl(firecrawl, anfrage, { mitInhalt, max, sprache })), jina && (() => sucheJina(jina, anfrage, { mitInhalt, max, sprache }))].filter(Boolean);
   if (!wege.length) throw new Error('Kein Such-Schlüssel eingetragen (Firecrawl).');
   const fehler = [];
   for (const weg of wege) { try { return await weg(); } catch (e) { fehler.push(e.message); } }

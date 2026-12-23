@@ -29,7 +29,7 @@ export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
       for (const w of ws) { const d = (b - a) * gewicht(w) / summe; woerter.push({ wort: w, start: p, ende: p + d }); p += d; }
       t += x.length / rate + SATZ_PAUSE;
     }
-    t += SZENEN_PAUSE; szenen.push({ ...s, start, ende: t });
+    t += SZENEN_PAUSE; szenen.push({ ...s, sprache: skript.sprache, start, ende: t });
   });
   const dauer = Math.ceil((t + NACHLAUF) * BPS) / BPS; szenen.at(-1).ende = dauer;
   const saat = saatAus(skript.thema + (skript.variante || 0));
@@ -47,7 +47,7 @@ export function bauePowerplan(skript, ton, rate, laute = []) {
       ws.forEach((w, j) => { w.start = t + (j ? leiseStelle(x, rate, a + (b - a) * p / summe) - a : 0); p += n[j]; });
       t += b - a + (k < anzahl - 1 ? 0.16 : 0); nr++;
     }
-    t += PAUSE_POWER; szenen.push({ ...s, woerter, start, ende: t - 0.1 });
+    t += PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
   });
   const dauer = Math.ceil((t + 0.9) * BPS) / BPS, huelle = new Float32Array(Math.ceil(dauer * BPS) + 1); szenen.at(-1).ende = dauer;
   for (const s of stuecke) {
@@ -139,25 +139,25 @@ const mitBetonung = text => { const s = []; for (const w of zerlege(text)) (s[w.
 
 // Die Sätze, wie sie gesprochen werden, je Szene
 const saetzeJe = skript => skript.szenen.map(s => (skript.stil === 'power' ? saetzeVon(s.text) : saetzeAus(s.text)));
-export const sprechtext = skript => saetzeJe(skript).flat().map(sprechbar).join('\n');
+export const sprechtext = skript => saetzeJe(skript).flat().map(s => sprechbar(s, skript.sprache)).join('\n');
 
 // datei: fertige Aufnahme aus einer anderen App.
 // elevenlabs, google: { key, stimme } oder nichts, in dieser Reihenfolge. Klappt es nirgends, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
 async function spricheAlles(skript, gesprochen, stimmen, power, { elevenlabs, google, datei, melde, abbruch }) {
   if (datei) return { ...await tonAusDatei(datei, gesprochen), stimme: 'datei' };
-  const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(sprechbar) : gesprochen, art = power ? 'power' : 'ruhig', gruende = [];
+  const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(s => sprechbar(s, skript.sprache)) : gesprochen, art = power ? 'power' : 'ruhig', gruende = [];
   for (const [stimme, tun, zugang] of [['elevenlabs', sprichElevenLabs, elevenlabs], ['google', sprichGoogle, google]]) {
     if (!zugang) continue;
     try { return { ...await tun(texte, { ...zugang, stimmen, art, melde, abbruch }), stimme, hinweis: gruende.join(' ') }; }
     catch (e) { if (abbruch?.aborted) throw e; gruende.push(e.message); melde(e.message); }
   }
-  return { ...await sprich(gesprochen, { stimmen, melde }), stimme: 'geraet', hinweis: gruende.join(' ') };
+  return { ...await sprich(gesprochen, { stimmen, melde, sprache: skript.sprache }), stimme: 'geraet', hinweis: gruende.join(' ') };
 }
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { elevenlabs, google, datei } = {}) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
   try {
-    const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(sprechbar);
+    const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
     if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
     melde('Stimme wird vorbereitet …');
     const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));

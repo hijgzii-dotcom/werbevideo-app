@@ -24,7 +24,8 @@ const streu = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 
 export const saatAus = s => [...String(s)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 const schrift = (gr, dicke = 900) => `${dicke} ${gr}px ${FONT}`;
 const neueFlaeche = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
-const nf = (n, stellen) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen }).format(n);
+const nf = (n, stellen, s) => new Intl.NumberFormat(s.sprache === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen }).format(n);
+const mitEinheit = s => (s.einheit ? (s.sprache === 'en' && s.einheit === '%' ? '%' : ` ${s.einheit}`) : ''); // Englisch 9%, Deutsch 9 %
 const stellenVon = n => Math.min(2, (String(n).split('.')[1] || '').length);
 
 function kasten(g, x, y, b, h, r, fuellung, rand) {
@@ -193,11 +194,11 @@ const ZEICHNER = {
     titel(g, s, l, u);
     strahlen(g, t, W / 2, MITTE_Y + 90, 620, l.akzent, 0.1);
     icon(g, b, s.icon, W / 2, MITTE_Y - 170 + 10 * Math.sin(t * 2), 270 * feder((u - 0.1) / 0.45));
-    const p = aus((u - 0.25) / Math.min(1.3, d * 0.45)), txt = nf(s.wert * p, stellenVon(s.wert)), ende = klemm((u - 0.25 - Math.min(1.3, d * 0.45)) / 0.3);
-    const voll = `${nf(s.wert, stellenVon(s.wert))}${s.einheit ? ` ${s.einheit}` : ''}`, f = passend(g, voll.replace(/ /g, '\u00a0'), 900, 270, 1);
+    const p = aus((u - 0.25) / Math.min(1.3, d * 0.45)), txt = nf(s.wert * p, stellenVon(s.wert), s), ende = klemm((u - 0.25 - Math.min(1.3, d * 0.45)) / 0.3);
+    const voll = `${nf(s.wert, stellenVon(s.wert), s)}${mitEinheit(s)}`, f = passend(g, voll.replace(/ /g, '\u00a0'), 900, 270, 1);
     g.save(); g.translate(W / 2, MITTE_Y + 140); const z = 1 + 0.09 * Math.sin(ende * Math.PI); g.scale(z, z);
     g.font = schrift(f.gr); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.akzent; g.globalAlpha *= aus((u - 0.15) / 0.3);
-    g.fillText(`${txt}${s.einheit ? ` ${s.einheit}` : ''}`, 0, 0); g.restore();
+    g.fillText(`${txt}${mitEinheit(s)}`, 0, 0); g.restore();
   },
   balken(g, s, l, u, d) {
     titel(g, s, l, u);
@@ -206,7 +207,7 @@ const ZEICHNER = {
       const u0 = 0.25 + i * Math.min(0.7, d * 0.15), p = aus((u - u0) / 0.9), y = y0 + i * hoehe, a = aus((u - u0 + 0.1) / 0.3); if (a <= 0) return;
       g.save(); g.globalAlpha *= a; g.textBaseline = 'middle'; g.fillStyle = l.text;
       const f = passend(g, w.name, 560, 54, 1, 700); g.font = schrift(f.gr, 700); g.textAlign = 'left'; g.fillText(w.name, 90, y + 30);
-      g.font = schrift(58); g.textAlign = 'right'; g.fillText(`${nf(w.wert * p, stellenVon(w.wert))}${s.einheit ? ` ${s.einheit}` : ''}`, 990, y + 30);
+      g.font = schrift(58); g.textAlign = 'right'; g.fillText(`${nf(w.wert * p, stellenVon(w.wert), s)}${mitEinheit(s)}`, 990, y + 30);
       kasten(g, 90, y + 72, 900, 66, 33, l.karte);
       if (w.wert > 0) kasten(g, 90, y + 72, Math.max(66, 900 * (w.wert / max) * p), 66, 33, w.wert === max ? l.akzent : l.fleck[1]);
       g.restore();
@@ -220,7 +221,7 @@ const ZEICHNER = {
       if (hell > 0) { g.save(); g.globalAlpha *= hell * 0.95; kasten(g, x - 80, y - 85, 160, 170, 34, l.karte, l.akzent); g.restore(); }
       icon(g, b, s.icon, x, y + (an ? 5 * Math.sin(t * 3 + i) : 0), 135 * p, { alpha: an ? 1 : 1 - 0.72 * aus((u - 0.9) / 0.4) });
     }
-    textBlock(g, `${s.davon} von 10`, W / 2, MITTE_Y + 215, { breite: 900, groesse: 130, zeilen: 1, farbe: l.akzent, p: (u - 1) / 0.5 });
+    textBlock(g, `${s.davon} ${s.sprache === 'en' ? 'out of' : 'von'} 10`, W / 2, MITTE_Y + 215, { breite: 900, groesse: 130, zeilen: 1, farbe: l.akzent, p: (u - 1) / 0.5 });
     textBlock(g, s.name, W / 2, MITTE_Y + 320, { breite: 880, groesse: 60, zeilen: 1, farbe: l.text, dicke: 700, p: (u - 1.15) / 0.5 });
   },
   figur(g, s, l, u, d, b, t) { // Person bei Liegestützen, wird mit staerke kräftiger
@@ -254,7 +255,7 @@ const ZEICHNER = {
     const p = feder((u - Math.min(1.2, d * 0.35)) / 0.45);
     if (p > 0) {
       g.save(); g.translate(W / 2, 1165); const z = p * (1 + 0.025 * Math.sin(t * 6)); g.scale(z, z); kasten(g, -390, -56, 780, 112, 56, l.akzent);
-      g.font = schrift(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.akzent === '#e8361e' ? '#fff' : '#17110a'; g.fillText('Schreib es in die Kommentare', 0, 3); g.restore();
+      g.font = schrift(50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.akzent === '#e8361e' ? '#fff' : '#17110a'; g.fillText(s.sprache === 'en' ? 'Write it in the comments' : 'Schreib es in die Kommentare', 0, 3); g.restore();
     }
   },
 };
