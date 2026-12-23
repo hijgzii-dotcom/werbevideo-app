@@ -31,7 +31,7 @@ async function frage(pfad, key, { abbruch, geduld = 120000, ...optionen } = {}) 
 // Alle Stimmen im Konto: [{ id, name }]. Dazu gehören auch die, die man aus der Bibliothek hinzugefügt hat.
 export async function holeStimmen(key) {
   const { voices = [] } = await (await frage('/voices', key, { geduld: 20000 })).json();
-  return voices.map(v => ({ id: v.voice_id, name: v.name, eigene: v.category !== 'premade' })).sort((a, b) => b.eigene - a.eigene || a.name.localeCompare(b.name));
+  return voices.map(v => ({ id: v.voice_id, name: v.name, eigene: v.category !== 'premade', vorschau: v.preview_url || '' })).sort((a, b) => b.eigene - a.eigene || a.name.localeCompare(b.name));
 }
 
 // Restliches Guthaben in Zeichen

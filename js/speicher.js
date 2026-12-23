@@ -1,15 +1,15 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
 
 export const STANDARD = {
-  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '' },
+  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '', huggingface: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
   land: 'DE', // Wohnland: Produktsuche, Preise, Google Trends (siehe laender.js)
   videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
   videoStil: 'power',
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
-  elevenStimme: { id: '', name: '' },
+  hauptstimmen: [], // bis zu 8: { dienst, id, name, sprache }, siehe hauptstimmen.js
   googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md
   plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
 };
@@ -19,10 +19,14 @@ const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 // Der alte Standardplan (3 + 2, noch ohne stand) wird einmal auf den neuen (2 + 2) umgestellt. Selbst gewählte Pläne bleiben.
 const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { ...p, werbung: 2 } : p || {});
-export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
+// Vor den Hauptstimmen gab es nur eine einzige ElevenLabs-Stimme.
+const alteStimme = e => (e.elevenStimme?.id ? [{ dienst: 'elevenlabs', ...e.elevenStimme }] : []);
+export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, hauptstimmen: e.hauptstimmen || alteStimme(e), schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
 // Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
 export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
-export const elevenZugang = () => { const e = ladeEinstellungen(); return e.schluessel.elevenlabs && e.elevenStimme.id ? { key: e.schluessel.elevenlabs, stimme: e.elevenStimme.id } : null; };
+// Wann hat welche Hauptstimme zuletzt gesprochen? So wechseln sie sich ab.
+export const ladeStimmenZeit = () => lies(K.stimmen, {});
+export const merkeStimmenZeit = kennung => schreib(K.stimmen, { ...ladeStimmenZeit(), [kennung]: Date.now() });
 export const schonBenutzt = () => localStorage.getItem(K.einst) != null;
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);

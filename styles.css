@@ -22,7 +22,7 @@ label.check{display:flex;gap:8px;align-items:center;font-weight:400}
 .nm{color:var(--q)}.bar{height:8px;background:#26262c;border-radius:9px;overflow:hidden}.fill{display:block;height:100%;background:var(--a)}.wert{text-align:right;color:var(--q)}
 .provision{display:flex;gap:8px;align-items:flex-end}.provision label{flex:1;margin:6px 0}.neu{background:transparent;color:var(--t);border:1px solid var(--r);border-radius:10px;padding:11px 12px;margin-bottom:6px}
 .quellen a,.liste a{color:var(--a2);font-size:14px}.liste{padding-left:18px;margin:8px 0;font-size:14px}.liste li{margin:4px 0}
-details summary{cursor:pointer;color:var(--q)}.versteckt{display:none}
+details summary{cursor:pointer;color:var(--q)}.versteckt{display:none!important}#stimmenBereich,#googleBereich{scroll-margin-top:110px}
 h2.unter{margin:22px 0 4px;font-size:17px}.klein-text{color:var(--q);font-size:13px;margin:-6px 0 6px}fieldset.stile{border:1px solid var(--r);border-radius:10px;margin:12px 0;padding:6px 12px}fieldset.stile legend{color:var(--q);font-size:14px;padding:0 4px}fieldset.stile label{margin:8px 0}
 textarea{resize:vertical}label.datei input{display:block;width:100%;margin-top:8px;color:var(--q);font-size:14px}.marke{display:inline-block;border:1px solid var(--a);color:var(--a2);border-radius:999px;padding:1px 9px;font-size:13px;margin:2px 6px 2px 0}
 .zweit{display:block;text-align:center;text-decoration:none;background:transparent;color:var(--t);border:1px solid var(--r)}.klein-text.abstand{margin:10px 0 4px}

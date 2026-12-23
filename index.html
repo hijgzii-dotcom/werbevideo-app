@@ -146,20 +146,38 @@
         <select id="videoStil"><option value="power">Power: laute Stimme, schnelle Schnitte, große Wörter</option><option value="ruhig">Ruhig: normale Stimme, bunte Grafiken, Untertitel</option></select></label>
       <label>Stimme für die Videos
         <select id="stimmQuelle"><option value="auto">Automatisch: der Bot spricht selbst</option><option value="datei">Eigene Tondatei, z. B. von LuvVoice</option></select></label>
-      <div id="elevenBereich">
-        <h2 class="unter">ElevenLabs-Stimme</h2>
-        <p class="klein-text">Zum Geldverdienen brauchst du dort einen bezahlten Plan. Der Gratis-Plan ist nur zum Testen.</p>
-        <label>ElevenLabs-Schlüssel <a target="_blank" rel="noopener" href="https://elevenlabs.io/app/settings/api-keys">Schlüssel holen</a>
-          <input id="k-elevenlabs" type="password" autocomplete="off" placeholder="sk_..."></label>
-        <button id="elevenLaden" type="button" class="gross zweit">Meine Stimmen laden</button>
+      <div id="stimmenBereich">
+        <h2 class="unter">Deine Hauptstimmen (bis zu 8)</h2>
+        <p class="klein-text">Sie wechseln sich von Video zu Video ab. Klappt eine nicht, nimmt der Bot die nächste. Ohne Hauptstimme spricht die eingebaute Stimme.</p>
+        <ul id="hauptliste" class="liste"></ul>
+        <label>Neue Stimme suchen bei
+          <select id="stDienst"><option value="top">Top 8 nach Land</option><option value="qwen">Qwen (viele englische Stimmen)</option><option value="qwengratis">Qwen gratis (kleines Tageslimit)</option><option value="elevenlabs">ElevenLabs</option></select></label>
+        <p class="klein-text" id="stInfo"></p>
+        <div data-dienst="top">
+          <label>Land der Stimme
+            <select id="topLand"></select></label>
+        </div>
+        <div data-dienst="qwengratis">
+          <label>Hugging-Face-Schlüssel (freiwillig, für mehr Aufnahmen am Tag) <a target="_blank" rel="noopener" href="https://huggingface.co/settings/tokens">Schlüssel holen</a>
+            <input id="k-huggingface" type="password" autocomplete="off" placeholder="hf_..."></label>
+        </div>
+        <div data-dienst="top elevenlabs">
+          <label>ElevenLabs-Schlüssel <a target="_blank" rel="noopener" href="https://elevenlabs.io/app/settings/api-keys">Schlüssel holen</a>
+            <input id="k-elevenlabs" type="password" autocomplete="off" placeholder="sk_..."></label>
+          <button id="elevenLaden" data-dienst="elevenlabs" type="button" class="gross zweit">Meine Stimmen laden</button>
+        </div>
         <label>Stimme
-          <select id="elevenName"><option value="">noch keine gewählt</option></select></label>
-        <button id="elevenProbe" type="button" class="gross zweit">Stimme anhören (kostet ca. 150 Zeichen)</button>
-        <p class="hinweis" id="elevenStatus"></p>
-        <audio id="elevenTon" class="versteckt" controls></audio>
+          <select id="stName"></select></label>
+        <button id="stHoeren" type="button" class="gross zweit">Kostenlos anhören</button>
+        <a id="stSeite" class="gross zweit" target="_blank" rel="noopener noreferrer">Kostenlos anhören (öffnet eine Webseite)</a>
+        <button id="stProbe" type="button" class="gross zweit">Mit Betonung testen</button>
+        <button id="stDazu" type="button" class="gross">Zu den Hauptstimmen hinzufügen</button>
+        <button id="topAlle" data-dienst="top" type="button" class="gross zweit">Alle 8 als Hauptstimmen nehmen</button>
+        <p class="hinweis" id="stStatus"></p>
+        <audio id="stTon" class="versteckt" controls></audio>
       </div>
       <div id="googleBereich" class="versteckt">
-        <h2 class="unter">Google-Stimme (nur für deine eigenen Videos)</h2>
+        <h2 class="unter">Google als Notfall-Stimme (nur für deine eigenen Videos)</h2>
         <label>Google-Schlüssel (ca. 10 Aufnahmen am Tag gratis) <a target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Schlüssel holen</a>
           <input id="k-google" type="password" autocomplete="off" placeholder="hier einfügen"></label>
         <label>Stimme
@@ -172,7 +190,7 @@
       <p class="hinweis" id="gespeichert"></p>
       <ul id="schluesselTest" class="liste"></ul>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face (mit Google- oder ElevenLabs-Stimme geht der gesprochene Text an diesen Dienst) und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face (mit einer anderen Stimme geht der gesprochene Text an deren Dienst: OpenRouter, Hugging Face, ElevenLabs oder Google) und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

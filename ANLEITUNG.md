@@ -53,7 +53,8 @@ Die Themensuche nimmt bei Englisch Google Trends USA und die englische Liste aus
 3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 110 MB, am besten im WLAN.
    Unter Einstellungen > „Art der Erklärvideos“ gibt es „Power“ (laute Stimme, schnelle Schnitte, große Wörter) und „Ruhig“ (normale Stimme, Untertitel).
    Stimme aus einer anderen App (z. B. LuvVoice): Einstellungen > „Stimme für die Videos“ > „Eigene Tondatei“. Nach dem Drehbuch den Text kopieren, dort sprechen lassen und die MP3 in der App auswählen.
-   ElevenLabs-Stimme: Einstellungen > ElevenLabs, Schlüssel einfügen, „Meine Stimmen laden“, Stimme wählen, speichern. Zum Geldverdienen ist ein bezahlter Plan nötig. Ist das Guthaben leer, spricht Google (falls eingerichtet) oder die eingebaute Stimme.
+   Hauptstimmen: https://hijgzii-dotcom.github.io/werbevideo-app/#stimmen öffnen, Dienst und Stimme wählen, anhören, hinzufügen (bis zu 8). Unter „Top 8 nach Land“ gibt es für jedes Land eine fertige Auswahl (ElevenLabs, dafür ist dort meist ein bezahlter Plan nötig). Sie wechseln sich von Video zu Video ab. Klappt keine, spricht Google (falls eingerichtet), sonst die eingebaute Stimme.
+   Qwen läuft über den OpenRouter-Schlüssel und braucht dort Guthaben. Qwen gratis läuft über die Testseite bei Hugging Face und hat ein kleines Tageslimit. ElevenLabs braucht zum Geldverdienen einen bezahlten Plan.
    Google-Stimme (nur für eigene Videos): https://hijgzii-dotcom.github.io/werbevideo-app/#google-stimme öffnen, Schlüssel von https://aistudio.google.com/apikey einfügen, Stimme anhören, speichern.
    Gratis sind ca. 10 Aufnahmen am Tag, ein Video braucht eine. Ist das Limit erreicht, spricht die eingebaute Stimme.
    Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel, darum ist der Bereich ohne den Link versteckt.

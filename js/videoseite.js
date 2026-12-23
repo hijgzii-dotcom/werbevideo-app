@@ -1,6 +1,7 @@
 // Die Seite hinter „Video machen": Drehbuch schreiben, Video bauen, ansehen, teilen, Texte ändern.
 import { schreibeSkript } from './skript.js';
 import { baueVideo, sprechtext } from './video.js';
+import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -55,9 +56,9 @@ async function arbeite(tun, nochmal) {
 const baue = entwurf => arbeite(async (melde, signal) => {
   await loescheVideo();
   const eigen = entwurf.tonText && entwurf.tonText === sprechtext(entwurf.skript) ? await holeTon() : null;
-  const v = await baueVideo(entwurf.skript, melde, signal, { elevenlabs: S.elevenZugang(), google: S.googleZugang(), datei: eigen });
+  const v = await baueVideo(entwurf.skript, melde, signal, { hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || '';
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme;
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', idee: t.idee, hook: t.hook, punkte: t.punkte });
@@ -116,7 +117,7 @@ function zeigeFertig(entwurf, blob) {
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
   const karte = el('div', 'karte'); karte.append(video);
 
-  const wer = { google: 'Google', elevenlabs: 'ElevenLabs' }[entwurf.stimme];
+  const wer = entwurf.stimme === 'google' ? 'Google' : DIENSTE[entwurf.stimme] && [entwurf.stimmName, DIENSTE[entwurf.stimme].name].filter(Boolean).join(', ');
   if (wer) karte.append(el('p', 'klein-text abstand', `${entwurf.hinweis ? `${entwurf.hinweis} ` : ''}Gesprochen von ${wer}.`));
   else if (entwurf.stimme === 'datei') karte.append(el('p', 'klein-text abstand', 'Gesprochen mit deiner Tondatei.'));
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
@@ -156,6 +157,7 @@ function zeigeFertig(entwurf, blob) {
     knopf('gross', 'Neu bauen', () => uebernimm(skript.variante || 0)), knopf('gross zweit', 'Andere Farben und Musik', () => uebernimm((skript.variante || 0) + 1)));
 
   const stimme = el('details', 'karte'); stimme.append(el('summary', null, 'Andere Stimme nehmen (z. B. LuvVoice)'), ...tonFelder(entwurf));
+  if (!entwurf.tonText && reihenfolge(skript.sprache).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
   inhalt.replaceChildren(karte, post, aendern, stimme, quellen);

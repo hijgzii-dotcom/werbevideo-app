@@ -2,7 +2,7 @@
 import { sprich, stimmeSchliessen, saetzeAus } from './stimme.js';
 import { sprechbar } from './skript.js';
 import { sprichGoogle } from './googlestimme.js';
-import { sprichElevenLabs } from './elevenlabs.js';
+import { sprichHauptstimme } from './hauptstimmen.js';
 import { tonAusDatei } from './eigenerton.js';
 import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
@@ -142,19 +142,19 @@ const saetzeJe = skript => skript.szenen.map(s => (skript.stil === 'power' ? sae
 export const sprechtext = skript => saetzeJe(skript).flat().map(s => sprechbar(s, skript.sprache)).join('\n');
 
 // datei: fertige Aufnahme aus einer anderen App.
-// elevenlabs, google: { key, stimme } oder nichts, in dieser Reihenfolge. Klappt es nirgends, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
-async function spricheAlles(skript, gesprochen, stimmen, power, { elevenlabs, google, datei, melde, abbruch }) {
+// Sonst zuerst die Hauptstimmen (Liste aus hauptstimmen.js), im Notfall google: { key, stimme }. Klappt es nirgends, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
+async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen = [], google, datei, melde, abbruch }) {
   if (datei) return { ...await tonAusDatei(datei, gesprochen), stimme: 'datei' };
-  const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(s => sprechbar(s, skript.sprache)) : gesprochen, art = power ? 'power' : 'ruhig', gruende = [];
-  for (const [stimme, tun, zugang] of [['elevenlabs', sprichElevenLabs, elevenlabs], ['google', sprichGoogle, google]]) {
-    if (!zugang) continue;
-    try { return { ...await tun(texte, { ...zugang, stimmen, art, melde, abbruch }), stimme, hinweis: gruende.join(' ') }; }
-    catch (e) { if (abbruch?.aborted) throw e; gruende.push(e.message); melde(e.message); }
-  }
+  const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(s => sprechbar(s, skript.sprache)) : gesprochen;
+  const optionen = { stimmen, art: power ? 'power' : 'ruhig', sprache: skript.sprache, melde, abbruch };
+  const { ton, gruende } = await sprichHauptstimme(texte, hauptstimmen, optionen);
+  if (ton) return { ...ton, hinweis: gruende.join(' ') };
+  if (google) try { return { ...await sprichGoogle(texte, { ...google, ...optionen }), stimme: 'google', hinweis: gruende.join(' ') }; } // nur im Notfall
+  catch (e) { if (abbruch?.aborted) throw e; gruende.push(e.message); melde(e.message); }
   return { ...await sprich(gesprochen, { stimmen, melde, sprache: skript.sprache }), stimme: 'geraet', hinweis: gruende.join(' ') };
 }
 
-export async function baueVideo(skript, melde = () => {}, abbruch, { elevenlabs, google, datei } = {}) {
+export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei } = {}) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
   try {
     const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
@@ -163,11 +163,11 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { elevenlabs,
     const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
     gestoppt.catch(() => {});
     const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
-    const { ton, rate, laute, stimme, hinweis } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { elevenlabs, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
+    const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
     if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
     const plan = power ? bauePowerplan(skript, ton, rate, laute) : baueZeitplan(skript, saetze, ton, rate);
     melde('Bilder und Musik werden vorbereitet …');
     const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stimme, hinweis };
+    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...wer };
   } finally { try { await wach?.release(); } catch { /* egal */ } }
 }
