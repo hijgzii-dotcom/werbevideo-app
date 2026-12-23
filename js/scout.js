@@ -16,7 +16,7 @@ export function suchanfragen(kategorien, datum = new Date(), land = 'DE') {
   if (LAENDER[land].sprache === 'en') {
     const jahr = datum.getFullYear(), k = (kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets']).slice(0, 4);
     return [
-      `TikTok Shop ${LAENDER[land].suchort} best selling products list ${MONATE_EN[datum.getMonth()]} ${jahr}`,
+      `${LAENDER[land].shop ? 'TikTok viral' : 'TikTok Shop'} ${LAENDER[land].suchort} best selling products list ${MONATE_EN[datum.getMonth()]} ${jahr}`,
       ...k.map(x => /essen|trinken|food|snack/i.test(x) ? `viral TikTok snacks candy drinks to buy ${jahr}`
         : /gadget/i.test(x) ? `viral TikTok gadgets tested ${jahr}` : `viral TikTok ${KATEGORIE_EN.find(([muster]) => muster.test(x))?.[1] || x} gadgets tested ${jahr}`),
       `weird genius gadgets to buy under 30 ${LAENDER[land].waehrung} ${jahr}`,
@@ -25,7 +25,7 @@ export function suchanfragen(kategorien, datum = new Date(), land = 'DE') {
   const monat = MONATE[datum.getMonth()], jahr = datum.getFullYear();
   const k = (kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets']).slice(0, 4);
   return [
-    `TikTok Shop ${LAENDER[land].name} Bestseller Produkte Liste ${monat} ${jahr}`,
+    `${LAENDER[land].shop ? 'TikTok virale' : 'TikTok Shop'} ${LAENDER[land].name} Bestseller Produkte Liste ${monat} ${jahr}`,
     ...k.map(x => /essen|trinken|food|snack/i.test(x)
       ? `virale TikTok Snacks Süßigkeiten Getränke kaufen ${jahr}`
       : /gadget/i.test(x) ? `virale TikTok Gadgets getestet ${jahr}` : `virale TikTok ${x} Gadgets getestet ${jahr}`),

@@ -1,6 +1,6 @@
 // Einrichtung für neue Nutzer: Land und Sprache wählen, dann die Dienste Schritt für Schritt verbinden.
 // OpenRouter geht mit einem Tipp (Anmeldung mit PKCE, ohne Kopieren), bei den anderen führt der Knopf direkt zur Schlüssel-Seite.
-import { LAENDER, landVon, vermutetesLand, videoSprache } from './laender.js';
+import { LAENDER, shopHinweis, landVon, vermutetesLand, videoSprache } from './laender.js';
 import { pruefeAlle } from './pruefung.js';
 import * as S from './speicher.js';
 
@@ -66,7 +66,7 @@ function zeigeStand() {
 export function fuelleLaender(feld) { feld.replaceChildren(...Object.entries(LAENDER).map(([code, l]) => new Option(l.name, code))); }
 
 export function zeigeEinrichtung() {
-  const e = S.ladeEinstellungen(); $('#s-land').value = landVon(e); $('#s-sprache').value = videoSprache(e); zeigeStand();
+  const e = S.ladeEinstellungen(); $('#s-land').value = landVon(e); $('#s-sprache').value = videoSprache(e); $('#s-landHinweis').textContent = shopHinweis(landVon(e)); zeigeStand();
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('aktiv'));
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('versteckt', s.id !== 'tab-einrichtung')); scrollTo(0, 0);
 }
@@ -76,7 +76,7 @@ export async function starteEinrichtung(geaendert) {
   nachAenderung = geaendert; fuelleLaender($('#s-land'));
   const neu = !S.schonBenutzt();
   if (neu) S.speichereEinstellungen({ ...S.ladeEinstellungen(), land: vermutetesLand() });
-  for (const [feld, name] of [['#s-land', 'land'], ['#s-sprache', 'videoSprache']]) $(feld).addEventListener('change', ev => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), [name]: ev.target.value }); nachAenderung(); });
+  for (const [feld, name] of [['#s-land', 'land'], ['#s-sprache', 'videoSprache']]) $(feld).addEventListener('change', ev => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), [name]: ev.target.value }); $('#s-landHinweis').textContent = shopHinweis($('#s-land').value); nachAenderung(); });
   $('#s-openrouter-los').addEventListener('click', () => verbindeOpenRouter().catch(() => status('openrouter', 'Das geht in diesem Browser nicht. Füge den Schlüssel darunter selbst ein.')));
   for (const id of Object.keys(DIENSTE)) {
     $(`#s-${id}-feld`).addEventListener('input', ev => { if (DIENSTE[id].muster.test(ev.target.value)) nimmSchluessel(id, ev.target.value); });

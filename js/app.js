@@ -8,8 +8,8 @@ import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
 import { DIENSTE, HOECHSTENS, kennung } from './hauptstimmen.js';
 import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
-import { TOP, SPRACHEN } from './topstimmen.js';
-import { LAENDER, landVon, themenLand, geld } from './laender.js';
+import { TOP } from './topstimmen.js';
+import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -36,7 +36,7 @@ function ladeFormular() {
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#videoSprache').value = e.videoSprache; $('#land').value = landVon(e); $('#stimmQuelle').value = e.stimmQuelle;
   $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
-  zeigeHauptstimmen(); $('#topLand').value = themenLand(e); zeigeDienst();
+  zeigeHauptstimmen(); $('#topLand').value = themenLand(e); zeigeDienst(); $('#landHinweis').textContent = shopHinweis(landVon(e));
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
   document.querySelectorAll('.stile input').forEach(c => { c.checked = e.plan.stile.includes(c.value); });
 }
@@ -105,7 +105,7 @@ $('#googleProbe').addEventListener('click', () => {
 });
 
 // ---------- Hauptstimmen
-$('#topLand').replaceChildren(...Object.entries(TOP).map(([code, l]) => new Option(l.name, code)));
+$('#topLand').replaceChildren(...['US', 'GB', 'IE', 'CA', 'AU', 'SG', 'DE', 'AT', 'CH'].map(code => new Option(TOP[code].name, code)));
 const INFO = {
   top: 'Beliebte Stimmen mit viel Betonung. Für die von ElevenLabs brauchst du dort einen bezahlten Plan, für die von Qwen Guthaben bei OpenRouter.',
   qwen: 'Nutzt deinen OpenRouter-Schlüssel. Das Anhören ist kostenlos, für Aufnahmen brauchst du dort Guthaben.',
@@ -115,7 +115,7 @@ const INFO = {
 const angebot = { top: [], qwen: STIMMEN_QWEN, qwengratis: STIMMEN_QWENGRATIS, elevenlabs: [] };
 const gewaehlt = () => { const dienst = $('#stDienst').value, v = angebot[dienst].find(x => x.id === $('#stName').value); return v && { dienst, ...v }; };
 // Warnung, wenn eine Stimme nicht zur Sprache der Videos passt
-const fremd = s => s && s !== $('#videoSprache').value && (['de', 'en'].includes(s) ? `Achtung: Deine Videos sind gerade auf ${SPRACHEN[$('#videoSprache').value]}, dafür nimmt der Bot diese Stimmen nicht.` : `Videos auf ${SPRACHEN[s]} kann der Bot noch nicht bauen. Anhören geht schon.`);
+const fremd = s => s && s !== $('#videoSprache').value && `Achtung: Deine Videos sind gerade auf ${s === 'de' ? 'Englisch' : 'Deutsch'}, dafür nimmt der Bot diese Stimmen nicht.`;
 function zeigeDienst() {
   const dienst = $('#stDienst').value, sprache = $('#videoSprache').value, land = $('#topLand').value; angebot.top = TOP[land].stimmen.map(v => ({ ...v, sprache: TOP[land].sprache }));
   const liste = angebot[dienst].filter(v => dienst === 'top' || !v.sprache || v.sprache === sprache);
@@ -135,7 +135,7 @@ function zeigeHauptstimmen() {
   }) : [el('li', null, 'Noch keine gewählt.')]));
 }
 $('#stDienst').addEventListener('change', zeigeDienst); $('#topLand').addEventListener('change', zeigeDienst);
-const passendesLand = () => { $('#topLand').value = themenLand({ land: $('#land').value, videoSprache: $('#videoSprache').value }); zeigeDienst(); };
+const passendesLand = () => { $('#topLand').value = themenLand({ land: $('#land').value, videoSprache: $('#videoSprache').value }); zeigeDienst(); $('#landHinweis').textContent = shopHinweis($('#land').value); };
 $('#videoSprache').addEventListener('change', passendesLand); $('#land').addEventListener('change', passendesLand); $('#stName').addEventListener('change', zeigeStimmknoepfe);
 $('#stHoeren').addEventListener('click', () => {
   const v = gewaehlt(), ton = $('#stTon'); ton.src = v.vorschau; ton.classList.remove('versteckt'); $('#stStatus').textContent = `Das ist ${v.name}.`;
@@ -279,7 +279,8 @@ function produktKarte(p, i, erg) {
   const infos = [];
   infos.push(p.preis_eur != null ? `Preis ca. ${geld(p.preis_eur, p.land)}` : 'Preis unbekannt');
   const pct = p.provisionBestaetigt ?? p.provision_prozent;
-  infos.push(`Provision ${p.provisionBestaetigt != null ? '' : 'geschätzt '}${Math.round(pct)} %${p.provisionEuro != null ? ` ≈ ${geld(p.provisionEuro, p.land)} pro Verkauf` : ''}`);
+  if (LAENDER[p.land || 'DE'].shop) infos.push(`TikTok Shop ${LAENDER[p.land].shop}`);
+  else infos.push(`Provision ${p.provisionBestaetigt != null ? '' : 'geschätzt '}${Math.round(pct)} %${p.provisionEuro != null ? ` ≈ ${geld(p.provisionEuro, p.land)} pro Verkauf` : ''}`);
   infos.push(lueckeText(p));
   if (p.kategorie) infos.push(p.kategorie);
   k.querySelector('.infos').textContent = infos.join(' · ');

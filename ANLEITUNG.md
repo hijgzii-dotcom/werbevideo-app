@@ -40,8 +40,9 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 
 Neue Nutzer landen zuerst auf der Seite „App einrichten“. Direkter Link dorthin: `https://hijgzii-dotcom.github.io/werbevideo-app/#start`
 OpenRouter verbindet sich mit einem Tipp (Anmeldung über OpenRouter, ohne Kopieren). Bei Firecrawl und Apify führt der Knopf direkt zur Schlüssel-Seite.
+Zur Wahl stehen nur englisch- und deutschsprachige Länder: USA, Großbritannien, Irland, Kanada, Australien, Singapur, Deutschland, Österreich und Schweiz. In Kanada, Australien und der Schweiz gibt es noch keinen TikTok Shop (Stand 23.12.2026), dort zeigt die App einen Hinweis.
 Das Land bestimmt Produktsuche, Preise und Währung. Google Trends kommt aus diesem Land, wenn dort die Sprache der Videos gesprochen wird, sonst aus den USA (Englisch) oder Deutschland (Deutsch).
-Ein neues Land oder eine neue Sprache kommt in `js/laender.js` dazu. Eine neue Sprache braucht außerdem Texte in `js/skript.js` und eine Stimme in `js/stimme-worker.js`.
+Ein neues Land kommt in `js/laender.js` und `js/topstimmen.js` dazu, eine neue Sprache in `js/laender.js`. Eine neue Sprache braucht außerdem Texte in `js/skript.js` und eine Stimme in `js/stimme-worker.js`.
 
 ## Video machen (normale Videos)
 
