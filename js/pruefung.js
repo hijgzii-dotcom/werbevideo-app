@@ -6,7 +6,7 @@ const TESTS = {
   apify: { name: 'Apify', url: 'https://api.apify.com/v2/users/me' },
   groq: { name: 'Groq', url: 'https://api.groq.com/openai/v1/models' },
   openrouter: { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/key' },
-  google: { name: 'Google-Stimme', url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts', kopf: key => ({ 'x-goog-api-key': key }) },
+  google: { name: 'Google', url: 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', kopf: key => ({ 'x-goog-api-key': key }) },
   elevenlabs: { name: 'ElevenLabs', frage: async key => { const g = await holeGuthaben(key); return `funktioniert (noch ${g.rest} Zeichen${g.gratis ? ', Gratis-Plan: nicht zum Geldverdienen' : ''})`; } },
   // Bei Mistral klappt die Modell-Liste auch ohne bezahlten Zugang, darum hier eine winzige echte Frage.
   mistral: { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', optionen: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'mistral-small-latest', max_tokens: 1, messages: [{ role: 'user', content: 'Hi' }] }) } },

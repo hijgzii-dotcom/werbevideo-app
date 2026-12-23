@@ -181,8 +181,9 @@
         </details>
       </div>
       <div id="googleBereich" class="versteckt">
-        <h2 class="unter">Google als Notfall-Stimme (nur für deine eigenen Videos)</h2>
-        <label>Google-Schlüssel (ca. 10 Aufnahmen am Tag gratis) <a target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Schlüssel holen</a>
+        <h2 class="unter">Google (nur für deine eigenen Videos)</h2>
+        <p class="klein-text">Mit einem Schlüssel schreibt Google die Drehbücher und sucht Themen, auch wenn OpenRouter leer ist. Er spricht auch, wenn keine andere Stimme klappt.</p>
+        <label>Google-Schlüssel <a target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Schlüssel holen</a>
           <input id="k-google" type="password" autocomplete="off" placeholder="hier einfügen"></label>
         <label>Stimme
           <select id="googleName"></select></label>
@@ -194,7 +195,7 @@
       <p class="hinweis" id="gespeichert"></p>
       <ul id="schluesselTest" class="liste"></ul>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face (mit einer anderen Stimme geht der gesprochene Text an deren Dienst: OpenRouter, Hugging Face, ElevenLabs oder Google) und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Google, Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face (mit einer anderen Stimme geht der gesprochene Text an deren Dienst: OpenRouter, Hugging Face, ElevenLabs oder Google) und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

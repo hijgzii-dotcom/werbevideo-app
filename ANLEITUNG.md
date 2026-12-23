@@ -84,4 +84,5 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 bis 46 Punkte, ein Themenlauf ca. 21.
 Jeden Tag beides reicht also ca. 15 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
-OpenRouter: 50 Anfragen am Tag. Groq: 100 Anfragen am Tag pro Modell.
+Google Gemini (nur für eigene Videos, freischalten mit https://hijgzii-dotcom.github.io/werbevideo-app/#google-ki): laut Berichten ca. 500 Anfragen am Tag mit Flash-Lite. Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel.
+OpenRouter: 50 Anfragen am Tag, neu ab 0 Uhr UTC (1 Uhr deutsche Winterzeit). Groq: 100 Anfragen am Tag pro Modell.

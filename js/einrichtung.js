@@ -59,7 +59,7 @@ function zeigeStand() {
   for (const id of Object.keys(DIENSTE)) {
     $(`#s-${id}`).classList.toggle('fertig', !!schluessel[id]); if (schluessel[id]) status(id, '✅ Verbunden');
   }
-  const fehlt = ['openrouter', 'firecrawl'].filter(id => !schluessel[id] && !(id === 'openrouter' && schluessel.groq) && !(id === 'firecrawl' && schluessel.jina)).map(id => DIENSTE[id].name);
+  const fehlt = ['openrouter', 'firecrawl'].filter(id => !schluessel[id] && !(id === 'openrouter' && (schluessel.groq || S.googleZugang())) && !(id === 'firecrawl' && schluessel.jina)).map(id => DIENSTE[id].name);
   $('#s-fertig').disabled = fehlt.length > 0; $('#s-hinweis').textContent = fehlt.length ? `Es fehlt noch: ${fehlt.join(' und ')}.` : 'Alles bereit.';
 }
 

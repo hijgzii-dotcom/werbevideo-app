@@ -59,11 +59,11 @@ $('#speichern').addEventListener('click', () => {
   pruefeSchluessel(); testeSchluessel();
 });
 
-// ---------- Google-Stimme: erst nach dem Öffnen von …/#google-stimme sichtbar. In einer App für andere Leute
-// in der EU erlaubt Google nur bezahlte Schlüssel, darum wird sie nicht allen angeboten.
+// ---------- Google (KI und Notfall-Stimme): erst nach dem Öffnen von …/#google-ki oder …/#google-stimme sichtbar. In einer App für andere Leute
+// in der EU erlaubt Google nur bezahlte Schlüssel, darum wird es nicht allen angeboten.
 $('#googleName').append(...Object.entries(STIMMEN_GOOGLE).map(([gruppe, namen]) => { const g = el('optgroup'); g.label = gruppe; g.append(...Object.entries(namen).map(([n, wie]) => { const o = el('option', null, `${n} (${wie})`); o.value = n; return o; })); return g; }));
 function googleFreischalten() {
-  if (location.hash !== '#google-stimme') return;
+  if (!['#google-stimme', '#google-ki'].includes(location.hash)) return;
   const e = S.ladeEinstellungen(); e.googleStimme.frei = true; S.speichereEinstellungen(e);
   history.replaceState(null, '', location.pathname); ladeFormular();
   document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#googleBereich').scrollIntoView();
@@ -186,7 +186,7 @@ async function testeSchluessel() {
 function pruefeSchluessel() {
   const s = S.ladeEinstellungen().schluessel, fehlt = [];
   if (!s.firecrawl && !s.jina) fehlt.push('Firecrawl (Suche)');
-  if (!s.groq && !s.openrouter && !s.mistral) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
+  if (!s.groq && !s.openrouter && !s.mistral && !S.googleZugang()) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0;
   $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = $('#eigenesStart').disabled = fehlt.length > 0;
