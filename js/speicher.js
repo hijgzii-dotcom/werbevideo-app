@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', themenTag: 'wva.themenTag', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
 
 export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '', huggingface: '' },
@@ -39,6 +39,9 @@ export const ladeInsights = () => lies(K.insights, '');
 export const speichereInsights = t => schreib(K.insights, t);
 export const ladeAutoInsights = () => ({ tag: '', themen: [], ...lies(K.autoInsights, {}) });
 export const speichereAutoInsights = d => schreib(K.autoInsights, d);
+// Suchergebnisse von heute, damit eine zweite Suche am selben Tag kaum Punkte kostet. tag = Datum, Land und Sprache
+export const ladeThemenTag = tag => { const d = lies(K.themenTag, {}), leer = { tag, fragen: [], gesucht: [], quellen: [], luecken: {}, ideen: [] }; return d.tag === tag ? { ...leer, ...d } : leer; };
+export const speichereThemenTag = d => { try { schreib(K.themenTag, d); } catch { /* Speicher voll: dann wird beim nächsten Mal neu gesucht */ } };
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
 

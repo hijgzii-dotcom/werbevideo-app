@@ -1,5 +1,5 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
-import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle } from './themen.js';
+import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
@@ -349,13 +349,20 @@ $('#themenStart').addEventListener('click', async () => {
   finally { knopf.textContent = 'Themen suchen'; pruefeSchluessel(); zeigeGuthaben(); }
 });
 
+// Echte Zahl oder nur geschätzt? Das steht immer dabei.
+function gefragtText(t) {
+  const { art } = nachfrage(t);
+  if (art === 'zahl') return `Suchen auf TikTok: ${t.tiktok.volumen}`;
+  if (art === 'vorschlag') return t.nachfrage.treffer ? `Wird auf YouTube gesucht, z. B. „${t.nachfrage.beispiel}“` : 'Kaum gesucht: kein passender Suchvorschlag';
+  return 'Gefragt: nur geschätzt';
+}
 function zeigeThemen(erg) {
   const box = $('#themenErgebnis'); box.replaceChildren(el('h2', 'abschnitt', 'Deine besten Themen'));
-  const namen = { luecke: 'Inhaltslücke', viral: 'Gefragt', passend: 'Machbar' };
-  const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'Trend- und Wissensseiten', D: 'Idee der KI' };
-  const ideen = erg.ideen.filter(fuerAlle); // alte Listen können noch Creator-Tipps enthalten
+  const namen = { viral: 'Gefragt', luecke: 'Inhaltslücke', haken: 'Fesselt', passend: 'Machbar' };
+  const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'Trend- und Wissensseiten', D: 'Idee der KI', E: 'YouTube-Suchfragen' };
+  const ideen = erg.ideen.filter(fuerAlle).map(bewerteThema).sort((a, b) => b.punkte - a.punkte); // alte Listen können noch Creator-Tipps enthalten
   if (!ideen.length) box.append(el('p', 'hinweis', 'Die alte Liste passt nicht mehr. Tippe auf „Themen suchen“.'));
-  ideen.slice(0, 5).forEach((t, i) => {
+  ideen.slice(0, 8).forEach((t, i) => {
     const k = el('article', 'karte produkt'), kopf = el('div', 'kopf');
     kopf.append(el('span', 'rang', `#${i + 1}`), el('h2', null, t.thema), el('span', 'punkte', `${t.punkte} P`));
     const balken = el('div', 'balken');
@@ -368,7 +375,7 @@ function zeigeThemen(erg) {
       nehmen.textContent = 'Im Logbuch ✓'; nehmen.disabled = true; zeigeZaehler();
     });
     k.append(...[kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
-      el('div', 'infos', [lueckeText(t), t.tiktok?.volumen != null && `Suchen auf TikTok: ${t.tiktok.volumen}`, woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')),
+      el('div', 'infos', [lueckeText(t), gefragtText(t), woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')),
       t.stil !== 'erklaer' && el('p', 'klein-text abstand', 'Wird im Moment als Erklärvideo mit Grafiken gebaut.'), video, nehmen].filter(Boolean));
     box.append(k);
   });

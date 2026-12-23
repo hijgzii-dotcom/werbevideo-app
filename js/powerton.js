@@ -44,9 +44,11 @@ export async function mischePower(plan, rate) {
   for (const s of plan.szenen) if (['jammern', 'leise'].includes(s.stimme)) { dumpf.frequency.setTargetAtTime(260, Math.max(0, s.start), 0.04); dumpf.frequency.setTargetAtTime(16000, s.ende - 0.12, 0.03); }
 
   const rausch = k.createBuffer(1, RATE, RATE), d = rausch.getChannelData(0); for (let i = 0, z = plan.saat || 1; i < d.length; i++) { z = (z * 16807) % 2147483647; d[i] = z / 1073741823 - 1; }
+  const effekte = k.createGain(); effekte.gain.value = 0.62; effekte.connect(ausgang);
   const huelle = (t, laut, dauer, ziel) => { const g = k.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(laut, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer); g.connect(ziel); return g; };
   const zisch = (t, art, f, laut, dauer, ziel = musik, q = 0.8) => { if (t < 0 || t >= ende) return; const x = k.createBufferSource(), y = k.createBiquadFilter(); x.buffer = rausch; y.type = art; y.frequency.value = f; y.Q.value = q; x.connect(y).connect(huelle(t, laut, dauer, ziel)); x.start(t, (t * 7.3) % 0.4); x.stop(t + dauer + 0.02); };
   const bumm = (t, von, bis, laut, dauer, ziel = musik) => { if (t < 0 || t >= ende) return; const o = k.createOscillator(); o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + 0.09); o.connect(huelle(t, laut, dauer, ziel)); o.start(t); o.stop(t + dauer + 0.02); };
+  const piep = (t, f, laut, dauer, art = 'square') => { if (t < 0 || t >= ende) return; const o = k.createOscillator(); o.type = art; o.frequency.value = f; o.connect(huelle(t, laut, dauer, effekte)); o.start(t); o.stop(t + dauer + 0.02); };
   const klang = (n, t, dauer, art, laut, filter) => { if (t >= ende) return; const o = k.createOscillator(), y = k.createBiquadFilter(); o.type = art; o.frequency.value = hz(n); y.type = 'lowpass'; y.frequency.setValueAtTime(filter, t); y.frequency.exponentialRampToValueAtTime(filter / 5, t + dauer); o.connect(y).connect(huelle(t, laut, dauer, musik)); o.start(t); o.stop(t + dauer + 0.02); };
   if (plan.musik) { if (plan.musik.einbauen) spieleSong(k, plan.musik, musik, ende); }
   else {
@@ -65,14 +67,23 @@ export async function mischePower(plan, rate) {
   }
 
   // ---------- Einschläge auf betonten Wörtern, Wischer bei jedem Szenenwechsel
-  const effekte = k.createGain(); effekte.gain.value = 0.62; effekte.connect(ausgang); let letzter = -1;
+  let letzter = -1;
   for (const s of plan.szenen) for (const t of s.stoesse) { if (t - letzter < 0.4) continue; letzter = t; bumm(t - 0.02, 120, 36, 0.85, 0.5, effekte); zisch(t - 0.02, 'lowpass', 1300, 0.4, 0.16, effekte); }
   for (const s of plan.szenen.slice(1)) {
     const t = Math.max(0, s.start - 0.19), x = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain(), seite = k.createStereoPanner(), r = { links: 1, rechts: -1 }[s.wisch] || 0;
     x.buffer = rausch; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(350, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.2); f.frequency.exponentialRampToValueAtTime(900, t + 0.36);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.75, t + 0.18); g.gain.linearRampToValueAtTime(0.0001, t + 0.38); seite.pan.setValueAtTime(0.7 * r, t); seite.pan.linearRampToValueAtTime(-0.7 * r, t + 0.36);
     x.connect(f).connect(g).connect(seite).connect(effekte); x.start(t); x.stop(t + 0.4);
+    // Jeder Übergang bekommt dazu sein eigenes Geräusch
+    const w = s.start - 0.15;
+    if (s.wisch === 'kacheln') for (let i = 0; i < 6; i++) zisch(w + i * 0.045, 'bandpass', 2300 + i * 350, 0.7, 0.03, effekte, 3);
+    else if (s.wisch === 'glitch') for (let i = 0; i < 5; i++) piep(w + i * 0.052, [900, 240, 1500, 420, 1900][i], 0.2, 0.035);
+    else if (s.wisch === 'riss') for (let i = 0; i < 9; i++) zisch(w + i * 0.022, 'highpass', 2600 + 500 * (i % 3), 0.5, 0.035, effekte);
+    else if (s.wisch === 'kreis') bumm(w + 0.05, 260, 760, 0.42, 0.16, effekte);
+    else if (s.wisch === 'farben') for (let i = 0; i < 3; i++) zisch(w + i * 0.06, 'bandpass', 900 + i * 900, 0.6, 0.1, effekte);
   }
+  for (const s of plan.szenen) if (s.bild?.sprung != null) bumm(s.start + s.bild.sprung, 340, 620, 0.34, 0.13, effekte); // Grafik springt nach vorn
+  if (plan.drop != null) for (let i = 0; i < 7; i++) piep(plan.drop + 0.12 + i * 0.07, hz(84 + [0, 3, 7, 10, 12, 15, 19][i]), 0.09, 0.16, 'sine'); // Konfetti glitzert
   const fertig = await k.startRendering(); let max = 0.01; // Lautstärke angleichen, nichts übersteuert
   for (let c = 0; c < 2; c++) for (const v of fertig.getChannelData(c)) if (v > max || -v > max) max = Math.abs(v);
   for (let c = 0; c < 2; c++) { const x = fertig.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] *= 0.8 / max; }

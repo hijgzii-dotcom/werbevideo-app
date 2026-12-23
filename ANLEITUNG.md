@@ -30,11 +30,11 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 
 ## Themen für normale Videos
 
-1. Tab „Themen“, dann „Themen suchen“ (ein paar Minuten). Die App sucht genaue Wissensfragen, denn nur Erklärvideos kann sie schon bauen. Quellen: Creator Search Insights, Google Trends, Webseiten und eigene Fragen der KI.
+1. Tab „Themen“, dann „Themen suchen“ (ein paar Minuten). Die App sucht genaue Wissensfragen, denn nur Erklärvideos kann sie schon bauen. Quellen: Creator Search Insights, echte Suchfragen von YouTube, Google Trends, Webseiten und eigene Fragen der KI.
 2. Mit Apify-Schlüssel holt die App einmal am Tag bis zu 60 Themen mit Inhaltslücke (in der Sprache der Videos) aus Creator Search Insights. Kosten: ca. 0,03 $ pro Tag, gratis sind 5 $ im Monat.
    Dahinter stehen zwei Programme fremder Anbieter, denn TikTok bietet selbst keine Schnittstelle dafür an. Fallen sie aus, läuft die Suche mit Google Trends weiter.
    Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.
-3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
+3. Punkte: Gefragt 30, Inhaltslücke 30, Fesselt 25 (Alltag, Staunen, Teilen; eine zweite KI urteilt streng), Machbar 15. „Gefragt“ nimmt zuerst echte TikTok-Suchzahlen, dann YouTube-Suchvorschläge; eine reine Schätzung bekommt höchstens die Hälfte. Suchst du am selben Tag noch einmal, kommen neue Ideen dazu und die Websuchen kosten nichts mehr. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
 
 ## Einrichtung, Land und Sprache
 
@@ -83,7 +83,7 @@ Gesundheitsversprechen, Produkte, die nicht in den Quellen stehen, schon im Logb
 
 ## Gratis-Grenzen (Stand Dez. 2026)
 
-Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 bis 46 Punkte, ein Themenlauf ca. 21.
+Firecrawl: 1.000 Punkte pro Monat, jeden Monat neu, ohne Kreditkarte. Ein Produktlauf kostet ca. 34 bis 46 Punkte, ein Themenlauf ca. 26, eine zweite Themensuche am selben Tag höchstens 16.
 Jeden Tag beides reicht also ca. 15 Tage, danach springt die App auf Jina um (einmaliges Startguthaben).
 Google Gemini (nur für eigene Videos, freischalten mit https://hijgzii-dotcom.github.io/werbevideo-app/#google-ki): laut Berichten ca. 500 Anfragen am Tag mit Flash-Lite. Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel.
 OpenRouter: 50 Anfragen am Tag, neu ab 0 Uhr UTC (1 Uhr deutsche Winterzeit). Groq: 100 Anfragen am Tag pro Modell.

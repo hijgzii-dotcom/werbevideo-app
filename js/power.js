@@ -1,12 +1,12 @@
 // Videostil „Power": laute Stimme, riesige Schrift im Takt der Wörter, harte Farbwechsel, Wischer und gezeichnete Figuren.
 // zeichnePower(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
+import { W, H, DUNKEL, HELL, ROT, BLAU, klemm, aus, beide, feder, flaeche, mische, streu, muster, MUSTER, wortBand, maleUebergang, UEBERGAENGE, splitter, konfetti, tempolinien, stoerung } from './bewegung.js';
 const istEmoji = s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
 
-const W = 1080, H = 1920, WISCH = 0.3;
+const WISCH = 0.3, KIPPT = 0.24, RAND = 104; // Dauer von Szenenwechsel und Farbwechsel, Abstand der Schrift zum Rand (die Kamera fährt näher heran)
 const SCHRIFT = 'WvaBreit, "Arial Black", sans-serif', ZITAT = 'WvaZitat, Georgia, serif';
 const EMOJI_BASIS = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-mono@1.1.0/assets/'; // Fluent Emoji von Microsoft, MIT-Lizenz
 
-const DUNKEL = '#0e0e11', HELL = '#f6efe4', ROT = '#e5432b';
 export const PALETTEN = ['#ffc42e', '#ff6a3d', '#49dc9a', '#58b4ff', '#ff7fb0'];
 // Drei Hintergründe wechseln sich ab: dunkel, farbig, hell.
 const flaechen = farbe => [
@@ -16,13 +16,6 @@ const flaechen = farbe => [
 ];
 
 // ---------- Hilfen
-const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const aus = x => 1 - (1 - klemm(x)) ** 3;
-const beide = x => { x = klemm(x); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
-const feder = x => { x = klemm(x); const c = 2.2; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
-const streu = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const flaeche = (b, h) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return c; };
-const mische = (a, b, p) => a + (b - a) * p;
 const nf = (n, s) => new Intl.NumberFormat(s.sprache === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 2 }).format(n), prozent = s => (s.einheit === '%' ? (s.sprache === 'en' ? '%' : ' %') : '');
 
 // ---------- Text
@@ -58,46 +51,30 @@ function setzeText(woerter, bMax, hMax, zitat) {
   }
 }
 
-function maleText(g, satz, x, y, t, l, { mitte = false, kasten = false, bMax }) {
+// art = wie die Wörter ins Bild kommen, puls = betonte Wörter hüpfen im Takt mit
+function maleText(g, satz, x, y, t, l, { mitte = false, kasten = false, bMax, art = 'knall', puls = 0 }) {
   g.textBaseline = 'middle'; g.textAlign = 'left';
   for (const z of satz.zeilen) {
     const zh = z.gr * (z.betont ? 1.16 : 1.1), my = y + zh / 2; g.font = `${z.gr}px ${satz.font}`;
     const ganz = g.measureText(z.text).width, leer = g.measureText(' ').width; let wx = mitte ? x + (bMax - ganz) / 2 : x;
     if (z.betont && kasten) { // Kasten wischt hinter die betonte Zeile
       const p = aus((t - z.woerter[0].start + 0.06) / 0.16);
-      if (p > 0) { g.save(); g.translate(wx - 18, my); g.rotate(-0.012); g.fillStyle = l.kasten; g.fillRect(0, -zh * 0.5, (ganz + 36) * p, zh * 0.96); g.restore(); }
+      if (p > 0) { g.save(); g.translate(wx + ganz / 2, my); g.rotate(-0.012); g.scale(1 + 0.03 * puls, 1 + 0.06 * puls); g.translate(-ganz / 2 - 18, 0); g.fillStyle = l.akzent === l.kasten ? ROT : l.akzent; g.fillRect(16, -zh * 0.5 + 16, (ganz + 36) * aus(p * 1.2 - 0.2), zh * 0.96); g.fillStyle = l.kasten; g.fillRect(0, -zh * 0.5, (ganz + 36) * p, zh * 0.96); g.restore(); }
     }
     for (const w of z.woerter) {
       const s = satz.gross(w), b = g.measureText(s).width, p = klemm((t - w.start + 0.07) / 0.17);
       if (p > 0) {
-        const gr = 1 + (z.betont ? 0.9 : 0.45) * (1 - feder(p));
-        g.save(); g.globalAlpha *= klemm(p * 2.2); g.translate(wx + b / 2, my + z.gr * 0.04); g.scale(gr, gr);
+        const rest = 1 - feder(p), knall = z.betont || art === 'knall', gr = 1 + (z.betont ? 1.3 : knall ? 0.45 : 0) * rest + (z.betont && !kasten ? 0.05 * puls : 0);
+        g.save(); g.globalAlpha *= klemm(p * 2.2); g.translate(wx + b / 2, my + z.gr * 0.04);
+        if (!knall) { if (art === 'fall') g.translate(0, -170 * rest); else if (art === 'schub') { g.translate(-190 * rest, 0); g.transform(1, 0, 0.5 * rest, 1, 0, 0); } else { g.rotate(-0.7 * rest); g.translate(0, 90 * rest); } }
+        g.scale(gr, gr); const neu = z.betont && !kasten ? 1 - klemm((t - w.start) / 0.3) : 0;
+        if (neu > 0) for (const [f, v] of [[ROT, -1], [BLAU, 1]]) { g.fillStyle = f; g.fillText(s, -b / 2 + v * 26 * neu, v * 9 * neu); } // Farben laufen kurz auseinander
         g.fillStyle = z.betont ? (kasten ? l.kastenText : l.akzent) : l.tinte; g.fillText(s, -b / 2, 0); g.restore();
       }
       wx += b + leer;
     }
     y += zh;
   }
-}
-
-// ---------- Hintergrundmuster, damit nie eine leere Fläche steht
-function muster(g, art, t, l, saat) {
-  g.save(); g.fillStyle = g.strokeStyle = l.tinte;
-  if (art === 0) { // Strahlen
-    g.globalAlpha = 0.06; g.translate(W / 2, 1050); g.rotate(t * 0.22);
-    for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-170, -1600); g.lineTo(170, -1600); g.fill(); }
-  } else if (art === 1) { // Rasterpunkte, zur Ecke hin größer
-    g.globalAlpha = 0.1; const z = 66;
-    g.beginPath(); for (let y = 0; y < H / z + 1; y++) for (let x = 0; x < W / z + 1; x++) { const r = klemm((x * z + y * z * 0.8 - 1150 + 90 * Math.sin(t * 1.3)) / 1500) * 27; if (r > 1.5) { const px = x * z + (y % 2) * 33, py = y * z; g.moveTo(px + r, py); g.arc(px, py, r, 0, 7); } } g.fill();
-  } else if (art === 2) { // schräge Streifen
-    g.globalAlpha = 0.045; const v = (t * 130) % 240; g.beginPath();
-    for (let x = -H - 240 + v; x < W + 240; x += 240) { g.moveTo(x, H); g.lineTo(x + 110, H); g.lineTo(x + 110 + H * 0.6, 0); g.lineTo(x + H * 0.6, 0); g.closePath(); } g.fill();
-  } else if (art === 3) { // Ringe
-    g.globalAlpha = 0.1; g.lineWidth = 7; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(W / 2, 1080, ((i * 210 + t * 230) % 1260) + 30, 0, 7); g.stroke(); }
-  } else { // Funken
-    for (let i = 0; i < 40; i++) { g.globalAlpha = 0.12 + 0.25 * streu(i + saat); const r = 3 + streu(i + 60) * 9; g.beginPath(); g.arc(W * streu(i + saat + 9), H - ((H * streu(i + 3) + t * (90 + 170 * streu(i + 7))) % (H + 40)), r, 0, 7); g.fill(); }
-  }
-  g.restore();
 }
 
 // ---------- Strichfigur. Alle Posen sind Gelenkpunkte, Ursprung = Boden unter der Figur, Höhe ca. 640
@@ -217,6 +194,9 @@ const BILDER = {
     else { sk *= 1 + 0.13 * laut; dreh = 0.05 * Math.sin(t * 5); }
     stosslinien(g, x, y, gr * 0.55, (u - (e === 'stampft' ? 0.14 : 0)) / 0.5, l.akzent);
     if (e === 'puls' || e === 'klingelt') for (let i = 0; i < 2; i++) { const q = (t * 1.3 + i / 2) % 1; g.save(); g.globalAlpha *= (1 - q) * 0.8; g.strokeStyle = l.akzent; g.lineWidth = 13; g.beginPath(); g.arc(x, y, gr * (0.5 + 0.32 * q), 0, 7); g.stroke(); g.restore(); }
+    const zwei = feder((u - (s.sprung ?? 1e9)) / 0.28); // zweite Stufe in langen Szenen: links und rechts erscheint das Symbol noch einmal
+    if (!s.icons?.length && zwei > 0) for (const v of [-1, 1]) { g.save(); g.globalAlpha *= 0.45; symbol(g, b, s.icon, l.akzent, x + v * 330 * z * zwei, y + 60 * z + 20 * Math.sin(t * 7 + v), gr * 0.62 * zwei, v * 0.22); g.restore(); }
+    symbol(g, b, s.icon, l.akzent, x + dx + 20 * z, y + dy + 20 * z, gr * sk, dreh); // Schatten wie bei einem Aufkleber
     symbol(g, b, s.icon, l.tinte, x + dx, y + dy, gr * sk, dreh);
     (s.icons || []).forEach((k, i) => { const p = feder((u - 0.3 - i * 0.18) / 0.25), w = -2.35 + i * 1.55; symbol(g, b, k, l.akzent, x + Math.cos(w) * 345 * z, y + Math.sin(w) * 315 * z + 12 * Math.sin(t * 7 + i), 215 * z * p, 0.14 * Math.sin(t * 9 + i * 2)); });
   },
@@ -255,9 +235,18 @@ const BILDER = {
 // Der Drop: kurzer Blitz und ein kräftiger Stoß, davor zieht sich das Bild langsam zusammen.
 const dropNah = (plan, t) => { const q = t - (plan.drop ?? -9); return { stoss: q >= 0 && q < 0.5 ? (1 - q / 0.5) ** 2 : 0, vor: q < 0 && q > -0.9 ? (1 + q / 0.9) ** 2 : 0, blitz: q >= 0 && q < 0.2 ? 1 - q / 0.2 : 0 }; };
 
-// ---------- Eine ganze Szene
+// Kamerafahrten: [Zoom von, bis, Drehung von, bis, Weg von, bis]
+const KAMERA = [[1, 1.08, 0, 0.012, 0, 0], [1.09, 1.01, -0.014, 0, 0, 0], [1.05, 1.06, -0.016, 0.016, 0, 0], [1.06, 1.06, 0.008, -0.008, -26, 26]];
+const schlagNr = (plan, t) => { const a = plan.takt?.schlaege || []; let u = 0, o = a.length; while (u < o) { const m = (u + o) >> 1; if (a[m] <= t) u = m + 1; else o = m; } return u; };
+
+// ---------- Eine ganze Szene. Beim Farbwechsel wächst die neue Farbe als Kreis aus dem betonten Wort.
 function szene(g, plan, nr, t, bilder) {
-  const s = plan.szenen[nr], l = t >= s.wende ? s.look2 : s.look, u = t - s.start + (nr ? 0 : 0.35), d = s.ende - s.start, laut = plan.huelle[klemm(Math.round(t * 30), 0, plan.huelle.length - 1)] || 0;
+  const s = plan.szenen[nr], q = (t - s.wende) / KIPPT;
+  maleSzene(g, plan, nr, t, bilder, q >= 1 ? s.look2 : s.look); if (!(q >= 0 && q < 1)) return;
+  g.save(); g.beginPath(); g.arc(W / 2, s.knallY, 1750 * aus(q) + 40, 0, 7); g.clip(); maleSzene(g, plan, nr, t, bilder, s.look2); g.restore();
+}
+function maleSzene(g, plan, nr, t, bilder, l) {
+  const s = plan.szenen[nr], u = t - s.start + (nr ? 0 : 0.35), d = s.ende - s.start, laut = plan.huelle[klemm(Math.round(t * 30), 0, plan.huelle.length - 1)] || 0;
   const puls = plan.puls?.[klemm(Math.floor(t * 30), 0, plan.puls.length - 1)] || 0, dr = dropNah(plan, t);
   g.fillStyle = l.grund; g.fillRect(0, 0, W, H);
   if (s.anordnung === 'tafeln') { // jeder Satz bekommt seinen eigenen Streifen
@@ -270,10 +259,14 @@ function szene(g, plan, nr, t, bilder) {
     });
     return;
   }
-  muster(g, s.muster, t, l, nr);
+  if (s.muster === 5) (s.baender ||= new Map()).has(l.tinte) || s.baender.set(l.tinte, wortBand(s.bandWort, l.tinte, SCHRIFT));
+  muster(g, s.muster, t, l, nr, puls, s.baender?.get(l.tinte));
   // Stoß: Bei betonten Wörtern wackelt und springt das Bild kurz
-  let stoss = 1.6 * dr.stoss; for (const x of s.stoesse) { const q = t - x; if (q >= 0 && q < 0.35) stoss = Math.max(stoss, 1 - q / 0.35); }
-  g.save(); g.translate(W / 2 + 20 * stoss * stoss * Math.sin(t * 91), H / 2 + 20 * stoss * stoss * Math.cos(t * 77)); const k = 1 + 0.035 * klemm(u / d) + 0.045 * stoss * stoss + 0.022 * puls - 0.07 * dr.vor; g.scale(k, k); g.translate(-W / 2, -H / 2);
+  let stoss = 1.5 * dr.stoss, knall = -1; for (const x of s.stoesse) { const q = t - x; if (q >= 0 && q < 0.4) stoss = Math.max(stoss, 1 - q / 0.4); if (q >= 0) knall = q; }
+  const seite = schlagNr(plan, t) % 2 ? 1 : -1, kam = KAMERA[s.kamera], weg = klemm(u / d), st = stoss * stoss;
+  g.save(); g.translate(W / 2 + mische(kam[4], kam[5], weg) + 34 * st * Math.sin(t * 91), H / 2 + 34 * st * Math.cos(t * 77));
+  const k = Math.min(1.145, mische(kam[0], kam[1], weg) + 0.075 * st + 0.028 * puls) - 0.09 * dr.vor; g.rotate(mische(kam[2], kam[3], weg) + seite * (0.007 * puls + 0.012 * st)); g.scale(k, k); g.translate(-W / 2, -H / 2);
+  if (s.anordnung === 'normal') tempolinien(g, t, Math.max(st * (s.stimme === 'laut' ? 0.7 : 0.35), dr.vor), l.tinte, s.bildY || H / 2);
   if (s.anordnung === 'liste') {
     const n = s.saetze.length, zh = Math.min(300, 1050 / n), y0 = 900 - n * zh / 2;
     s.saetze.forEach((satz, i) => {
@@ -283,13 +276,20 @@ function szene(g, plan, nr, t, bilder) {
       g.fillStyle = f.bg; g.fillRect(-br / 2, -te.hoehe / 2 - 28, br, te.hoehe + 56); maleText(g, te, -br / 2, -te.hoehe / 2, 1e6, { ...l, tinte: f.fg, akzent: f.fg }, { mitte: true, bMax: br }); g.restore();
     });
   } else {
-    const zitat = istZitat(s);
-    if (s.bild) BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, W / 2, s.bildY, s.bildZoom * (1 + 0.075 * puls)); // die Grafik tanzt im Takt
+    const zitat = istZitat(s), bunt = [DUNKEL, HELL, ROT, plan.flaechen[1].grund].filter(f => f !== l.grund && f !== l.tinte); // nie in Schriftfarbe, sonst sehen Splitter wie Satzzeichen aus
+    if (s.bild) { // Die Grafik tanzt: Bei jedem Schlag hüpft sie und kippt abwechselnd nach links und rechts. In langen Szenen springt sie zusätzlich näher heran.
+      const kraft = ['zahl', 'kurve'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
+      g.save(); g.translate(W / 2 + seite * 20 * p, s.bildY - 34 * p); g.rotate(seite * 0.065 * p + 0.05 * nah * kraft * (nr % 2 ? 1 : -1)); g.scale((1 + 0.12 * p) * (1 + 0.12 * nah), (1 + 0.05 * p) * (1 + 0.12 * nah));
+      BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, 0, 0, s.bildZoom); g.restore();
+      if (s.bild.sprung != null) splitter(g, W / 2, s.bildY, u - s.bild.sprung, bunt, nr + 70, 18, 1.2);
+      if (s.bild.pose === 'jubelt') konfetti(g, u - 0.15, bunt, 30);
+    }
+    if (!zitat && knall >= 0) splitter(g, W / 2, s.knallY, knall, bunt, nr, 26, 1.25);
     if (zitat) { // Sprechblase
-      const te = s.text2, x = 70, y = s.textY - 40, p = feder(u / 0.25); g.save(); g.translate(W / 2, y + te.hoehe / 2); g.scale(p, p); g.translate(-W / 2, -(y + te.hoehe / 2));
-      g.fillStyle = l.tinte; g.beginPath(); g.roundRect(x, y, W - 140, te.hoehe + 90, 60); g.fill(); g.beginPath(); g.moveTo(W / 2 - 60, y + te.hoehe + 80); g.lineTo(W / 2 - 20, y + te.hoehe + 180); g.lineTo(W / 2 + 60, y + te.hoehe + 80); g.fill();
-      maleText(g, te, x + 40, y + 45, t, { ...l, tinte: l.grund }, { mitte: true, bMax: W - 220 }); g.restore();
-    } else maleText(g, s.text2, 70, s.textY, t, l, { mitte: !s.bild || s.mitte, kasten: s.kasten, bMax: 940 });
+      const te = s.text2, x = 100, y = s.textY - 40, p = feder(u / 0.25); g.save(); g.translate(W / 2, y + te.hoehe / 2); g.scale(p, p); g.translate(-W / 2, -(y + te.hoehe / 2));
+      g.fillStyle = l.tinte; g.beginPath(); g.roundRect(x, y, W - 200, te.hoehe + 90, 60); g.fill(); g.beginPath(); g.moveTo(W / 2 - 60, y + te.hoehe + 80); g.lineTo(W / 2 - 20, y + te.hoehe + 180); g.lineTo(W / 2 + 60, y + te.hoehe + 80); g.fill();
+      maleText(g, te, x + 40, y + 45, t, { ...l, tinte: l.grund }, { mitte: true, bMax: W - 280, art: 'fall' }); g.restore();
+    } else maleText(g, s.text2, RAND, s.textY, t, l, { mitte: !s.bild || s.mitte, kasten: s.kasten, bMax: W - 2 * RAND, art: s.wortart, puls });
   }
   g.restore();
 }
@@ -299,15 +299,18 @@ export function gestalte(plan) {
   const f = plan.flaechen = flaechen(PALETTEN[plan.saat % PALETTEN.length]); let letzte = -1;
   plan.szenen.forEach((s, i) => {
     const folge = [0, 1, 2, 0, 2, 1]; let nr = folge[(i + plan.saat) % 6]; if (i === 0) nr = 0; if (nr === letzte) nr = (nr + 1) % 3; if (s.stimme === 'leise') nr = letzte === 0 ? 2 : 0; letzte = nr;
-    s.look = f[nr]; s.muster = (i * 2 + plan.saat) % 5; s.kasten = i % 3 !== 1; s.mitte = i % 2 === 1; s.wisch = ['links', 'hoch', 'zoom', 'rechts', 'streifen', 'runter'][(i * 5 + plan.saat) % 6];
+    s.look = f[nr]; s.muster = (i * 2 + plan.saat) % MUSTER; s.kamera = (i * 3 + plan.saat) % KAMERA.length; s.wortart = ['knall', 'fall', 'schub', 'kipp'][(i + plan.saat) % 4]; s.kasten = i % 3 !== 1; s.mitte = i % 2 === 1; 
+    s.wisch = i && Math.abs(s.start - (plan.drop ?? -9)) < 0.3 ? 'riss' : s.stimme === 'frage' ? 'kreis' : UEBERGAENGE[(i * 5 + plan.saat) % UEBERGAENGE.length]; if (s.wisch === plan.szenen[i - 1]?.wisch) s.wisch = 'zoom';
+    s.bandWort = (s.woerter.find(w => w.betont) || [...s.woerter].sort((a, b) => b.wort.length - a.wort.length)[0]).wort.toUpperCase().replace(/[^\p{L}\p{N}%€$-]/gu, '') || '?'; s.knallY = H / 2;
     s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
     const n = s.woerter.at(-1).satz + 1; s.anordnung = ['tafeln', 'liste'].includes(s.bild?.art) && n > 1 ? s.bild.art : 'normal'; if (['tafeln', 'liste'].includes(s.bild?.art)) s.bild = null;
     if (s.anordnung !== 'normal') s.saetze = Array.from({ length: n }, (_, k) => { const ws = s.woerter.filter(w => w.satz === k).map(w => (s.anordnung === 'liste' ? { ...w, betont: false } : w)); return { start: ws[0].start, text: setzeText(ws, s.anordnung === 'liste' ? 830 : 900, s.anordnung === 'liste' ? 170 : H / n - 160) }; });
     else {
-      const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 860 : 940, s.bild ? 560 : 1000, zitat);
+      const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? 560 : 1000, zitat);
       const oben = !zitat && s.bild && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
-      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 520 : 690, icon: 730, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 1.1 : 1.3 }[s.bild?.art] || 1.12);
+      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 520 : s.bild?.pose === 'jubelt' ? 930 : 690, icon: 730, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 1.1 : 1.3 }[s.bild?.art] || 1.12);
+      let y = s.textY; for (const z of te.zeilen) { const h = z.gr * (z.betont ? 1.16 : 1.1); if (z.betont) { s.knallY = y + h / 2; break; } y += h; } // hier platzen die Splitter
     }
     if (s.bild?.art === 'zahl' && s.stoesse[0]) s.bild = { ...s.bild, bis: s.stoesse[0] - s.start };
   });
@@ -317,16 +320,22 @@ export function gestalte(plan) {
     if (s.anordnung !== 'normal' || !stoss || s.ende - stoss < 0.5 || s.ende - s.start < 1.7 || i % 4 === 1) return;
     s.wende = stoss - 0.03; s.look2 = f.find(x => x !== s.look && x !== plan.szenen[i + 1]?.look);
   });
+  // Lange Szenen bekommen eine zweite Stufe auf einem Schlag der Musik, damit das Bild nie länger als etwa 1,5 Sekunden gleich bleibt.
+  plan.szenen.forEach(s => {
+    if (!s.bild || s.ende - s.start < 1.9) return;
+    const ziel = s.start + (s.ende - s.start) * 0.55, ruhig = x => [s.wende, ...s.stoesse].every(y => Math.abs(x - y) > 0.4), bei = (plan.takt?.schlaege || []).filter(x => x > s.start + 0.8 && x < s.ende - 0.6 && ruhig(x)).sort((a, b) => Math.abs(a - ziel) - Math.abs(b - ziel))[0];
+    if (bei != null) s.bild = { ...s.bild, sprung: bei - s.start };
+  });
   return plan;
 }
 
 let A = null, B = null;
 export function zeichnePower(g, t, plan, bilder) {
   male(g, t, plan, bilder);
-  const { blitz } = dropNah(plan, t), q = (t - (plan.drop ?? -9)) / 0.7; if (q < 0 || q >= 1) return;
+  const { blitz } = dropNah(plan, t), q = (t - (plan.drop ?? -9)) / 0.7; konfetti(g, t - (plan.drop ?? -9), [plan.flaechen[1].grund, ROT, HELL, BLAU]); if (q < 0 || q >= 1) return;
   g.save(); g.lineCap = 'butt'; // Druckwelle läuft nach außen
   for (const [i, farbe] of [DUNKEL, HELL, ROT].entries()) { const p = klemm(q * 1.35 - i * 0.12); if (p <= 0 || p >= 1) continue; g.globalAlpha = 1 - p; g.strokeStyle = farbe; g.lineWidth = 90 * (1 - p) + 6; g.beginPath(); g.arc(W / 2, H * 0.5, 60 + 1250 * aus(p), 0, 7); g.stroke(); }
-  g.restore(); if (!blitz) return;
+  g.restore(); if (q < 0.26) stoerung(g, g.canvas, 0.55 * (1 - q / 0.26), Math.floor(t * 30), [plan.flaechen[1].grund, ROT, HELL]); if (!blitz) return;
   g.save(); g.globalAlpha = 0.75 * blitz; g.fillStyle = HELL; g.fillRect(0, 0, W, H); g.restore();
 }
 function male(g, t, plan, bilder) {
@@ -337,16 +346,6 @@ function male(g, t, plan, bilder) {
   if (!wechsel) { szene(g, plan, nr, t, bilder); return; }
   A = A || flaeche(W, H); B = B || flaeche(W, H);
   szene(A.getContext('2d'), plan, wechsel - 1, t, bilder); szene(B.getContext('2d'), plan, wechsel, t, bilder);
-  const zeit = q => klemm((q - plan.szenen[wechsel].start) / WISCH + 0.5), p = beide(zeit(t)), art = plan.szenen[wechsel].wisch;
-  if (art === 'streifen') {
-    g.drawImage(A, 0, 0); for (let i = 0; i < 8; i++) { const q = beide(zeit(t) * 1.6 - i * 0.075); if (q > 0) { const h = H / 8, b = Math.ceil(W * q); if (i % 2) g.drawImage(B, W - b, i * h, b, h, W - b, i * h, b, h); else g.drawImage(B, 0, i * h, b, h, 0, i * h, b, h); } } return;
-  }
-  const n = 7; // Bewegungsunschärfe: mehrere Zwischenbilder mitteln
-  for (let i = 0; i < n; i++) {
-    const q = beide(zeit(t - i / n / 30)); g.globalAlpha = 1 / (i + 1);
-    if (art === 'zoom') { const bild = p < 0.5 ? A : B, z = p < 0.5 ? 1 + 3.4 * q * q : 1 + 1.6 * (1 - q) ** 2; g.drawImage(bild, W / 2 - W * z / 2, H / 2 - H * z / 2, W * z, H * z); } else {
-      const [dx, dy] = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], runter: [0, 1] }[art]; g.drawImage(A, dx * W * q, dy * H * q); g.drawImage(B, dx * W * (q - 1), dy * H * (q - 1));
-    }
-  }
-  g.globalAlpha = 1;
+  const neu = plan.szenen[wechsel], zeit = q => klemm((q - neu.start) / WISCH + 0.5);
+  maleUebergang(g, neu.wisch, A, B, zeit, t, [ROT, plan.flaechen[1].grund, DUNKEL], neu.bildY || H / 2);
 }
