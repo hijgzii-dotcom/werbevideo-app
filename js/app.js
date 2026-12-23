@@ -1,5 +1,5 @@
 import { starteScout, bewerte, GEWICHTE } from './scout.js';
-import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE } from './themen.js';
+import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
@@ -353,7 +353,9 @@ function zeigeThemen(erg) {
   const box = $('#themenErgebnis'); box.replaceChildren(el('h2', 'abschnitt', 'Deine besten Themen'));
   const namen = { luecke: 'Inhaltslücke', viral: 'Gefragt', passend: 'Machbar' };
   const woher = { A: 'Creator Search Insights', B: 'Google Trends', C: 'Trend- und Wissensseiten', D: 'Idee der KI' };
-  erg.ideen.slice(0, 5).forEach((t, i) => {
+  const ideen = erg.ideen.filter(fuerAlle); // alte Listen können noch Creator-Tipps enthalten
+  if (!ideen.length) box.append(el('p', 'hinweis', 'Die alte Liste passt nicht mehr. Tippe auf „Themen suchen“.'));
+  ideen.slice(0, 5).forEach((t, i) => {
     const k = el('article', 'karte produkt'), kopf = el('div', 'kopf');
     kopf.append(el('span', 'rang', `#${i + 1}`), el('h2', null, t.thema), el('span', 'punkte', `${t.punkte} P`));
     const balken = el('div', 'balken');

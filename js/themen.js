@@ -18,6 +18,9 @@ export const STILE = {
 // Nur diese Stile kann „Video machen“ schon bauen. Themen für andere Stile würden als Erklärvideo nicht funktionieren.
 export const FERTIGE_STILE = ['erklaer'];
 const trendsUrl = land => `https://trends.google.com/trending?geo=${land}&hours=168&sort=search-volume`;
+// Tipps für Creator und Bildbearbeitung sind für normale Zuschauer langweilig. Die KI schlägt sie trotz Verbot manchmal vor.
+const NUR_CREATOR = /you ?tube|tik ?tok|instagram|cap ?cut|canva|photoshop|premiere pro|after effects|\bcreators?\b|\bcontent (creat|idea|plan)|subscribe|abonn|follower|hashtag|thumbnail|overlay|motion graphics?|showreel|\bintro\b|template|vorlage|green ?screen|video ?(edit|schnitt|bearbeit)|\b(photo|reel|clip)s? edit|\bediting (app|tip|trick|soft)|untertitel|subtitles?/i;
+export const fuerAlle = i => !NUR_CREATOR.test(`${i.thema} ${i.suchbegriff || ''}`);
 const klemm = x => Math.max(0, Math.min(10, Number.isFinite(+x) ? +x : 0));
 
 // ---------- Inhaltslücke
@@ -153,7 +156,7 @@ export async function starteThemenScout(einstellungen, insightsText, logbuch, me
   const r = await frageKI(einstellungen, [{ role: 'system', content: system(en, wo) }, { role: 'user', content: ideenPrompt(insights, trends, quellen.slice(0, zuKurz), stile, schonGemacht, en, landName) }], { temperatur: 0.6 });
   const gesehen = new Set();
   let ideen = (Array.isArray(r.daten?.ideen) ? r.daten.ideen : []).filter(i => {
-    if (!i || !i.thema || i.heikel === true || (i.wissen != null && klemm(i.wissen) < 6)) return false;
+    if (!i || !i.thema || i.heikel === true || (i.wissen != null && klemm(i.wissen) < 6) || !fuerAlle(i)) return false;
     const n = normName(i.thema);
     if (gesehen.has(n) || schonGemacht.some(s => normName(s) === n)) return false;
     gesehen.add(n); return true;

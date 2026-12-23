@@ -117,7 +117,7 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const flaeche = document.createElement('canvas'); flaeche.width = W * faktor; flaeche.height = H * faktor;
   const g = flaeche.getContext('2d', { alpha: false }); g.setTransform(faktor, 0, 0, faktor, 0, 0);
   const ausgabe = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() });
-  const bild = new mb.CanvasSource(flaeche, { codec, bitrate }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
+  const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
   const male = plan.stil === 'power' ? zeichnePower : zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
@@ -153,6 +153,9 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
   catch (e) { if (abbruch?.aborted) throw e; gruende.push(e.message); melde(e.message); }
   return { ...await sprich(gesprochen, { stimmen, melde, sprache: skript.sprache }), stimme: 'geraet', hinweis: gruende.join(' ') };
 }
+
+// Höchstens etwa 25 MB, sonst nehmen Chats und Vorschauen das Video nicht an. TikTok rechnet es ohnehin noch einmal klein.
+const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei } = {}) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }

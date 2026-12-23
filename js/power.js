@@ -254,7 +254,8 @@ function szene(g, plan, nr, t, bilder) {
   if (s.anordnung === 'tafeln') { // jeder Satz bekommt seinen eigenen Streifen
     const n = s.saetze.length, h = H / n, tafel = [1, 2, 0].map(i => plan.flaechen[i]);
     s.saetze.forEach((satz, i) => {
-      const f = tafel[i % 3], p = aus((t - satz.start + 0.12) / 0.2); if (p <= 0) return;
+      // Alle Streifen fahren gleich zu Beginn ein, sonst ist das Bild lange fast leer. Der Text kommt, wenn er gesprochen wird.
+      const f = tafel[i % 3], p = aus((u - i * 0.12) / 0.2); if (p <= 0) return;
       g.save(); g.translate((i % 2 ? -1 : 1) * W * (1 - p), 0); g.fillStyle = f.grund; g.fillRect(0, i * h, W, h + 1); g.beginPath(); g.rect(0, i * h, W, h); g.clip();
       const text = satz.text, my = i * h + h / 2; maleText(g, text, 70, my - text.hoehe / 2, t, f, { mitte: true, bMax: 940 }); g.restore();
     });

@@ -82,23 +82,24 @@ Vorschlag für den Anfang: ${thema.hook || '-'}
 Ein Sprecher ruft kurze, starke Sätze. Jede Szene zeigt groß genau das, was er sagt.
 Schreib 16 bis 20 Szenen mit zusammen 75 bis 100 Wörtern. Pro Szene 2 bis 9 Wörter, ganz selten bis 12. Jeder Satz endet mit Punkt, Ausrufezeichen oder Fragezeichen.
 Setz in jeder Szene das wichtigste Wort zwischen Sternchen, zum Beispiel: "${en ? 'Your body gets *used* to it.' : 'Dein Körper *gewöhnt* sich daran.'}" Nur 1 Betonung pro Satz, höchstens 2 Wörter.
-Schreib Abkürzungen aus, keine Klammern, keine Emojis im Text. Fang nicht mit ${en ? '"Hello" oder "Did you know"' : '"Hallo" oder "Wusstest du"'} an.
+Schreib für Leute, die noch nie von dem Thema gehört haben: nur einfache Alltagswörter, keine Fachwörter, keine Abkürzungen (nicht "CTA"), keine Klammern, keine Emojis im Text. Fang nicht mit ${en ? '"Hello" oder "Did you know"' : '"Hallo" oder "Wusstest du"'} an.
 
 Aufbau:
-1. Sofort mitten ins Thema, 2 bis 3 Szenen, die neugierig machen.
+1. Szene 1 hat höchstens 7 Wörter und ist eine überraschende Behauptung oder Frage, die jeden betrifft. Keine Werbung für das Video, kein "Willst du ...?". Erst am Ende kommt die Auflösung.
+   Jede Szene bringt etwas Neues und Genaues. Leere Sätze wie "Timing ist alles" oder "Es ist einfacher, als du denkst" sind verboten.
 2. Schritt für Schritt erklären, was passiert und warum. Dazwischen eine überraschende Wendung ("${en ? 'But here is the *catch.*' : 'Aber jetzt kommt der *Haken.*'}").
 3. Einmal der innere Schweinehund oder ein typischer Gedanke als erfundenes Zitat in ${en ? '“…”' : '„…“'} mit "stimme":"jammern", danach eine laute Antwort. Niemals Zitate von echten Personen.
 4. Vorletzter Teil: ein Satz, der motiviert und zum Thema passt.
 5. Ganz am Ende: eine Frage, die man in die Kommentare schreibt, und die Bitte, das Video mit jemandem zu teilen, der das hören muss.
 
 "stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal) oder "jammern" (nur das Zitat).
-Zu jeder Szene gehört ein "bild". Wechsle ständig ab, nie zweimal hintereinander das gleiche:
+Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
 - Strichfigur: {"art":"figur","pose":"jubelt"}   pose: "steht", "muede", "jubelt", "rennt", "schreit", "sitzt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
-- Zahl aus den Quellen, die auch gesagt wird: {"art":"zahl","wert":70,"einheit":"%"}
+- Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
 - Verlauf: {"art":"kurve","form":"abflachend","icon":"💪"}   form: "abflachend", "steigend", "fallend"
-- Farbtafeln, wenn die Szene aus genau 3 sehr kurzen Sätzen besteht: {"art":"tafeln"}
+- Farbtafeln, wenn die Szene aus genau 3 Sätzen mit je 1 bis 2 Wörtern besteht: {"art":"tafeln"}
 - Zettel für 3 kurze Tipps oder Punkte: {"art":"liste"}
 Benutze mindestens 3 verschiedene Arten und nimm Emojis, die Gegenstände zeigen.
 
@@ -165,11 +166,23 @@ export function saubererBeat(s) {
   const b = s.bild || {}, icons = (Array.isArray(b.icons) ? b.icons : []).filter(x => istEmoji(String(x))).slice(0, 2).map(x => emoji(x));
   const symbol = { art: 'icon', icon: emoji(b.icon), icons, effekt: EFFEKTE.includes(b.effekt) ? b.effekt : 'puls' }; let bild = symbol;
   if (b.art === 'figur') bild = { art: 'figur', pose: POSEN.includes(b.pose) ? b.pose : 'steht', staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
-  else if (b.art === 'zahl' && zahl(b.wert) != null) bild = { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
+  else if (b.art === 'zahl') bild = !zahlGesagt(zahl(b.wert), text) ? null : { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
   else if (b.art === 'kalender') bild = { art: 'kalender', tage: Math.max(1, Math.min(9999, Math.round(zahl(b.tage) ?? 30))) };
   else if (b.art === 'kurve' && ['abflachend', 'steigend', 'fallend'].includes(b.form)) bild = { art: 'kurve', form: b.form, icon: b.icon ? emoji(b.icon) : '' };
   else if (['tafeln', 'liste'].includes(b.art)) { const n = saetzeVon(text).length; bild = n > 1 && n < 5 ? { art: b.art } : null; } // sonst füllt der Text das ganze Bild
   return { text, stimme: STIMMEN.includes(s.stimme) ? s.stimme : 'laut', bild };
+}
+// Eine große Zahl im Bild ergibt nur Sinn, wenn der Satz sie auch nennt („Level up!“ mit einer 1 daneben verwirrt nur).
+const ZAHLWORT = /zig|ßig|hundert|tausend|million|milliard|hälfte|viertel|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|billion|half|quarter/i;
+const zahlGesagt = (wert, text) => wert != null && (wert > 3 || !Number.isInteger(wert)) && (['de', 'en'].some(l => zahlenIn(text, l).includes(String(wert)) || new RegExp(`(^|[^a-zäöüß])${WORTE[l][wert] || '#'}`, 'i').test(text)) || (wert > 10 && ZAHLWORT.test(text)));
+// Szenen ganz ohne Bild wirken leer. Ab 4 Wörtern spricht dort eine Figur, nie zweimal hintereinander in derselben Haltung.
+function ohneLeere(szenen) {
+  szenen.forEach((s, i) => {
+    if (s.bild || s.text.split(/\s+/).length < 4) return;
+    const daneben = [szenen[i - 1], szenen[i + 1]].map(x => x?.bild?.pose);
+    s.bild = { art: 'figur', pose: (s.stimme === 'staunt' ? ['steht', 'schreit', 'jubelt'] : ['schreit', 'steht', 'jubelt']).find(p => !daneben.includes(p)), staerke: 2 };
+  });
+  return szenen;
 }
 // Ohne Aufruf am Ende fehlt das Wichtigste für Kommentare und geteilte Videos.
 const AUFRUF = {
@@ -245,7 +258,7 @@ export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
   } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
 
   // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
-  if (power) szenen = mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache);
+  if (power) szenen = ohneLeere(mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache));
   else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegt({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
