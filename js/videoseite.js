@@ -49,9 +49,9 @@ async function arbeite(tun, nochmal) {
 
 const baue = entwurf => arbeite(async (melde, signal) => {
   await loescheVideo();
-  const v = await baueVideo(entwurf.skript, melde, signal);
+  const v = await baueVideo(entwurf.skript, melde, signal, S.googleZugang());
   if (signal.aborted) return;
-  await merkeVideo(v.blob);
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || '';
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', idee: t.idee, hook: t.hook, punkte: t.punkte });
@@ -86,6 +86,8 @@ function zeigeFertig(entwurf, blob) {
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
   const karte = el('div', 'karte'); karte.append(video);
 
+  if (entwurf.stimme === 'google') karte.append(el('p', 'klein-text abstand', 'Gesprochen von Google.'));
+  else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal mit Google.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));

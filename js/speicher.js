@@ -2,10 +2,11 @@
 const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', entwurf: 'wva.videoEntwurf' };
 
 export const STANDARD = {
-  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '' },
+  schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
   videoStil: 'power',
+  googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md
   plan: { stand: 2, werbung: 2, normal: 2, stile: ['erklaer', 'grafik', 'kibild'] },
 };
 
@@ -14,7 +15,9 @@ const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 // Der alte Standardplan (3 + 2, noch ohne stand) wird einmal auf den neuen (2 + 2) umgestellt. Selbst gewählte Pläne bleiben.
 const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { ...p, werbung: 2 } : p || {});
-export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
+export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
+// Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
+export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);
 export const zumLogbuch = eintrag => { const l = ladeLogbuch(); l.unshift({ ...eintrag, datum: new Date().toISOString() }); schreib(K.log, l); return l; };

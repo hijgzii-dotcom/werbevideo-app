@@ -1,7 +1,8 @@
 // Baut aus dem Drehbuch das fertige Video: Stimme, Musik, Bilder, MP4. Alles auf dem Gerät, nichts wird hochgeladen.
 import { sprich, stimmeSchliessen, saetzeAus } from './stimme.js';
 import { sprechbar } from './skript.js';
-import { zerlege, saetzeVon } from './sprechtext.js';
+import { sprichGoogle } from './googlestimme.js';
+import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
 import { mischePower } from './powerton.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
@@ -15,7 +16,6 @@ function sprechbereich(ton, rate) {
   let a = 0, b = ton.length - 1; while (a < b && Math.abs(ton[a]) < 0.012) a++; while (b > a && Math.abs(ton[b]) < 0.012) b--;
   return [a / rate, (b + 1) / rate];
 }
-const gewicht = w => { const z = (w.match(/\d/g) || []).length; return w.length - z + z * 3 + 1.5 + (/[,;:]$/.test(w) ? 2 : 0); };
 
 export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
   let t = VORLAUF, nr = 0; const szenen = [], stuecke = [], woerter = [];
@@ -132,7 +132,21 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   return { blob: new Blob([ausgabe.target.buffer], { type: 'video/mp4' }), breite: flaeche.width, hoehe: flaeche.height, codec };
 }
 
-export async function baueVideo(skript, melde = () => {}, abbruch) {
+// Google betont GROSS geschriebene Wörter. Kurze Wörter bleiben klein, sonst werden sie buchstabiert.
+const mitBetonung = text => { const s = []; for (const w of zerlege(text)) (s[w.satz] ||= []).push(w.betont && /\p{L}{4}/u.test(w.wort) && !/\d/.test(w.wort) ? w.wort.toUpperCase() : w.wort); return s.filter(Boolean).map(x => x.join(' ')); };
+
+// google: { key, stimme } oder nichts. Klappt es dort nicht, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
+async function spricheAlles(skript, gesprochen, stimmen, power, { google, melde, abbruch }) {
+  let hinweis = '';
+  if (google?.key) {
+    const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(sprechbar) : gesprochen;
+    try { return { ...await sprichGoogle(texte, { ...google, stimmen, art: power ? 'power' : 'ruhig', melde, abbruch }), stimme: 'google' }; }
+    catch (e) { if (abbruch?.aborted) throw e; hinweis = e.message; melde(`${hinweis} Es spricht die eingebaute Stimme.`); }
+  }
+  return { ...await sprich(gesprochen, { stimmen, melde }), stimme: 'geraet', hinweis };
+}
+
+export async function baueVideo(skript, melde = () => {}, abbruch, google) {
   let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
   try {
     const power = skript.stil === 'power', saetze = skript.szenen.map(s => (power ? saetzeVon(s.text) : saetzeAus(s.text))), gesprochen = saetze.flat().map(sprechbar);
@@ -141,11 +155,11 @@ export async function baueVideo(skript, melde = () => {}, abbruch) {
     const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
     gestoppt.catch(() => {});
     const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
-    const { ton, rate, laute } = await Promise.race([sprich(gesprochen, { stimmen, melde }), gestoppt]).finally(stimmeSchliessen);
+    const { ton, rate, laute, stimme, hinweis } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { google, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
     if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
     const plan = power ? bauePowerplan(skript, ton, rate, laute) : baueZeitplan(skript, saetze, ton, rate);
     melde('Bilder und Musik werden vorbereitet …');
     const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer };
+    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stimme, hinweis };
   } finally { try { await wach?.release(); } catch { /* egal */ } }
 }

@@ -12,4 +12,6 @@ export function zerlege(text) {
   }
   return woerter;
 }
+// Wie lange dauert ein Wort ungefähr? Zahlen spricht man länger, als sie aussehen.
+export const gewicht = w => { const z = (w.match(/\d/g) || []).length; return w.length - z + z * 3 + 1.5 + (/[,;:]$/.test(w) ? 2 : 0); };
 export const saetzeVon = text => { const s = []; for (const w of zerlege(text)) (s[w.satz] ||= []).push(w.wort); return s.filter(Boolean).map(x => x.join(' ')); };

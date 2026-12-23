@@ -3,6 +3,7 @@ import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWI
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
+import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -25,9 +26,10 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 // ---------- Einstellungen
 function ladeFormular() {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'apify', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
+  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil;
+  $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
   document.querySelectorAll('.stile input').forEach(c => { c.checked = e.plan.stile.includes(c.value); });
 }
@@ -39,15 +41,39 @@ function zeigeTagesplan() {
 }
 $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
-  for (const k of ['firecrawl', 'jina', 'apify', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
+  for (const k of ['firecrawl', 'jina', 'apify', 'google', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
-  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value;
+  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
   S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
   $('#gespeichert').textContent = 'Gespeichert.';
   pruefeSchluessel(); testeSchluessel();
+});
+
+// ---------- Google-Stimme: erst nach dem Öffnen von …/#google-stimme sichtbar. In einer App für andere Leute
+// in der EU erlaubt Google nur bezahlte Schlüssel, darum wird sie nicht allen angeboten.
+$('#googleName').append(...Object.entries(STIMMEN_GOOGLE).map(([gruppe, namen]) => { const g = el('optgroup'); g.label = gruppe; g.append(...Object.entries(namen).map(([n, wie]) => { const o = el('option', null, `${n} (${wie})`); o.value = n; return o; })); return g; }));
+function googleFreischalten() {
+  if (location.hash !== '#google-stimme') return;
+  const e = S.ladeEinstellungen(); e.googleStimme.frei = true; S.speichereEinstellungen(e);
+  history.replaceState(null, '', location.pathname); ladeFormular();
+  document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#googleBereich').scrollIntoView();
+}
+addEventListener('hashchange', googleFreischalten);
+const PROBE = ['Morgen? GIBT ES NICHT!', 'Du sagst jeden Tag: Ich fange morgen an.', 'Und was passiert? Nichts!', 'Steh auf! Fünfzig LIEGESTÜTZE. Jetzt!'];
+let probeUrl = null;
+$('#googleProbe').addEventListener('click', async () => {
+  const key = $('#k-google').value.trim(), stimme = $('#googleName').value, status = $('#googleStatus'), knopf = $('#googleProbe'), ton = $('#googleTon');
+  if (!key) { status.textContent = 'Füge zuerst den Google-Schlüssel ein.'; return; }
+  knopf.disabled = true; status.textContent = `${stimme} spricht … (kann eine halbe Minute dauern)`;
+  try {
+    const art = $('#videoStil').value, { ton: teile, rate } = await sprichGoogle(PROBE, { key, stimme, art, stimmen: PROBE.map(() => (art === 'power' ? 'laut' : 'ruhig')) });
+    if (probeUrl) URL.revokeObjectURL(probeUrl);
+    ton.src = probeUrl = URL.createObjectURL(alsWav(teile, rate)); ton.classList.remove('versteckt'); status.textContent = `Das ist ${stimme}. Gefällt sie dir, tippe unten auf „Speichern“.`;
+    ton.play().catch(() => {}); // sonst tippt man selbst auf Abspielen
+  } catch (e) { status.textContent = `${e.message}${e.art === 'limit' ? ' Versuche es morgen wieder.' : ''}`; } finally { knopf.disabled = false; }
 });
 async function testeSchluessel() {
   const ul = $('#schluesselTest'); ul.replaceChildren(el('li', null, 'Schlüssel werden geprüft …'));
@@ -270,4 +296,5 @@ function zeigeLogbuch() {
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
+googleFreischalten();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

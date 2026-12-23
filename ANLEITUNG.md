@@ -42,6 +42,9 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
 2. Die App liest im Internet und bei Wikipedia nach, eine KI schreibt das Drehbuch, eine zweite prüft die Fakten. Kosten: ca. 5 Firecrawl-Punkte.
 3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 110 MB, am besten im WLAN.
    Unter Einstellungen > „Art der Erklärvideos“ gibt es „Power“ (laute Stimme, schnelle Schnitte, große Wörter) und „Ruhig“ (normale Stimme, Untertitel).
+   Google-Stimme (nur für eigene Videos): https://hijgzii-dotcom.github.io/werbevideo-app/#google-stimme öffnen, Schlüssel von https://aistudio.google.com/apikey einfügen, Stimme anhören, speichern.
+   Gratis sind ca. 10 Aufnahmen am Tag, ein Video braucht eine. Ist das Limit erreicht, spricht die eingebaute Stimme.
+   Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel, darum ist der Bereich ohne den Link versteckt.
 4. Ansehen, „Teilen“ antippen und TikTok wählen. Text und Hashtags lassen sich kopieren.
 5. Stimmt etwas nicht: „Texte ändern und neu bauen“. Das kostet keine Punkte. Wörter zwischen Sternchen (*stark*) werden betont.
 
