@@ -8,7 +8,7 @@ import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
 import { DIENSTE, HOECHSTENS, kennung } from './hauptstimmen.js';
 import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
-import { TOP, HINWEIS } from './topstimmen.js';
+import { TOP, SPRACHEN } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld } from './laender.js';
 import * as S from './speicher.js';
 
@@ -105,26 +105,26 @@ $('#googleProbe').addEventListener('click', () => {
 });
 
 // ---------- Hauptstimmen
-fuelleLaender($('#topLand'));
+$('#topLand').replaceChildren(...Object.entries(TOP).map(([code, l]) => new Option(l.name, code)));
 const INFO = {
-  top: 'Viel benutzte ElevenLabs-Stimmen, passend zu lauten Videos. Für fast alle brauchst du bei ElevenLabs einen bezahlten Plan.',
+  top: 'Beliebte Stimmen mit viel Betonung. Für die von ElevenLabs brauchst du dort einen bezahlten Plan, für die von Qwen Guthaben bei OpenRouter.',
   qwen: 'Nutzt deinen OpenRouter-Schlüssel. Das Anhören ist kostenlos, für Aufnahmen brauchst du dort Guthaben.',
   qwengratis: 'Kostenlos über die Testseite von Qwen. Ohne Schlüssel ist ungefähr eine Aufnahme am Tag möglich, auch ein Test zählt mit.',
   elevenlabs: 'Zum Geldverdienen brauchst du dort einen bezahlten Plan. Der Gratis-Plan ist nur zum Testen.',
 };
 const angebot = { top: [], qwen: STIMMEN_QWEN, qwengratis: STIMMEN_QWENGRATIS, elevenlabs: [] };
 const gewaehlt = () => { const dienst = $('#stDienst').value, v = angebot[dienst].find(x => x.id === $('#stName').value); return v && { dienst, ...v }; };
+// Warnung, wenn eine Stimme nicht zur Sprache der Videos passt
+const fremd = s => s && s !== $('#videoSprache').value && (['de', 'en'].includes(s) ? `Achtung: Deine Videos sind gerade auf ${SPRACHEN[$('#videoSprache').value]}, dafür nimmt der Bot diese Stimmen nicht.` : `Videos auf ${SPRACHEN[s]} kann der Bot noch nicht bauen. Anhören geht schon.`);
 function zeigeDienst() {
-  const dienst = $('#stDienst').value, sprache = $('#videoSprache').value, land = $('#topLand').value; angebot.top = TOP[land];
+  const dienst = $('#stDienst').value, sprache = $('#videoSprache').value, land = $('#topLand').value; angebot.top = TOP[land].stimmen.map(v => ({ ...v, sprache: TOP[land].sprache }));
   const liste = angebot[dienst].filter(v => dienst === 'top' || !v.sprache || v.sprache === sprache);
-  const falsch = dienst === 'top' && LAENDER[land].sprache !== sprache && `Achtung: Deine Videos sind gerade auf ${sprache === 'en' ? 'Englisch' : 'Deutsch'}, dafür nimmt der Bot diese Stimmen nicht.`;
-  $('#stInfo').textContent = [INFO[dienst], dienst === 'top' && HINWEIS[land], falsch].filter(Boolean).join(' '); document.querySelectorAll('#stimmenBereich [data-dienst]').forEach(d => d.classList.toggle('versteckt', !d.dataset.dienst.split(' ').includes(dienst)));
-  $('#stName').replaceChildren(...(liste.length ? liste : [{ id: '', name: 'Tippe zuerst auf „Meine Stimmen laden“' }]).map(v => { const o = el('option', null, v.name); o.value = v.id; return o; }));
+  const falsch = dienst === 'top' && fremd(TOP[land].sprache);
+  $('#stInfo').textContent = [INFO[dienst], dienst === 'top' && TOP[land].hinweis, falsch].filter(Boolean).join(' '); document.querySelectorAll('#stimmenBereich [data-dienst]').forEach(d => d.classList.toggle('versteckt', !d.dataset.dienst.split(' ').includes(dienst)));
+  $('#stName').replaceChildren(...(liste.length ? liste : [{ id: '', name: 'Tippe zuerst auf „Meine Stimmen laden“' }]).map(v => { const o = el('option', null, dienst === 'top' ? `${v.name} · ${DIENSTE[v.dienst].name}` : v.name); o.value = v.id; return o; }));
   zeigeStimmknoepfe();
 }
-function zeigeStimmknoepfe() {
-  const seite = gewaehlt()?.seite; $('#stSeite').classList.toggle('versteckt', !seite); if (seite) $('#stSeite').href = seite;
-  $('#stHoeren').classList.toggle('versteckt', !gewaehlt()?.vorschau); $('#stStatus').textContent = ''; $('#stTon').pause(); $('#stTon').classList.add('versteckt');
+function zeigeStimmknoepfe() { $('#stHoeren').classList.toggle('versteckt', !gewaehlt()?.vorschau); $('#stStatus').textContent = ''; $('#stTon').pause(); $('#stTon').classList.add('versteckt');
 }
 function zeigeHauptstimmen() {
   const { hauptstimmen } = S.ladeEinstellungen();
@@ -144,6 +144,7 @@ $('#stHoeren').addEventListener('click', () => {
 // Prüft Stimme und Schlüssel. Fehlt etwas, steht es im Status.
 function bereit() {
   const v = gewaehlt(), status = $('#stStatus'); if (!v) { status.textContent = 'Wähle zuerst eine Stimme aus.'; return null; }
+  if (fremd(v.sprache)) { status.textContent = fremd(v.sprache); return null; }
   const d = DIENSTE[v.dienst], key = $(`#k-${d.schluessel}`).value.trim();
   if (!key && !d.freiwillig) { status.textContent = `Füge zuerst den Schlüssel von ${v.dienst === 'qwen' ? 'OpenRouter weiter oben' : d.name} ein.`; return null; }
   return { v, d, key };
@@ -161,10 +162,10 @@ $('#stDazu').addEventListener('click', () => {
   S.speichereEinstellungen(e); zeigeHauptstimmen(); status.textContent = `${name} ist jetzt eine Hauptstimme (${e.hauptstimmen.length} von ${HOECHSTENS}).`;
 });
 $('#topAlle').addEventListener('click', () => {
-  const b = bereit(); if (!b) return;
-  const e = S.ladeEinstellungen(); if (e.hauptstimmen.length && !confirm('Deine jetzigen Hauptstimmen werden ersetzt. Weiter?')) return;
-  S.speichereEinstellungen({ ...e, hauptstimmen: angebot.top.map(({ dienst, id, name, sprache }) => ({ dienst, id, name, sprache })), schluessel: { ...e.schluessel, elevenlabs: b.key } });
-  zeigeHauptstimmen(); $('#stStatus').textContent = 'Fertig. Diese 8 Stimmen wechseln sich jetzt ab.';
+  const status = $('#stStatus'), warnung = fremd(angebot.top[0].sprache); if (warnung) { status.textContent = warnung; return; }
+  const e = S.ladeEinstellungen(), elevenlabs = $('#k-elevenlabs').value.trim(); if (e.hauptstimmen.length && !confirm('Deine jetzigen Hauptstimmen werden ersetzt. Weiter?')) return;
+  S.speichereEinstellungen({ ...e, hauptstimmen: angebot.top.map(({ dienst, id, name, sprache }) => ({ dienst, id, name, sprache })), schluessel: { ...e.schluessel, elevenlabs } });
+  zeigeHauptstimmen(); status.textContent = `Fertig. Diese ${angebot.top.length} Stimmen wechseln sich jetzt ab.${elevenlabs ? '' : ' Die von ElevenLabs überspringt der Bot, bis du dort den Schlüssel einträgst.'}`;
 });
 $('#elevenLaden').addEventListener('click', async () => {
   const key = $('#k-elevenlabs').value.trim(), status = $('#stStatus'), knopf = $('#elevenLaden');
