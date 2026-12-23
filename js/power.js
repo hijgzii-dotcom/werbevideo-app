@@ -30,6 +30,8 @@ const messer = () => (messer.g ||= flaeche(8, 8).getContext('2d'));
 const breite = (t, gr, font = SCHRIFT) => { const g = messer(); g.font = `100px ${font}`; return g.measureText(t).width * gr / 100; };
 
 // Teilt die Wörter in Zeilen: normale Wörter kleiner, betonte füllen fast die ganze Breite.
+// Sprechblase: die Figur im Video redet selbst, entweder ihr innerer Gedanke oder die Zwischenfrage des Zuschauers.
+const istZitat = s => s.stimme === 'jammern' || s.stimme === 'frage';
 function setzeText(woerter, bMax, hMax, zitat) {
   const font = zitat ? ZITAT : SCHRIFT, gross = w => (zitat ? w.wort : w.wort.toUpperCase());
   for (let f = 1; ; f -= 0.06) {
@@ -111,15 +113,17 @@ function gesicht(g, x, y, r, l, art, t, blick = 0) {
   if (art === 'muede') for (const s of [-1, 1]) { g.beginPath(); g.moveTo(ax + s * r * 0.35 - r * 0.15, y - r * 0.1); g.lineTo(ax + s * r * 0.35 + r * 0.15, y - r * 0.05); g.stroke(); }
   else for (const s of [-1, 1]) { g.beginPath(); g.ellipse(ax + s * r * 0.34, y - r * 0.12, r * 0.12, auf ? r * 0.17 : r * 0.03, 0, 0, 7); g.fill(); if (art === 'wut') { g.beginPath(); g.moveTo(ax + s * r * 0.58, y - r * 0.5); g.lineTo(ax + s * r * 0.16, y - r * 0.32); g.stroke(); } }
   if (art === 'freude') { g.beginPath(); g.arc(ax, y + r * 0.16, r * 0.42, 0.1, Math.PI - 0.1); g.closePath(); g.fill(); }
+  else if (art === 'staunt') { g.beginPath(); g.ellipse(ax, y + r * 0.45, r * 0.15, r * 0.2, 0, 0, 7); g.fill(); }
   else if (art === 'wut') { g.beginPath(); g.ellipse(ax, y + r * 0.45, r * 0.26, r * (0.16 + 0.12 * Math.abs(Math.sin(t * 9))), 0, 0, 7); g.fill(); }
   else { g.beginPath(); g.moveTo(ax - r * 0.22, y + r * 0.48); g.lineTo(ax + r * 0.22, y + r * 0.45); g.stroke(); }
 }
 
 const POSEN = {
+  wundert: t => { const z = 14 * Math.sin(t * 5); return { hals: [10, -448], huefte: [0, -245], kopf: [22 + 8 * Math.sin(t * 2.5), -530], haende: [[-205, -405 - z], [205, -405 - z]], fuesse: [[-62, 0], [62, 0]], gesicht: 'staunt' }; },
   steht: t => ({ hals: [0, -452 + 4 * Math.sin(t * 3)], huefte: [0, -247], haende: [[-105, -232], [105, -232]], fuesse: [[-58, 0], [58, 0]], gesicht: 'neutral' }),
   muede: t => ({ hals: [34, -395 + 7 * Math.sin(t * 2)], huefte: [0, -225], kopf: [72, -462 + 10 * Math.sin(t * 2)], haende: [[8, -170], [78, -165]], fuesse: [[-55, 0], [50, 0]], gesicht: 'muede' }),
   jubelt: t => { const s = Math.abs(Math.sin(t * 6.5)) * 70; return { hoch: s, hals: [0, -445], huefte: [0, -240], haende: [[-165, -665 + 16 * Math.sin(t * 13)], [165, -665 - 16 * Math.sin(t * 13)]], fuesse: [[-90 - s * 0.3, s * 0.35], [90 + s * 0.3, s * 0.35]], gesicht: 'freude' }; },
-  rennt: t => { const w = t * 13; return { hoch: Math.abs(Math.sin(w)) * 26, hals: [55, -435], huefte: [0, -240], haende: [[55 + 150 * Math.sin(w), -300 - 40 * Math.cos(w)], [55 - 150 * Math.sin(w), -300 + 40 * Math.cos(w)]], fuesse: [[-150 * Math.sin(w), -70 + 70 * Math.cos(w)], [150 * Math.sin(w), -70 - 70 * Math.cos(w)]], gesicht: 'wut', lauf: true }; },
+  rennt: t => { const w = t * 13; return { hoch: Math.abs(Math.sin(w)) * 26, hals: [55, -435], huefte: [0, -240], haende: [[55 + 150 * Math.sin(w), -300 - 40 * Math.cos(w)], [55 - 150 * Math.sin(w), -300 + 40 * Math.cos(w)]], fuesse: [[-150 * Math.sin(w), -70 + 70 * Math.cos(w)], [150 * Math.sin(w), -70 - 70 * Math.cos(w)]], gesicht: 'neutral', lauf: true }; },
   schreit: t => ({ hals: [18 + 5 * Math.sin(t * 40), -440], huefte: [0, -235], haende: [[-120, -330], [250, -470 + 8 * Math.sin(t * 30)]], fuesse: [[-90, 0], [85, 0]], gesicht: 'wut' }),
   sitzt: t => ({ hals: [-20, -345 + 5 * Math.sin(t * 2)], huefte: [-50, -150], haende: [[90, -200], [105, -190]], fuesse: [[95, 0], [135, 0]], gesicht: 'muede', stuhl: true }),
 };
@@ -171,7 +175,7 @@ export function ladeSchriftPower() {
   return schrift ||= Promise.all([['WvaBreit', 'archivo-breit-900.woff2'], ['WvaZitat', 'dm-serif-italic.woff2']].map(async ([name, datei]) => { document.fonts.add(await new FontFace(name, `url(${lib(datei)})`).load()); })).catch(e => { schrift = null; throw e; });
 }
 export async function ladePower(szenen) {
-  const alle = [...new Set(['🔥', ...szenen.flatMap(s => [s.bild?.icon, ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
+  const alle = [...new Set(['🔥', '❓', ...szenen.flatMap(s => [s.bild?.icon, ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
   await Promise.all(alle.map(async e => {
     const c = flaeche(640, 640), g = c.getContext('2d'), b = await holeSymbol(e);
     if (b) g.drawImage(b, 0, 0, 640, 640); else { g.font = '480px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 320, 340); }
@@ -200,6 +204,7 @@ const BILDER = {
     stosslinien(g, x, y, liegt ? 420 : 330, u / 0.45, l.akzent);
     if (pose === 'zittert') for (let i = 0; i < 3; i++) symbol(g, b, '🔥', i % 2 ? ROT : l.akzent, x - 330 * z + i * 118 * z, y - (20 + 24 * Math.sin(t * 13 + i * 2)) * z, (190 + 46 * Math.sin(t * 17 + i * 3)) * z * p, 0.12 * Math.sin(t * 11 + i));
     figur(g, l, t, x - (liegt ? 55 : 0) * z, y + (liegt ? 210 : 330) * z, (liegt ? 1.02 : 1.08) * z * mische(0.6, 1, p), pose, (s.staerke ?? 2) / 10);
+    if (pose === 'wundert') for (const [i, dx, dy, gr] of [[0, -215, -400, 130], [1, 225, -440, 170], [2, 330, -230, 100]]) symbol(g, b, '❓', i === 1 ? ROT : l.akzent, x + dx * z, y + dy * 0.55 * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
     if (pose === 'schreit') for (let i = 0; i < 3; i++) { const q = (t * 1.8 + i / 3) % 1; g.save(); g.globalAlpha *= (1 - q) * (0.4 + laut); g.strokeStyle = l.akzent; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.arc(x + 80 * z, y - 215 * z, (110 + 230 * q) * z, -0.5, 0.5); g.stroke(); g.restore(); }
   },
   icon(g, s, l, u, d, b, t, laut, x, y, z) {
@@ -274,7 +279,7 @@ function szene(g, plan, nr, t, bilder) {
       g.fillStyle = f.bg; g.fillRect(-br / 2, -te.hoehe / 2 - 28, br, te.hoehe + 56); maleText(g, te, -br / 2, -te.hoehe / 2, 1e6, { ...l, tinte: f.fg, akzent: f.fg }, { mitte: true, bMax: br }); g.restore();
     });
   } else {
-    const zitat = s.stimme === 'jammern';
+    const zitat = istZitat(s);
     if (s.bild) BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, W / 2, s.bildY, s.bildZoom);
     if (zitat) { // Sprechblase
       const te = s.text2, x = 70, y = s.textY - 40, p = feder(u / 0.25); g.save(); g.translate(W / 2, y + te.hoehe / 2); g.scale(p, p); g.translate(-W / 2, -(y + te.hoehe / 2));
@@ -295,7 +300,7 @@ export function gestalte(plan) {
     const n = s.woerter.at(-1).satz + 1; s.anordnung = ['tafeln', 'liste'].includes(s.bild?.art) && n > 1 ? s.bild.art : 'normal'; if (['tafeln', 'liste'].includes(s.bild?.art)) s.bild = null;
     if (s.anordnung !== 'normal') s.saetze = Array.from({ length: n }, (_, k) => { const ws = s.woerter.filter(w => w.satz === k).map(w => (s.anordnung === 'liste' ? { ...w, betont: false } : w)); return { start: ws[0].start, text: setzeText(ws, s.anordnung === 'liste' ? 830 : 900, s.anordnung === 'liste' ? 170 : H / n - 160) }; });
     else {
-      const zitat = s.stimme === 'jammern', te = s.text2 = setzeText(s.woerter, zitat ? 860 : 940, s.bild ? 560 : 1000, zitat);
+      const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 860 : 940, s.bild ? 560 : 1000, zitat);
       const oben = !zitat && s.bild && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
       const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 520 : 690, icon: 730, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: ['liegestuetz', 'zittert'].includes(s.bild?.pose) ? 1.1 : 1.3 }[s.bild?.art] || 1.12);

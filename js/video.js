@@ -42,7 +42,7 @@ export function bauePowerplan(skript, ton, rate, laute = []) {
   skript.szenen.forEach((s, i) => {
     const start = i ? t - 0.1 : 0, woerter = zerlege(s.text), anzahl = woerter.at(-1).satz + 1;
     for (let k = 0; k < anzahl; k++) {
-      const x = ton[nr], [a, b] = sprechbereich(x, rate), ws = woerter.filter(w => w.satz === k), n = laute[nr]?.length === ws.length ? laute[nr] : ws.map(w => gewicht(w.wort)), summe = n.reduce((p, q) => p + q, 0);
+      const x = s.stimme === 'frage' ? hoeher(ton[nr], 1.17) : ton[nr], [a, b] = sprechbereich(x, rate), ws = woerter.filter(w => w.satz === k), n = laute[nr]?.length === ws.length ? laute[nr] : ws.map(w => gewicht(w.wort)), summe = n.reduce((p, q) => p + q, 0);
       stuecke.push({ ton: x, zeit: t - a, von: t, bis: t + b - a, stimme: s.stimme }); let p = 0;
       ws.forEach((w, j) => { w.start = t + (j ? leiseStelle(x, rate, a + (b - a) * p / summe) - a : 0); p += n[j]; });
       t += b - a + (k < anzahl - 1 ? 0.16 : 0); nr++;
@@ -55,6 +55,12 @@ export function bauePowerplan(skript, ton, rate, laute = []) {
     werte.forEach((v, i) => { const j = Math.round(s.zeit * BPS) + i; if (j >= 0 && j < huelle.length) huelle[j] = Math.max(huelle[j], v / max); });
   }
   return gestalte({ stil: 'power', szenen, stuecke, huelle, dauer, saat: saatAus(skript.thema + (skript.variante || 0)) });
+}
+// Der Zuschauer im Video klingt heller und schneller als der Sprecher. So hört man zwei Personen, auch wenn nur eine Stimme spricht.
+function hoeher(ton, faktor) {
+  const neu = new Float32Array(Math.floor(ton.length / faktor));
+  for (let i = 0; i < neu.length; i++) { const p = i * faktor, j = Math.floor(p), r = p - j; neu[i] = ton[j] * (1 - r) + (ton[j + 1] ?? 0) * r; }
+  return neu;
 }
 // Wortgrenze auf die leiseste Stelle in der Nähe schieben
 function leiseStelle(ton, rate, zeit) {

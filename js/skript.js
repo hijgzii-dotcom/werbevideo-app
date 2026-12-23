@@ -70,7 +70,7 @@ ${quellenText(quellen, zeichen)}`;
 }
 
 // ---------- Stil „Power": viele kurze, laute Szenen
-const POSEN = ['steht', 'muede', 'jubelt', 'rennt', 'schreit', 'sitzt', 'liegestuetz', 'zittert'], EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt'];
+const POSEN = ['steht', 'muede', 'jubelt', 'rennt', 'schreit', 'sitzt', 'liegestuetz', 'zittert', 'wundert'], EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt', 'frage'];
 const MIN_POWER = 9, MAX_POWER = 24;
 
 function powerPrompt(thema, quellen, zeichen, sprache) {
@@ -79,23 +79,25 @@ function powerPrompt(thema, quellen, zeichen, sprache) {
 Idee: ${thema.idee || '-'}
 Vorschlag für den Anfang: ${thema.hook || '-'}
 
-Ein Sprecher ruft kurze, starke Sätze. Jede Szene zeigt groß genau das, was er sagt.
-Schreib 16 bis 20 Szenen mit zusammen 75 bis 100 Wörtern. Pro Szene 2 bis 9 Wörter, ganz selten bis 12. Jeder Satz endet mit Punkt, Ausrufezeichen oder Fragezeichen.
+Ein Sprecher redet wie ein aufgeregter Freund, der dir etwas Verrücktes erzählt. Es klingt nie nach Werbung und nie nach Schulbuch. Kurze, starke Sätze, direkt an "${en ? 'you' : 'du'}". Jede Szene zeigt groß genau das, was er sagt.
+Schreib 16 bis 20 Szenen mit zusammen 85 bis 115 Wörtern. Pro Szene 2 bis 9 Wörter, ganz selten bis 12. Jeder Satz endet mit Punkt, Ausrufezeichen oder Fragezeichen.
 Setz in jeder Szene das wichtigste Wort zwischen Sternchen, zum Beispiel: "${en ? 'Your body gets *used* to it.' : 'Dein Körper *gewöhnt* sich daran.'}" Nur 1 Betonung pro Satz, höchstens 2 Wörter.
 Schreib für Leute, die noch nie von dem Thema gehört haben: nur einfache Alltagswörter, keine Fachwörter, keine Abkürzungen (nicht "CTA"), keine Klammern, keine Emojis im Text. Fang nicht mit ${en ? '"Hello" oder "Did you know"' : '"Hallo" oder "Wusstest du"'} an.
 
 Aufbau:
-1. Szene 1 hat höchstens 7 Wörter und ist eine überraschende Behauptung oder Frage, die jeden betrifft. Keine Werbung für das Video, kein "Willst du ...?". Erst am Ende kommt die Auflösung.
+1. Die ersten 3 Szenen sind ein Moment aus dem Alltag, den jeder kennt, zum Beispiel: "${en ? 'You know *this?* You walk into the kitchen. And then … *nothing!*' : 'Kennst du *das?* Du gehst in die Küche. Und dann … *nichts!*'}" Szene 1 hat höchstens 7 Wörter. Keine Werbesprüche wie "${en ? 'This door deletes your memory!' : 'Diese Tür löscht dein Gedächtnis!'}", kein "Willst du ...?". Danach kommt die verrückte Erklärung.
    Jede Szene bringt etwas Neues und Genaues. Leere Sätze wie "Timing ist alles" oder "Es ist einfacher, als du denkst" sind verboten.
 2. Schritt für Schritt erklären, was passiert und warum. Dazwischen eine überraschende Wendung ("${en ? 'But here is the *catch.*' : 'Aber jetzt kommt der *Haken.*'}").
-3. Einmal der innere Schweinehund oder ein typischer Gedanke als erfundenes Zitat in ${en ? '“…”' : '„…“'} mit "stimme":"jammern", danach eine laute Antwort. Niemals Zitate von echten Personen.
+3. Es ist ein Gespräch: 2 bis 3 Mal ruft der Zuschauer etwas dazwischen, als eigene Szene in Anführungszeichen, 2 bis 6 Wörter, mit "stimme":"frage" und "bild":{"art":"figur","pose":"wundert"}, zum Beispiel "${en ? '“Wait, what? The *door?*”' : '„Hä, was? Die *Tür?*“'}". Die nächste Szene antwortet ihm direkt: "${en ? 'Yes! The *door!* I know, it sounds crazy.' : 'Ja! Die *Tür!* Ich weiß, das klingt verrückt.'}"
+   Nach einer trockenen Tatsache kommt sofort eine Reaktion, die sie groß macht ("${en ? 'That is how *much* one door can do!' : 'So viel macht eine einzige *Tür* aus!'}").
+   Höchstens einmal ein typischer Gedanke als erfundenes Zitat in ${en ? '“…”' : '„…“'} mit "stimme":"jammern", danach eine laute Antwort. Niemals Zitate von echten Personen.
 4. Vorletzter Teil: ein Satz, der motiviert und zum Thema passt.
 5. Ganz am Ende: eine Frage, die man in die Kommentare schreibt, und die Bitte, das Video mit jemandem zu teilen, der das hören muss.
 
-"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal) oder "jammern" (nur das Zitat).
+"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal), "frage" (nur der Zuschauer) oder "jammern" (nur der Gedanke).
 Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
-- Strichfigur: {"art":"figur","pose":"jubelt"}   pose: "steht", "muede", "jubelt", "rennt", "schreit", "sitzt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+- Strichfigur: {"art":"figur","pose":"jubelt"}   pose: "steht", "muede", "jubelt", "rennt", "schreit", "sitzt", "wundert"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
 - Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
 - Verlauf: {"art":"kurve","form":"abflachend","icon":"💪"}   form: "abflachend", "steigend", "fallend"
@@ -187,12 +189,20 @@ function ohneLeere(szenen) {
   });
   return szenen;
 }
+// Ohne Zwischenruf klingt das Video wie eine Durchsage. Fehlt er, fragt der Zuschauer nach dem ersten Drittel nach.
+const ZWISCHENRUF = { de: '„Warte mal … *was?*“', en: '“Wait … *what?*”' };
+function mitZwischenruf(szenen, sprache) {
+  if (szenen.some(s => s.stimme === 'frage')) return szenen;
+  const ab = Math.floor(szenen.length / 3), nr = szenen.findIndex((s, i) => i >= ab && i < szenen.length - 4 && s.stimme === 'laut' && /[.!]$/.test(ohneStern(s.text)));
+  if (nr >= 0) szenen.splice(nr + 1, 0, saubererBeat({ text: ZWISCHENRUF[sprache], stimme: 'frage', bild: { art: 'figur', pose: 'wundert' } }));
+  return szenen;
+}
 // ---------- Textkontrolle: Diese Fehler lassen Zuschauer weiterwischen. Die prüfende KI bekommt die Liste und muss sie beheben.
 const LEERE_SAETZE = {
   de: /timing ist alles|einfacher,? als du denkst|das ist erst der anfang|du wirst (es )?nicht glauben|es kommt darauf an|bleib dran|schau bis zum ende|heb dein .* auf|das ändert alles|das ist der schlüssel/i,
-  en: /timing is everything|(easier|simpler) than you think|just the beginning|you won.t believe|it (all )?depends|stay tuned|watch (un)?till the end|level up|game.?changer|changes everything|that.s the key|take it to the next level/i,
+  en: /timing is everything|this (video )?will change your life|(easier|simpler) than you think|just the beginning|you won.t believe|it (all )?depends|stay tuned|watch (un)?till the end|level up|game.?changer|changes everything|that.s the key|take it to the next level/i,
 };
-const FLAUER_ANFANG = { de: /^(hallo|hey|hi|willst du|möchtest du|wusstest du|heute)(?![a-zäöüß])/i, en: /^(hello|hey|hi|want|do you want|did you know|today|in this video|welcome)\b/i };
+const FLAUER_ANFANG = { de: /^(hallo|hey|hi|willst du|möchtest du|wusstest du|heute)(?![a-zäöüß])/i, en: /^(hello|hey|hi|want|do you want|did you know|today|introducing|in this video|welcome)\b/i };
 const BEKANNT = /^(USA?|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
 export function textMaengel(szenen, sprache) {
   const liste = [], gesehen = new Map();
@@ -212,7 +222,7 @@ export function textMaengel(szenen, sprache) {
 // Was die KI trotzdem stehen lässt: leere und doppelte Sätze fallen weg, gleiche Bilder hintereinander werden getauscht.
 export function strenger(szenen, sprache) {
   const doppelt = new Set(textMaengel(szenen, sprache).filter(m => m.was.startsWith('Wiederholt')).map(m => m.nr)); let uebrig = szenen.length;
-  const gut = szenen.filter((s, i) => !(i > 0 && uebrig > MIN_POWER && (doppelt.has(i) || (LEERE_SAETZE[sprache].test(ohneStern(s.text)) && saetzeVon(s.text).length === 1)) && uebrig--));
+  const gut = szenen.filter((s, i) => !(i > 0 && uebrig > MIN_POWER && ((doppelt.has(i) && s.stimme !== 'frage') || (LEERE_SAETZE[sprache].test(ohneStern(s.text)) && saetzeVon(s.text).length === 1)) && uebrig--));
   const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
@@ -297,7 +307,7 @@ export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
 
   // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
   if (power) szenen = ohneLeere(mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache));
-  if (power) szenen = strenger(szenen, sprache);
+  if (power) szenen = mitZwischenruf(strenger(szenen, sprache), sprache);
   else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegt({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
