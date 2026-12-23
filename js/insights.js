@@ -1,6 +1,7 @@
 // Holt die Themen mit Inhaltslücke aus TikToks Creator Search Insights, ganz ohne Screenshots.
 // TikTok bietet dafür keine offizielle Schnittstelle an. Zwei Programme auf Apify lesen die Liste aus.
 // Apify schenkt jeden Monat 5 $ Guthaben. Die App fragt höchstens einmal am Tag und setzt für jeden Lauf eine Kostengrenze.
+import { videoSprache } from './laender.js';
 import { ladeAutoInsights, speichereAutoInsights } from './speicher.js';
 
 const wege = sprache => [
@@ -38,7 +39,7 @@ async function frageApify(key, { id, grenze, eingabe }) {
 export async function holeInsights(einstellungen, melde = () => {}, jetzt = new Date()) {
   const key = einstellungen.schluessel.apify;
   if (!key) return [];
-  const sprache = einstellungen.videoSprache === 'de' ? 'de' : 'en', heute = jetzt.toISOString().slice(0, 10), alt = ladeAutoInsights();
+  const sprache = videoSprache(einstellungen), heute = jetzt.toISOString().slice(0, 10), alt = ladeAutoInsights();
   if (alt.tag === heute && (alt.sprache || 'de') === sprache && alt.themen.length) { melde(`Creator Search Insights: ${alt.themen.length} Themen von heute schon da.`); return alt.themen; }
   melde('Hole Creator Search Insights von TikTok (kann 1 bis 2 Minuten dauern) …');
   for (const [i, weg] of wege(sprache).entries()) {

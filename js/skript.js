@@ -1,4 +1,5 @@
 // Schreibt das Drehbuch für ein Erklärvideo: erst nachlesen, dann schreiben, dann von einer zweiten KI prüfen lassen.
+import { themenLand, videoSprache } from './laender.js';
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
 import { saetzeVon } from './sprechtext.js';
@@ -18,7 +19,7 @@ async function leseWikipedia(begriff, sprache) {
 async function sammleQuellen(einstellungen, thema, sprache, melde) {
   const quellen = [];
   melde('Lese nach, was zum Thema stimmt …');
-  try { quellen.push(...(await suche(einstellungen, `${thema.thema} ${sprache === 'en' ? 'explained' : 'einfach erklärt'}`, { max: 3, sprache })).filter(q => (q.inhalt || '').length > 400)); } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
+  try { quellen.push(...(await suche(einstellungen, `${thema.thema} ${sprache === 'en' ? 'explained' : 'einfach erklärt'}`, { max: 3, land: themenLand(einstellungen) })).filter(q => (q.inhalt || '').length > 400)); } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   try { quellen.push(...(await leseWikipedia(thema.suchbegriff || thema.thema, sprache)).slice(0, 3)); } catch (e) { melde(`Wikipedia übersprungen: ${e.message}`); }
   if (!quellen.length) throw new Error('Zu diesem Thema habe ich keine Quellen gefunden. Nimm bitte ein anderes Thema.');
   return quellen;
@@ -214,7 +215,7 @@ TOPIC: ${JSON.stringify({ thema: thema.thema, hook: thema.hook || '', idee: them
 }
 
 export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
-  const sprache = einstellungen.videoSprache === 'de' ? 'de' : 'en', thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), unbelegt = (s, text) => unbelegteZahlen(s, text, sprache);
+  const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), unbelegt = (s, text) => unbelegteZahlen(s, text, sprache);
   const quellen = await sammleQuellen(einstellungen, thema, sprache, melde);
   const zeichen = einstellungen.schluessel.groq ? 1800 : 5000;
   const quelltext = `${thema.thema} ${quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ')}`; // Zahlen aus dem Thema selbst sind gewollt

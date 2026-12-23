@@ -21,6 +21,39 @@
 </header>
 
 <main>
+  <section id="tab-einrichtung" class="versteckt">
+    <div class="karte intro"><h1>App einrichten</h1>
+      <p>Das machst du nur einmal, es dauert ein paar Minuten. Alles hier ist kostenlos, und du brauchst keine Bankkarte. Will eine Seite Zahlungsdaten, brich dort ab.</p></div>
+    <div class="karte schritt"><h2>1. Land und Sprache</h2>
+      <label>Wo wohnst du?
+        <select id="s-land"></select></label>
+      <label>In welcher Sprache sollen deine Videos sein?
+        <select id="s-sprache"><option value="en">Englisch</option><option value="de">Deutsch</option></select></label></div>
+    <div class="karte schritt" id="s-openrouter"><h2>2. KI verbinden (OpenRouter)</h2>
+      <p>Tippe auf den Knopf, melde dich zum Beispiel mit Google an und erlaube den Zugriff. Danach landest du wieder hier.</p>
+      <button id="s-openrouter-los" class="gross">Mit OpenRouter verbinden</button>
+      <p class="hinweis" id="s-openrouter-status" role="status"></p>
+      <details><summary>Klappt nicht? Schlüssel selbst einfügen</summary>
+        <a class="gross zweit" target="_blank" rel="noopener" href="https://openrouter.ai/keys">Schlüssel-Seite öffnen</a>
+        <button id="s-openrouter-einfuegen" class="gross zweit">Kopierten Schlüssel einfügen</button>
+        <input id="s-openrouter-feld" type="password" autocomplete="off" aria-label="OpenRouter-Schlüssel" placeholder="sk-or-..."></details></div>
+    <div class="karte schritt" id="s-firecrawl"><h2>3. Internetsuche verbinden (Firecrawl)</h2>
+      <ol class="liste"><li>Öffne die Schlüssel-Seite und melde dich an.</li><li>Kopiere dort den Schlüssel. Er beginnt mit „fc-“.</li><li>Komm zurück und tippe auf „Kopierten Schlüssel einfügen“.</li></ol>
+      <a class="gross" target="_blank" rel="noopener" href="https://www.firecrawl.dev/app/api-keys">Schlüssel-Seite öffnen</a>
+      <p class="klein-text abstand">Landest du nach dem Anmelden woanders? Dann komm zurück und tippe hier noch einmal.</p>
+      <button id="s-firecrawl-einfuegen" class="gross zweit">Kopierten Schlüssel einfügen</button>
+      <input id="s-firecrawl-feld" type="password" autocomplete="off" aria-label="Firecrawl-Schlüssel" placeholder="oder hier einfügen: fc-...">
+      <p class="hinweis" id="s-firecrawl-status" role="status"></p></div>
+    <div class="karte schritt" id="s-apify"><h2>4. Beliebte TikTok-Themen (Apify, freiwillig)</h2>
+      <p>Damit sieht die App, was Leute auf TikTok suchen. Ohne Apify nimmt sie Google Trends.</p>
+      <ol class="liste"><li>Öffne die Schlüssel-Seite und melde dich an.</li><li>Kopiere dort den „API token“. Er beginnt mit „apify_api_“.</li><li>Komm zurück und tippe auf „Kopierten Schlüssel einfügen“.</li></ol>
+      <a class="gross zweit" target="_blank" rel="noopener" href="https://console.apify.com/settings/integrations">Schlüssel-Seite öffnen</a>
+      <button id="s-apify-einfuegen" class="gross zweit">Kopierten Schlüssel einfügen</button>
+      <input id="s-apify-feld" type="password" autocomplete="off" aria-label="Apify-Schlüssel" placeholder="oder hier einfügen: apify_api_...">
+      <p class="hinweis" id="s-apify-status" role="status"></p></div>
+    <div class="karte"><button id="s-fertig" class="gross">Fertig, los geht's</button><p class="hinweis" id="s-hinweis"></p></div>
+  </section>
+
   <section id="tab-scout">
     <div class="karte intro">
       <h1>Produkt-Scout</h1>
@@ -74,7 +107,13 @@
   <section id="tab-einstellungen" class="versteckt">
     <div class="karte">
       <h1>Einstellungen</h1>
+      <label>Wo wohnst du?
+        <select id="land"></select></label>
+      <label>Sprache der Videos
+        <select id="videoSprache"><option value="en">Englisch</option><option value="de">Deutsch</option></select></label>
+      <h2 class="unter">Schlüssel</h2>
       <p>Alle Schlüssel sind kostenlos und bleiben nur auf diesem Gerät gespeichert.</p>
+      <button id="einrichtungAuf" type="button" class="gross zweit">Einrichtung Schritt für Schritt öffnen</button>
       <label>Firecrawl (Internetsuche, jeden Monat neu) <a target="_blank" rel="noopener" href="https://www.firecrawl.dev/app/api-keys">Schlüssel holen</a>
         <input id="k-firecrawl" type="password" autocomplete="off" placeholder="fc-..."></label>
       <label>Jina (Reserve für die Suche) <a target="_blank" rel="noopener" href="https://jina.ai/api-dashboard/key-manager">Schlüssel holen</a>
@@ -103,8 +142,6 @@
         <label class="check"><input type="checkbox" value="kibild"> KI-Bilder animiert, z. B. Glas-Früchte (kommt noch)</label>
         <label class="check"><input type="checkbox" value="kiclip"> Echte KI-Videoclips (kommt noch)</label>
       </fieldset>
-      <label>Sprache der Videos
-        <select id="videoSprache"><option value="en">Englisch</option><option value="de">Deutsch</option></select></label>
       <label>Art der Erklärvideos
         <select id="videoStil"><option value="power">Power: laute Stimme, schnelle Schnitte, große Wörter</option><option value="ruhig">Ruhig: normale Stimme, bunte Grafiken, Untertitel</option></select></label>
       <label>Stimme für die Videos

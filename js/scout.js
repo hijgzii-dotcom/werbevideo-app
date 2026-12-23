@@ -2,7 +2,8 @@
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
 import { holeUsVerkaeufe, beliebtheitAusVerkauf } from './usshop.js';
-import { messeLuecke, inInsights } from './themen.js';
+import { messeLuecke, inInsights, MONATE_EN } from './themen.js';
+import { LAENDER, landVon, themenLand, videoSprache, geld } from './laender.js';
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
@@ -10,15 +11,25 @@ export const GEWICHTE = { beliebtheit: 35, provision: 25, ungewoehnlich: 20, anl
 export const FILTER = { preisMin: 8, preisMax: 50, provisionMinProzent: 10, provisionMinEuro: 1, konkretMin: 7 };
 
 // Eine Suche pro Kategorie (höchstens 4) und zwei allgemeine. Gesucht werden Listen und Tests mit echten Produkten.
-export function suchanfragen(kategorien, datum = new Date()) {
+const KATEGORIE_EN = [[/küche|kochen/i, 'kitchen'], [/haushalt|putz|wohn|ordnung/i, 'home'], [/kosmetik|pflege|schönheit/i, 'beauty'], [/haustier|hund|katze|tier/i, 'pet'], [/spiel|hobby/i, 'toy'], [/garten|werkzeug|heimwerk/i, 'garden and tool'], [/deko|licht|lampe/i, 'home decor']];
+export function suchanfragen(kategorien, datum = new Date(), land = 'DE') {
+  if (LAENDER[land].sprache === 'en') {
+    const jahr = datum.getFullYear(), k = (kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets']).slice(0, 4);
+    return [
+      `TikTok Shop ${LAENDER[land].suchort} best selling products list ${MONATE_EN[datum.getMonth()]} ${jahr}`,
+      ...k.map(x => /essen|trinken|food|snack/i.test(x) ? `viral TikTok snacks candy drinks to buy ${jahr}`
+        : /gadget/i.test(x) ? `viral TikTok gadgets tested ${jahr}` : `viral TikTok ${KATEGORIE_EN.find(([muster]) => muster.test(x))?.[1] || x} gadgets tested ${jahr}`),
+      `weird genius gadgets to buy under 30 ${LAENDER[land].waehrung} ${jahr}`,
+    ];
+  }
   const monat = MONATE[datum.getMonth()], jahr = datum.getFullYear();
   const k = (kategorien.length ? kategorien : ['Küche', 'Haushalt', 'Gadgets']).slice(0, 4);
   return [
-    `TikTok Shop Deutschland Bestseller Produkte Liste ${monat} ${jahr}`,
+    `TikTok Shop ${LAENDER[land].name} Bestseller Produkte Liste ${monat} ${jahr}`,
     ...k.map(x => /essen|trinken|food|snack/i.test(x)
       ? `virale TikTok Snacks Süßigkeiten Getränke kaufen ${jahr}`
       : /gadget/i.test(x) ? `virale TikTok Gadgets getestet ${jahr}` : `virale TikTok ${x} Gadgets getestet ${jahr}`),
-    `kuriose geniale Gadgets kaufen unter 30 Euro ${jahr}`,
+    `kuriose geniale Gadgets kaufen unter 30 ${LAENDER[land].waehrung === 'EUR' ? 'Euro' : 'Franken'} ${jahr}`,
   ];
 }
 
@@ -32,7 +43,7 @@ export function kommtVor(name, text) {
   return treffer >= Math.min(2, woerter.length);
 }
 
-const SYSTEM = `Du bist ein erfahrener TikTok-Shop-Produktscout für Deutschland. Du antwortest nur mit JSON und schreibst fehlerfreies Deutsch.
+const system = z => `Du bist ein erfahrener TikTok-Shop-Produktscout für Käufer ${z.wo}. Du antwortest nur mit JSON und schreibst fehlerfreies Deutsch.${z.en ? ' Nur "hook" schreibst du auf Englisch.' : ''}
 Ein gutes Produkt ist ein einzelner, kaufbarer Gegenstand (oder ein abgepackter Snack), bei dem jeder sofort weiß, was im Paket ankommt.
 Gut: "Elektrischer Mini-Gemüsehacker", "Wiederverwendbarer Fusselentferner mit Akku", "Dubai-Schokolade mit Pistaziencreme".
 Schlecht: Gerichte und Rezepte ("Käsefondue"), Oberbegriffe ("Küchengadgets", "Foodbox"), reine Markennamen oder unklare Sets ("Zwilling Set"), Apps, Dienstleistungen, Abos, Gutscheine.
@@ -43,7 +54,11 @@ Keine Produkte mit Gesundheits- oder Heilversprechen, keine Medikamente, Nahrung
 // Ohne Groq-Schlüssel darf jede Quelle länger sein.
 const PAKET = 4, ZEICHEN_GROQ = 2200, ZEICHEN_SONST = 6000, MAX_QUELLEN = 12;
 
-function extraktionsPrompt(quellen, kategorien, ab, zeichen) {
+// Womit der Bot sucht: "suchbegriff" auf TikTok (Sprache der Videos), "shopbegriff" in Läden des Landes.
+const begriffe = z => `suchbegriff = 2 bis 4 Wörter, so wie jemand auf TikTok nach dem Produkt sucht, auf ${z.en ? 'Englisch' : 'Deutsch'}.
+shopbegriff = 2 bis 5 Wörter, mit denen man es ${z.wo} in einem Onlineshop findet, auf ${z.shopEn ? 'Englisch' : 'Deutsch'}.`;
+
+function extraktionsPrompt(quellen, kategorien, ab, zeichen, z) {
   const text = quellen.map((q, i) => `[Q${i + ab}] ${q.titel}\n${q.url}\n${wichtigsteStellen(q.inhalt || q.beschreibung, zeichen)}`).join('\n\n---\n\n');
   return `Lies die Quellen und finde bis zu 8 konkrete Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo eignen.
 Bevorzugte Kategorien: ${kategorien.join(', ') || 'egal'}.
@@ -54,48 +69,50 @@ Bewerte jedes Produkt von 0 bis 10:
 - konkret: 10 = ein ganz bestimmter Gegenstand, 0 = Oberbegriff, Gericht, Marke oder unklar
 name = klarer deutscher Produktname (was es ist und was es besonders macht).
 name_quelle = die Bezeichnung genau so, wie sie in der Quelle steht (auch auf Englisch).
-hook = ein kurzer, natürlicher Satz. Keine Zahlen und keine Versprechen, die nicht in der Quelle stehen.
-Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision für so ein Produkt in Deutschland, meist 5 bis 25).
+hook = ein kurzer, natürlicher ${z.en ? 'englischer' : 'deutscher'} Satz. Keine Zahlen und keine Versprechen, die nicht in der Quelle stehen.
+${begriffe(z)}
+Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision für so ein Produkt ${z.wo}, meist 5 bis 25).
 Antworte exakt in diesem JSON-Format:
-{"produkte":[{"name":"...","name_quelle":"...","kategorie":"...","preis_eur":19.99,"quellen":[0,2],"beliebtheit":7,"ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"erster Satz fürs Video"}]}
-preis_eur = typischer Preis in Euro oder null, wenn unbekannt.
+{"produkte":[{"name":"...","name_quelle":"...","kategorie":"...","preis_eur":19.99,"quellen":[0,2],"beliebtheit":7,"ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"erster Satz fürs Video","suchbegriff":"...","shopbegriff":"..."}]}
+preis_eur = typischer Preis in ${z.waehrung} oder null, wenn unbekannt.
 
 QUELLEN:
 ${text}`;
 }
 
-const MAX_US_GROQ = 45, MAX_US_SONST = 90, EURO_PRO_DOLLAR = 0.9; // grobe Umrechnung, nur für die Schätzung
+const MAX_US_GROQ = 45, MAX_US_SONST = 90;
 
-function usPrompt(liste) {
-  return `Das sind echte Verkaufszahlen aus TikTok Shop USA. Wähle bis zu 10 Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo in Deutschland eignen.
-Nimm Produkte mit "Was ist das denn?"- oder Wow-Effekt. Keine Alltagsware wie Müllbeutel, Papier oder Reinigungsmittel, nichts, was nur in den USA Sinn ergibt.
+function usPrompt(liste, z) {
+  return `Das sind echte Verkaufszahlen aus TikTok Shop USA. Wähle bis zu 10 Produkte, die sich für ein 30-Sekunden-TikTok-Werbevideo ${z.wo} eignen.
+Nimm Produkte mit "Was ist das denn?"- oder Wow-Effekt. Keine Alltagsware wie Müllbeutel, Papier oder Reinigungsmittel${z.land === 'US' ? '' : ', nichts, was nur in den USA Sinn ergibt'}.
 Bewerte von 0 bis 10: ungewoehnlich, anlockend (gut im Video zu zeigen), konkret (10 = ein ganz bestimmter Gegenstand).
 name = kurzer, klarer deutscher Produktname (was es ist und was es besonders macht), ohne Marke.
-hook = ein kurzer, natürlicher deutscher Satz fürs Video. Keine Zahlen und keine Versprechen.
-Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision in Deutschland, meist 5 bis 25).
-Antworte exakt so: {"produkte":[{"nr":0,"name":"...","kategorie":"...","ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"..."}]}
+hook = ein kurzer, natürlicher ${z.en ? 'englischer' : 'deutscher'} Satz fürs Video. Keine Zahlen und keine Versprechen.
+${begriffe(z)}
+Schätze provision_prozent (typische TikTok-Shop-Affiliate-Provision ${z.wo}, meist 5 bis 25).
+Antworte exakt so: {"produkte":[{"nr":0,"name":"...","kategorie":"...","ungewoehnlich":6,"anlockend":8,"konkret":9,"provision_prozent":12,"gesundheitsversprechen":false,"warum":"ein Satz","hook":"...","suchbegriff":"...","shopbegriff":"..."}]}
 
 LISTE:
 ${liste.map((p, nr) => `${nr}: ${p.titel.slice(0, 130)} | ${p.verkauft} verkauft | $${p.preisUsd ?? '?'}`).join('\n')}`;
 }
 
 // Produkte aus TikTok Shop USA: Die KI wählt nur aus, die Verkaufszahl kommt immer von der Seite.
-async function usProdukte(einstellungen, kategorien, melde) {
+async function usProdukte(einstellungen, kategorien, melde, z) {
   const liste = (await holeUsVerkaeufe(kategorien, melde)).slice(0, einstellungen.schluessel.groq ? MAX_US_GROQ : MAX_US_SONST);
   if (!liste.length) return [];
   melde(`KI wählt aus ${liste.length} US-Produkten mit echten Verkaufszahlen …`);
-  const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: usPrompt(liste) }]);
+  const r = await frageKI(einstellungen, [{ role: 'system', content: system(z) }, { role: 'user', content: usPrompt(liste, z) }]);
   const nrGesehen = new Set();
   return (Array.isArray(r.daten.produkte) ? r.daten.produkte : []).flatMap(p => {
     const nr = p?.nr == null ? -1 : +p.nr, us = liste[nr];
     if (!us || !p.name || nrGesehen.has(nr)) return [];
     nrGesehen.add(nr);
-    return [{ ...p, name_quelle: us.titel, us, ki: { anbieter: r.anbieter, modell: r.modell }, beliebtheit: beliebtheitAusVerkauf(us), preis_eur: us.preisUsd == null ? null : Math.round(us.preisUsd * EURO_PRO_DOLLAR * 100) / 100, quellenUrls: [us.url] }];
+    return [{ ...p, name_quelle: us.titel, us, ki: { anbieter: r.anbieter, modell: r.modell }, beliebtheit: beliebtheitAusVerkauf(us), preis_eur: us.preisUsd == null ? null : Math.round(us.preisUsd * z.kurs * 100) / 100, quellenUrls: [us.url] }];
   });
 }
 
-function pruefPrompt(produkte) {
-  return `Hier ist eine Produktliste eines anderen Scouts für TikTok-Shop-Werbevideos in Deutschland.
+function pruefPrompt(produkte, z) {
+  return `Hier ist eine Produktliste eines anderen Scouts für TikTok-Shop-Werbevideos ${z.wo}.
 Prüfe jedes Produkt kritisch und gib für JEDES Produkt deine eigene Bewertung (0 bis 10) mit derselben nr zurück.
 konkret: 10 = ein ganz bestimmter, kaufbarer Gegenstand, 0 = Oberbegriff, Gericht, reine Marke oder unklar.
 Setze "echt": false, wenn es kein konkretes, kaufbares Produkt ist oder nach Erfindung klingt.
@@ -106,15 +123,15 @@ LISTE:
 ${JSON.stringify(produkte.map((p, nr) => ({ nr, name: p.name, kategorie: p.kategorie, original: p.us?.titel.slice(0, 100), preis_eur: p.preis_eur, warum: p.warum })))}`;
 }
 
-// Offene Frage bei US-Produkten: Gibt es das auch in Deutschland, und was kostet es hier?
+// Offene Frage bei US-Produkten: Gibt es das auch im Land des Nutzers, und was kostet es dort?
 // Die KI darf nur anhand der Suchtreffer antworten. Ihre Antwort zählt nur mit gültigem Treffer als Beleg.
-const MAX_DE_PRUEFUNG = 6;
+const MAX_LAND_PRUEFUNG = 6;
 
-function deutschlandPrompt(liste) {
-  return `Prüfe für jedes Produkt anhand der deutschen Suchtreffer, ob man es (oder ein praktisch gleiches Produkt) in Deutschland kaufen kann.
+function landPrompt(liste, z) {
+  return `Prüfe für jedes Produkt anhand der Suchtreffer, ob man es (oder ein praktisch gleiches Produkt) ${z.wo} kaufen kann.
 Nutze nur die Treffer, nicht dein Vorwissen. Ein Artikel oder Video ohne Kaufmöglichkeit ist kein Beleg.
-status: "ja" = mindestens ein Treffer ist ein Angebot für so ein Produkt in Deutschland, "nein" = die Treffer zeigen nur andere Produkte, "unklar" = nicht zu erkennen.
-treffer = Nummer des besten Treffers oder null. preis_eur = Preis genau so, wie er in diesem Treffer steht, sonst null.
+status: "ja" = mindestens ein Treffer ist ein Angebot für so ein Produkt ${z.wo}, "nein" = die Treffer zeigen nur andere Produkte, "unklar" = nicht zu erkennen.
+treffer = Nummer des besten Treffers oder null. preis_eur = Preis in ${z.waehrung} genau so, wie er in diesem Treffer steht, sonst null.
 Antworte exakt so: {"antworten":[{"nr":0,"status":"ja","treffer":2,"preis_eur":19.99}]}
 
 ${liste.map(({ p, treffer }, nr) => `PRODUKT ${nr}: ${p.name} (US-Titel: ${p.us.titel.slice(0, 100)})\n${treffer.map((t, i) => `  [${i}] ${t.titel} | ${t.url} | ${(t.beschreibung || '').slice(0, 220)}`).join('\n')}`).join('\n\n')}`;
@@ -125,18 +142,19 @@ export function preisImText(preis, text) {
   return new RegExp(`(^|[^\\d.,])${ganz}(${cent === '00' ? '([.,]00)?' : `[.,]${cent}`})(?![\\d]|[.,]\\d)`).test(text);
 }
 
-async function pruefeDeutschland(einstellungen, produkte, melde) {
+async function pruefeLand(einstellungen, produkte, melde, z) {
+  if (z.land === 'US') { for (const p of produkte) p.imLand = { status: 'ja', url: p.us.url, preis: p.preis_eur }; return; } // die Zahlen kommen schon von dort
   const liste = [];
   for (const [i, p] of produkte.entries()) {
-    melde(`Gibt es das in Deutschland? ${i + 1}/${produkte.length}: ${p.name}`);
+    melde(`Gibt es das ${z.wo}? ${i + 1}/${produkte.length}: ${p.name}`);
     try {
-      const treffer = await suche(einstellungen, `${p.name} kaufen Preis €`, { mitInhalt: false, max: 8 });
+      const treffer = await suche(einstellungen, z.shopEn ? `buy ${p.shopbegriff || p.name} price` : `${p.shopbegriff || p.name} kaufen Preis ${z.waehrung === 'EUR' ? '€' : z.waehrung}`, { mitInhalt: false, max: 8, land: z.land });
       if (treffer.length) liste.push({ p, treffer });
     } catch (e) { melde(`Prüfung übersprungen: ${e.message}`); }
   }
   if (!liste.length) return;
   try {
-    const r = await frageKI(einstellungen, [{ role: 'system', content: 'Du prüfst Fakten streng anhand von Suchtreffern und antwortest nur mit JSON.' }, { role: 'user', content: deutschlandPrompt(liste) }], { temperatur: 0 });
+    const r = await frageKI(einstellungen, [{ role: 'system', content: 'Du prüfst Fakten streng anhand von Suchtreffern und antwortest nur mit JSON.' }, { role: 'user', content: landPrompt(liste, z) }], { temperatur: 0 });
     for (const a of Array.isArray(r.daten.antworten) ? r.daten.antworten : []) {
       const eintrag = a?.nr == null ? null : liste[+a.nr];
       if (!eintrag) continue;
@@ -144,10 +162,10 @@ async function pruefeDeutschland(einstellungen, produkte, melde) {
       const status = a.status === 'ja' && beleg ? 'ja' : a.status === 'nein' ? 'nein' : 'unklar';
       const preis = zahl(a.preis_eur, null);
       const echterPreis = status === 'ja' && preis > 0 && preisImText(preis, `${beleg.titel} ${beleg.beschreibung}`);
-      eintrag.p.deutschland = { status, url: status === 'ja' ? beleg.url : null, preis: echterPreis ? preis : null };
+      eintrag.p.imLand = { status, url: status === 'ja' ? beleg.url : null, preis: echterPreis ? preis : null };
       if (echterPreis) eintrag.p.preis_eur = preis;
     }
-  } catch (e) { melde(`Deutschland-Prüfung übersprungen: ${e.message}`); }
+  } catch (e) { melde(`Prüfung ${z.wo} übersprungen: ${e.message}`); }
 }
 
 const zahl = (x, d = 0) => (x != null && Number.isFinite(+x) ? +x : d);
@@ -170,11 +188,11 @@ export function bewerte(p) {
     luecke: luecke(p),
   };
   const gruende = [];
-  if (p.preis_eur != null && (p.preis_eur < FILTER.preisMin || p.preis_eur > FILTER.preisMax)) gruende.push(`Preis ${p.preis_eur} € außerhalb ${FILTER.preisMin}–${FILTER.preisMax} €`);
+  if (p.preis_eur != null && (p.preis_eur < FILTER.preisMin || p.preis_eur > FILTER.preisMax)) gruende.push(`Preis ${geld(p.preis_eur, p.land)} außerhalb ${FILTER.preisMin}–${FILTER.preisMax} ${LAENDER[p.land || 'DE'].waehrung}`);
   if (p.gesundheitsversprechen) gruende.push('braucht Gesundheitsversprechen');
   if (p.provisionBestaetigt != null && p.provisionBestaetigt < FILTER.provisionMinProzent) gruende.push(`Provision unter ${FILTER.provisionMinProzent} %`);
-  if (p.provisionBestaetigt != null && euro != null && euro < FILTER.provisionMinEuro) gruende.push(`unter ${FILTER.provisionMinEuro} € pro Verkauf`);
-  if (p.deutschland?.status === 'nein') gruende.push('in Deutschland nicht gefunden');
+  if (p.provisionBestaetigt != null && euro != null && euro < FILTER.provisionMinEuro) gruende.push(`unter ${geld(FILTER.provisionMinEuro, p.land)} pro Verkauf`);
+  if ((p.imLand || p.deutschland)?.status === 'nein') gruende.push(`${LAENDER[p.land || 'DE'].wo} nicht gefunden`);
   if (p.echt === false) gruende.push('von der Prüf-KI als unecht markiert');
   if (p.konkret != null && klemm(p.konkret) < FILTER.konkretMin) gruende.push('zu ungenau, kein bestimmtes Produkt');
   if (p.imLogbuch) gruende.push('schon im Logbuch');
@@ -185,14 +203,15 @@ export function bewerte(p) {
 // Hauptablauf. melde(text) zeigt den Fortschritt an.
 export async function starteScout(einstellungen, logbuch, melde = () => {}, insights = []) {
   const kategorien = einstellungen.kategorien;
-  const anfragen = suchanfragen(kategorien);
+  const land = landVon(einstellungen), z = { ...LAENDER[land], land, en: videoSprache(einstellungen) === 'en', shopEn: LAENDER[land].sprache === 'en' };
+  const anfragen = suchanfragen(kategorien, new Date(), land);
   // Läuft neben der Internetsuche her, weil das Lesen der Shop-Seiten gut eine Minute dauert.
-  const usaLaeuft = usProdukte(einstellungen, kategorien, melde).catch(e => { melde(`US-Verkaufszahlen übersprungen: ${e.message}`); return []; });
+  const usaLaeuft = usProdukte(einstellungen, kategorien, melde, z).catch(e => { melde(`US-Verkaufszahlen übersprungen: ${e.message}`); return []; });
   const quellen = [];
   for (const [i, a] of anfragen.entries()) {
     melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
     try {
-      for (const [rang, q] of (await suche(einstellungen, a, { max: 3 })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
+      for (const [rang, q] of (await suche(einstellungen, a, { max: 3, land })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
   const ausUsa = await usaLaeuft;
@@ -209,7 +228,7 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   let produkte = [], r1 = null, letzterFehler = null;
   for (let ab = 0; ab < genutzt.length; ab += PAKET) {
     try {
-      const r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: extraktionsPrompt(genutzt.slice(ab, ab + PAKET), kategorien, ab, zeichen) }], { start: ab / PAKET });
+      const r = await frageKI(einstellungen, [{ role: 'system', content: system(z) }, { role: 'user', content: extraktionsPrompt(genutzt.slice(ab, ab + PAKET), kategorien, ab, zeichen, z) }], { start: ab / PAKET });
       r1 = r1 || r;
       produkte.push(...(Array.isArray(r.daten.produkte) ? r.daten.produkte : []).filter(p => p && p.name));
     } catch (e) { letzterFehler = e; melde(`Quellen ${ab + 1} bis ${Math.min(ab + PAKET, genutzt.length)} übersprungen: ${e.message}`); }
@@ -235,7 +254,7 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   const andererPruefer = { nichtModell: r1.modell, ...(einstellungen.zweiteKIandererAnbieter ? { lieberNicht: r1.anbieter } : {}) };
   if (produkte.length) {
     try {
-      const r2 = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM }, { role: 'user', content: pruefPrompt(produkte) }], andererPruefer);
+      const r2 = await frageKI(einstellungen, [{ role: 'system', content: system(z) }, { role: 'user', content: pruefPrompt(produkte, z) }], andererPruefer);
       const pr = r2.daten.pruefung || [];
       produkte = produkte.map((p, nr) => {
         const q = pr.find(x => x && x.nr != null && +x.nr === nr);
@@ -249,11 +268,11 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   }
 
   const imLog = p => logbuch.some(l => normName(l.name) === normName(p.name) || kommtVor(l.name, p.name));
-  let bewertet = produkte.map(p => bewerte({ ...p, imLogbuch: imLog(p) })).sort((a, b) => b.punkte - a.punkte);
+  let bewertet = produkte.map(p => bewerte({ ...p, land, imLogbuch: imLog(p) })).sort((a, b) => b.punkte - a.punkte);
 
-  const offen = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8).filter(p => p.us).slice(0, MAX_DE_PRUEFUNG);
+  const offen = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 8).filter(p => p.us).slice(0, MAX_LAND_PRUEFUNG);
   if (offen.length) {
-    await pruefeDeutschland(einstellungen, offen, melde);
+    await pruefeLand(einstellungen, offen, melde, z);
     bewertet = bewertet.map(p => bewerte(p)).sort((a, b) => b.punkte - a.punkte);
   }
 
@@ -261,12 +280,12 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   const kandidaten = bewertet.filter(p => !p.ausgeschlossen.length).slice(0, 5);
   for (const [i, p] of kandidaten.entries()) {
     melde(`Inhaltslücke ${i + 1}/${kandidaten.length}: ${p.name}`);
-    p.lueckeInfo = await messeLuecke(einstellungen, p.name);
-    p.insightLuecke = !!inInsights(p.name, insights.filter(t => t.luecke));
+    p.lueckeInfo = await messeLuecke(einstellungen, p.suchbegriff || p.name, themenLand(einstellungen));
+    p.insightLuecke = [p.name, p.suchbegriff].some(n => n && inInsights(n, insights.filter(t => t.luecke)));
   }
   bewertet = bewertet.map(p => bewerte(p)).sort((a, b) => b.punkte - a.punkte);
   return {
-    zeit: new Date().toISOString(),
+    zeit: new Date().toISOString(), land,
     ki: `${r1.anbieter} (${r1.modell})`,
     quellen: genutzt.map(q => ({ titel: q.titel, url: q.url })),
     alle: bewertet,

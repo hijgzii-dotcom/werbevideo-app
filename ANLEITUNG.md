@@ -36,6 +36,13 @@ Schlüssel niemals teilen oder posten. Sie bleiben nur in deinem Browser gespeic
    Ohne Schlüssel gehen auch Screenshots aus Creator Search Insights.
 3. Punkte: Inhaltslücke 45, Gefragt 35, Machbar 20. Ohne Insights ist die Lücke aus der TikTok-Suche geschätzt.
 
+## Einrichtung, Land und Sprache
+
+Neue Nutzer landen zuerst auf der Seite „App einrichten“. Direkter Link dorthin: `https://hijgzii-dotcom.github.io/werbevideo-app/#start`
+OpenRouter verbindet sich mit einem Tipp (Anmeldung über OpenRouter, ohne Kopieren). Bei Firecrawl und Apify führt der Knopf direkt zur Schlüssel-Seite.
+Das Land bestimmt Produktsuche, Preise und Währung. Google Trends kommt aus diesem Land, wenn dort die Sprache der Videos gesprochen wird, sonst aus den USA (Englisch) oder Deutschland (Deutsch).
+Ein neues Land oder eine neue Sprache kommt in `js/laender.js` dazu. Eine neue Sprache braucht außerdem Texte in `js/skript.js` und eine Stimme in `js/stimme-worker.js`.
+
 ## Video machen (normale Videos)
 
 Die Videos sind auf Englisch (Einstellungen > „Sprache der Videos“, auch Deutsch möglich). Themen kannst du trotzdem auf Deutsch eintippen.
@@ -59,9 +66,9 @@ Beim Posten in TikTok „KI-generierter Inhalt“ einschalten.
 
 Die App liest bis zu 6 öffentliche Kategorieseiten von TikTok Shop USA, höchstens einmal am Tag. Deutsche Zahlen zeigt TikTok nicht öffentlich.
 Die Verkäufe ergeben die Beliebtheit (1.000 = 6, 10.000 = 8, 100.000 = 10 von 10). Ab dem zweiten Tag siehst du, was dazugekommen ist.
-Danach sucht die App bei den besten US-Produkten im deutschen Internet, und die KI prüft anhand der Treffer, ob es das hier zu kaufen gibt.
-Was nicht gefunden wird, fliegt raus. Findet sie einen deutschen Preis, nimmt sie ihn, sonst ist der Euro-Preis grob aus Dollar umgerechnet.
-Ob das Produkt im deutschen TikTok Shop für Affiliates freigegeben ist, siehst du erst in TikTok.
+Danach sucht die App bei den besten US-Produkten im Internet deines Landes, und die KI prüft anhand der Treffer, ob es das dort zu kaufen gibt.
+Was nicht gefunden wird, fliegt raus. Findet sie einen Preis aus deinem Land, nimmt sie ihn, sonst ist er grob aus Dollar umgerechnet.
+Ob das Produkt im TikTok Shop deines Landes für Affiliates freigegeben ist, siehst du erst in TikTok.
 TikTok erlaubt automatisches Auslesen in seinen Regeln nicht ohne Zustimmung. Sperrt TikTok die Seiten, läuft die Suche ohne diese Zahlen weiter.
 
 ## Punkte

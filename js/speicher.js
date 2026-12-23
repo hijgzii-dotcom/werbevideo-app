@@ -5,6 +5,7 @@ export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '' },
   kategorien: ['Essen & Trinken', 'Küche', 'Haushalt', 'Gadgets'],
   zweiteKIandererAnbieter: true,
+  land: 'DE', // Wohnland: Produktsuche, Preise, Google Trends (siehe laender.js)
   videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
   videoStil: 'power',
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
@@ -22,6 +23,7 @@ export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { .
 // Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
 export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
 export const elevenZugang = () => { const e = ladeEinstellungen(); return e.schluessel.elevenlabs && e.elevenStimme.id ? { key: e.schluessel.elevenlabs, stimme: e.elevenStimme.id } : null; };
+export const schonBenutzt = () => localStorage.getItem(K.einst) != null;
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);
 export const zumLogbuch = eintrag => { const l = ladeLogbuch(); l.unshift({ ...eintrag, datum: new Date().toISOString() }); schreib(K.log, l); return l; };

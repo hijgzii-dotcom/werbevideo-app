@@ -5,6 +5,8 @@ import { restPunkte } from './suche.js';
 import { machVideo, zeigeLetztes } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { sprichElevenLabs, holeStimmen } from './elevenlabs.js';
+import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
+import { LAENDER, landVon, geld } from './laender.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -14,7 +16,6 @@ const sichererLink = (url, text) => {
   try { const u = new URL(url); if (u.protocol === 'https:') { a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; } } catch {}
   return a;
 };
-const euro = x => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(x);
 const LIMIT_PRO_TAG = 3; // TikTok-Shop-Pilot: 3 Shop-Videos pro Tag
 
 // ---------- Tabs
@@ -25,11 +26,12 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 }));
 
 // ---------- Einstellungen
+fuelleLaender($('#land'));
 function ladeFormular() {
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
-  $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#videoSprache').value = e.videoSprache; $('#stimmQuelle').value = e.stimmQuelle;
+  $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#videoSprache').value = e.videoSprache; $('#land').value = landVon(e); $('#stimmQuelle').value = e.stimmQuelle;
   $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
   zeigeStimmen([]);
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
@@ -45,7 +47,7 @@ $('#speichern').addEventListener('click', () => {
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
-  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.videoSprache = $('#videoSprache').value; e.stimmQuelle = $('#stimmQuelle').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
+  e.zweiteKIandererAnbieter = $('#zweite').checked; e.videoStil = $('#videoStil').value; e.videoSprache = $('#videoSprache').value; e.land = $('#land').value; e.stimmQuelle = $('#stimmQuelle').value; e.googleStimme.name = $('#googleName').value || 'Fenrir';
   const wahl = $('#elevenName').selectedOptions[0]; e.elevenStimme = wahl?.value ? { id: wahl.value, name: wahl.textContent } : { id: '', name: '' };
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
@@ -189,11 +191,11 @@ function verkaufText({ verkauft, preisUsd, zuwachs }) {
   return `In den USA ca. ${ganz(verkauft)}-mal verkauft${plus}${preisUsd != null ? ` (dort ${ganz(preisUsd)} $)` : ''}.`;
 }
 
-function deutschlandText(p) {
-  const d = p.deutschland;
-  if (d?.status !== 'ja') return 'In Deutschland: noch unklar. Schau kurz in TikTok nach, ob es das gibt.';
+function landText(p) {
+  const d = p.imLand || p.deutschland, wo = LAENDER[p.land || 'DE'].wo, Wo = wo[0].toUpperCase() + wo.slice(1); // deutschland: Suchläufe vor der Länderwahl
+  if (d?.status !== 'ja') return `${Wo}: noch unklar. Schau kurz in TikTok nach, ob es das gibt.`;
   let ort = ''; try { ort = ` bei ${new URL(d.url).hostname.replace(/^www\./, '')}`; } catch {}
-  return `In Deutschland gefunden${ort}${d.preis != null ? ` für ${euro(d.preis)}` : ''}.`;
+  return `${Wo} gefunden${ort}${d.preis != null ? ` für ${geld(d.preis, p.land)}` : ''}.`;
 }
 
 function balkenZeile(name, wert, max) {
@@ -210,15 +212,15 @@ function produktKarte(p, i, erg) {
   k.querySelector('.punkte').textContent = `${p.punkte} P`;
   k.querySelector('.warum').textContent = p.warum || '';
   k.querySelector('.hook').textContent = p.hook ? `Erster Satz: „${p.hook}“` : '';
-  if (p.us) k.querySelector('.hook').before(el('p', 'verkauf', verkaufText(p.us)), el('p', 'verkauf', deutschlandText(p)));
+  if (p.us) k.querySelector('.hook').before(el('p', 'verkauf', verkaufText(p.us)), ...(p.land === 'US' ? [] : [el('p', 'verkauf', landText(p))]));
   const balken = k.querySelector('.balken');
   const max = { beliebtheit: GEWICHTE.beliebtheit, provision: GEWICHTE.provision, ungewoehnlich: GEWICHTE.ungewoehnlich, anlockend: GEWICHTE.anlockend, luecke: GEWICHTE.lueckeMax };
   const namen = { beliebtheit: 'Beliebtheit', provision: 'Provision', ungewoehnlich: 'Ungewöhnlich', anlockend: 'Anlockend', luecke: 'Lücke (Bonus)' };
   for (const key of Object.keys(max)) balken.append(balkenZeile(namen[key], p.teile[key], max[key]));
   const infos = [];
-  infos.push(p.preis_eur != null ? `Preis ca. ${euro(p.preis_eur)}` : 'Preis unbekannt');
+  infos.push(p.preis_eur != null ? `Preis ca. ${geld(p.preis_eur, p.land)}` : 'Preis unbekannt');
   const pct = p.provisionBestaetigt ?? p.provision_prozent;
-  infos.push(`Provision ${p.provisionBestaetigt != null ? '' : 'geschätzt '}${Math.round(pct)} %${p.provisionEuro != null ? ` ≈ ${euro(p.provisionEuro)} pro Verkauf` : ''}`);
+  infos.push(`Provision ${p.provisionBestaetigt != null ? '' : 'geschätzt '}${Math.round(pct)} %${p.provisionEuro != null ? ` ≈ ${geld(p.provisionEuro, p.land)} pro Verkauf` : ''}`);
   infos.push(lueckeText(p));
   if (p.kategorie) infos.push(p.kategorie);
   k.querySelector('.infos').textContent = infos.join(' · ');
@@ -234,7 +236,7 @@ function produktKarte(p, i, erg) {
   });
   const ql = k.querySelector('.quellen');
   (p.quellenUrls || []).slice(0, 3).forEach((u, j) => { ql.append(sichererLink(u, `Quelle ${j + 1}`), document.createTextNode(' ')); });
-  if (p.deutschland?.url) ql.append(sichererLink(p.deutschland.url, 'Angebot in Deutschland'));
+  const angebot = p.imLand || p.deutschland; if (angebot?.url) ql.append(sichererLink(angebot.url, `Angebot ${LAENDER[p.land || 'DE'].wo}`));
   k.querySelector('.nehmen').addEventListener('click', () => {
     const ziel = S.ladeEinstellungen().plan.werbung;
     if (S.heuteGenommen() >= ziel && !confirm(`Du hast heute schon ${ziel} Produkte genommen (dein Tagesplan). Trotzdem nehmen?`)) return;
@@ -334,4 +336,5 @@ ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGutha
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 nachLink();
+starteEinrichtung(() => { ladeFormular(); pruefeSchluessel(); zeigeGuthaben(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
