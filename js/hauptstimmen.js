@@ -10,14 +10,17 @@ export const DIENSTE = {
   qwengratis: { name: 'Qwen gratis', sprich: sprichQwenGratis, schluessel: 'huggingface', freiwillig: true },
   elevenlabs: { name: 'ElevenLabs', sprich: sprichElevenLabs, schluessel: 'elevenlabs' },
 };
+// Spricht ohne Schlüssel und ohne Auswahl, wenn keine Hauptstimme gewählt ist oder keine klappt.
+const RESERVE = { dienst: 'qwengratis', id: 'Ryan', name: 'Ryan (männlich, kraftvoll)', reserve: true };
 export const kennung = v => `${v.dienst}:${v.id}`;
 
-// Alle Hauptstimmen in der Reihenfolge, in der sie versucht werden: zuerst die gewünschte, dann die am längsten nicht benutzte.
+// Alle Hauptstimmen in der Reihenfolge, in der sie versucht werden: zuerst die gewünschte, dann die am längsten nicht benutzte, zuletzt die Reserve.
 export function reihenfolge(sprache, zuerst) {
   const { hauptstimmen, schluessel } = S.ladeEinstellungen(), zeit = S.ladeStimmenZeit();
-  return hauptstimmen.filter(v => DIENSTE[v.dienst] && (!v.sprache || v.sprache === sprache))
+  const eigene = hauptstimmen.filter(v => DIENSTE[v.dienst] && (!v.sprache || v.sprache === sprache))
     .map(v => ({ ...v, key: schluessel[DIENSTE[v.dienst].schluessel] })).filter(v => v.key || DIENSTE[v.dienst].freiwillig)
     .sort((a, b) => (kennung(b) === zuerst) - (kennung(a) === zuerst) || (zeit[kennung(a)] || 0) - (zeit[kennung(b)] || 0));
+  return eigene.some(v => kennung(v) === kennung(RESERVE)) ? eigene : [...eigene, { ...RESERVE, key: schluessel.huggingface }];
 }
 
 // Spricht mit der ersten Stimme, die klappt. Ist ein Dienst leer oder gestört, werden seine anderen Stimmen übersprungen.

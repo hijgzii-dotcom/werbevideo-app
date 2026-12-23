@@ -80,7 +80,7 @@ function zeigeStimmenLink() {
   S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'auto' }); ladeFormular(); // der Bot spricht wieder selbst
   if (location.hash === '#elevenlabs') { $('#stDienst').value = 'elevenlabs'; zeigeDienst(); }
   if (location.hash === '#auswahl') { $('#stDienst').value = 'top'; $('#topLand').value = 'WIR'; zeigeDienst(); }
-  history.replaceState(null, '', location.pathname); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#stimmenBereich').scrollIntoView();
+  history.replaceState(null, '', location.pathname); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#stimmenWahl').open = true; $('#stimmenBereich').scrollIntoView();
 }
 const nachLink = () => { googleFreischalten(); luvvoiceEinschalten(); zeigeStimmenLink(); };
 addEventListener('hashchange', nachLink);
@@ -134,7 +134,7 @@ function zeigeHauptstimmen() {
     const li = el('li', null, `${v.name} · ${DIENSTE[v.dienst]?.name || v.dienst}`), x = el('button', 'klein', 'Entfernen'); x.type = 'button';
     x.addEventListener('click', () => { const e = S.ladeEinstellungen(); S.speichereEinstellungen({ ...e, hauptstimmen: e.hauptstimmen.filter(h => kennung(h) !== kennung(v)) }); zeigeHauptstimmen(); });
     li.append(' ', x); return li;
-  }) : [el('li', null, 'Noch keine gewählt.')]));
+  }) : [el('li', null, 'Keine gewählt, die Stimme kommt automatisch.')]));
 }
 $('#stDienst').addEventListener('change', zeigeDienst); $('#topLand').addEventListener('change', zeigeDienst);
 const passendesLand = () => { $('#topLand').value = themenLand({ land: $('#land').value, videoSprache: $('#videoSprache').value }); zeigeDienst(); $('#landHinweis').textContent = shopHinweis($('#land').value); };

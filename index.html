@@ -149,8 +149,10 @@
       <label>Stimme für die Videos
         <select id="stimmQuelle"><option value="auto">Automatisch: der Bot spricht selbst</option><option value="datei">Eigene Tondatei, z. B. von LuvVoice</option></select></label>
       <div id="stimmenBereich">
+        <p class="klein-text">Du musst nichts aussuchen: Der Bot nimmt von allein eine kostenlose Stimme mit Betonung. Ist sie für heute aufgebraucht, spricht die eingebaute Stimme.</p>
+        <details id="stimmenWahl"><summary>Selbst Stimmen aussuchen (freiwillig)</summary>
         <h2 class="unter">Deine Hauptstimmen (bis zu 8)</h2>
-        <p class="klein-text">Sie wechseln sich von Video zu Video ab. Klappt eine nicht, nimmt der Bot die nächste. Ohne Hauptstimme spricht die eingebaute Stimme.</p>
+        <p class="klein-text">Sie wechseln sich von Video zu Video ab. Klappt eine nicht, nimmt der Bot die nächste.</p>
         <ul id="hauptliste" class="liste"></ul>
         <label>Neue Stimme suchen bei
           <select id="stDienst"><option value="top">Unsere Auswahl und Top 7 nach Land</option><option value="qwen">Qwen (viele englische Stimmen)</option><option value="qwengratis">Qwen gratis (kleines Tageslimit)</option><option value="elevenlabs">ElevenLabs</option></select></label>
@@ -176,6 +178,7 @@
         <button id="topAlle" data-dienst="top" type="button" class="gross zweit">Alle 7 als Hauptstimmen nehmen</button>
         <p class="hinweis" id="stStatus"></p>
         <audio id="stTon" class="versteckt" controls></audio>
+        </details>
       </div>
       <div id="googleBereich" class="versteckt">
         <h2 class="unter">Google als Notfall-Stimme (nur für deine eigenen Videos)</h2>

@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Dateien. Anfragen an Suche und KI gehen immer ins Netz.
-const CACHE = 'wva-v29', LIB = 'wva-lib-1';
+const CACHE = 'wva-v30', LIB = 'wva-lib-1';
 const DATEIEN = ['./', './index.html', './styles.css', './manifest.webmanifest', './icon.svg', './js/app.js', './js/laender.js', './js/einrichtung.js', './js/scout.js', './js/themen.js', './js/ki.js', './js/pruefung.js', './js/suche.js', './js/usshop.js', './js/insights.js', './js/speicher.js', './js/skript.js', './js/stimme.js', './js/googlestimme.js', './js/eigenerton.js', './js/elevenlabs.js', './js/qwen.js', './js/hauptstimmen.js', './js/topstimmen.js', './js/stimme-worker.js', './js/szenen.js', './js/figur.js', './js/video.js', './js/power.js', './js/powerton.js', './js/sprechtext.js', './js/videoseite.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^wva-v\d/.test(k) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
