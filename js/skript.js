@@ -3,6 +3,8 @@ import { themenLand, videoSprache } from './laender.js';
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
 import { saetzeVon } from './sprechtext.js';
+import { LEUTE_POSEN as POSEN } from './leute.js';
+import { ORT_NAMEN } from './orte.js';
 
 export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
@@ -70,7 +72,7 @@ ${quellenText(quellen, zeichen)}`;
 }
 
 // ---------- Stil „Power": viele kurze, laute Szenen
-const POSEN = ['steht', 'muede', 'jubelt', 'rennt', 'schreit', 'sitzt', 'liegestuetz', 'zittert', 'wundert'], EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt', 'frage'];
+const EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt', 'frage'];
 const MIN_POWER = 9, MAX_POWER = 24;
 
 function powerPrompt(thema, quellen, zeichen, sprache) {
@@ -97,7 +99,9 @@ Aufbau:
 "stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal), "frage" (nur der Zuschauer) oder "jammern" (nur der Gedanke).
 Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
-- Strichfigur: {"art":"figur","pose":"jubelt"}   pose: "steht", "muede", "jubelt", "rennt", "schreit", "sitzt", "wundert"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+- Gezeichnete Person an einem Ort, für etwa die Hälfte der Szenen: {"art":"figur","pose":"geht","ort":"kueche"}   Sie tut genau das, was der Satz sagt.
+  pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+  ort: ${ORT_NAMEN.map(o => `"${o}"`).join(', ')}   ("flur" hat eine Tür, die aufgeht, "kopf" ist das Innere vom Gehirn). Der Ort passt zum Satz und bleibt gleich, solange die Geschichte dort spielt. Passt keiner, lass "ort" weg.
 - Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
 - Verlauf: {"art":"kurve","form":"abflachend","icon":"💪"}   form: "abflachend", "steigend", "fallend"
@@ -170,7 +174,11 @@ export function saubererBeat(s) {
   if (!/[\p{L}\p{N}]/u.test(text)) return null;
   const b = s.bild || {}, icons = (Array.isArray(b.icons) ? b.icons : []).filter(x => istEmoji(String(x))).slice(0, 2).map(x => emoji(x));
   const symbol = { art: 'icon', icon: emoji(b.icon), icons, effekt: EFFEKTE.includes(b.effekt) ? b.effekt : 'puls' }; let bild = symbol;
-  if (b.art === 'figur') bild = { art: 'figur', pose: POSEN.includes(b.pose) ? b.pose : 'steht', staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
+  if (b.art === 'figur') {
+    const haelt = istEmoji(String(b.haelt ?? '')) ? emoji(b.haelt) : null, pose = POSEN.includes(b.pose) ? b.pose : 'steht';
+    bild = { art: 'figur', pose: haelt && pose === 'steht' ? 'haelt' : pose === 'haelt' && !haelt ? 'zeigt' : pose, staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
+    if (ORT_NAMEN.includes(b.ort)) bild.ort = b.ort; if (haelt && bild.pose === 'haelt') bild.haelt = haelt;
+  }
   else if (b.art === 'zahl') bild = !zahlGesagt(zahl(b.wert), text) ? null : { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
   else if (b.art === 'kalender') bild = { art: 'kalender', tage: Math.max(1, Math.min(9999, Math.round(zahl(b.tage) ?? 30))) };
   else if (b.art === 'kurve' && ['abflachend', 'steigend', 'fallend'].includes(b.form)) bild = { art: 'kurve', form: b.form, icon: b.icon ? emoji(b.icon) : '' };
@@ -185,7 +193,7 @@ function ohneLeere(szenen) {
   szenen.forEach((s, i) => {
     if (s.bild || s.text.split(/\s+/).length < 4) return;
     const daneben = [szenen[i - 1], szenen[i + 1]].map(x => x?.bild?.pose);
-    s.bild = { art: 'figur', pose: (s.stimme === 'staunt' ? ['steht', 'schreit', 'jubelt'] : ['schreit', 'steht', 'jubelt']).find(p => !daneben.includes(p)), staerke: 2 };
+    s.bild = { art: 'figur', pose: (s.stimme === 'staunt' ? ['steht', 'zeigt', 'erschrickt'] : ['zeigt', 'steht', 'schreit']).find(p => !daneben.includes(p)), staerke: 2 };
   });
   return szenen;
 }
@@ -226,8 +234,8 @@ export function strenger(szenen, sprache) {
   const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
-    const pose = ['steht', 'schreit', 'jubelt', 'rennt'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
-    s.bild = { art: 'figur', pose, staerke: s.bild.staerke ?? 2 };
+    const pose = ['zeigt', 'steht', 'denkt', 'schreit'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
+    s.bild = { art: 'figur', pose, staerke: s.bild.staerke ?? 2, ...(s.bild.ort ? { ort: s.bild.ort } : {}) };
   });
   return gut;
 }
