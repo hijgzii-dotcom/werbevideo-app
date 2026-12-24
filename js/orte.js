@@ -108,6 +108,13 @@ const ORTE = {
     s.l(f.kante, 20, [-420, -46], [-420, -720], [-330, -760]); s.k(f.licht, -310, -752, 44, 22); s.r(f.kante, -444, -80, 48, 40, 6);
     const ax = 1250 - (u * 900 + 500) % 3200; s.r(f.akzent, ax - 230, 84, 460, 110, 34); s.v(f.akzent, [ax - 150, 92], [ax - 100, 8], [ax + 90, 8], [ax + 160, 92]); s.v(f.glas, [ax - 118, 86], [ax - 84, 26], [ax - 10, 26], [ax - 10, 86]); s.v(f.glas, [ax + 8, 86], [ax + 8, 26], [ax + 78, 26], [ax + 122, 86]); for (const v of [-130, 140]) { s.k(DUNKEL, ax + v, 196, 48); s.k(f.hell, ax + v, 196, 20); }
   },
+  auto(g, s, f, t) { // im Auto: Draußen zieht die Landschaft vorbei. Tür und Lenkrad liegen vor der Person, siehe maleVorn
+    s.r(f.glas, -1200, -1500, 2400, 1100); s.k(f.licht, 330, -1010, 76); wolke(s, f.hell, 620 - (t * 60) % 1500, -960, 1.1);
+    for (let i = 0; i < 4; i++) s.k(f.blatt2, 1050 - ((t * 120 + i * 560) % 2240), -400, 330, 210);
+    for (let i = 0; i < 5; i++) { const x = 1100 - ((t * 620 + i * 450) % 2250); s.l(f.holz2, 26, [x, -400], [x, -640]); s.k(f.blatt, x, -700, 100, 120); }
+    s.r(f.boden, -1200, -430, 2400, 2200); for (const x of [-1, 1]) s.v(f.kante, [x * 560, -1500], [x * 660, -1500], [x * 760, -380], [x * 640, -380]);
+    s.r(f.akzent2, -190, -600, 380, 640, 80); s.r(f.akzent2, -95, -690, 190, 130, 46);
+  },
   park(g, s, f, t) {
     s.k(f.licht, 380, -1000, 90); wolke(s, f.hell, -330 + t * 12, -1010, 1.2); wolke(s, f.hell, 160 + t * 8, -900, 0.8); s.k(f.zart, -420, -40, 700, 330); s.k(f.matt, 500, -20, 760, 250);
     baum(s, f, -420, -40, 1.25, t); baum(s, f, 480, -60, 0.95, t); s.r(f.blatt, -1200, -52, 2400, 1700); s.v(f.licht, [-120, -52], [120, -52], [520, 900], [-520, 900]); for (let i = 0; i < 26; i++) { const x = -700 + i * 56, y = 10 + 150 * streu(i + 8); if (Math.abs(x) < 190 + y * 0.5) continue; s.l(f.blatt2, 8, [x - 10, y - 26], [x, y], [x + 12, y - 28]); if (i % 4 === 0) { s.k('#ffffff', x + 14, y - 34, 11); s.k(f.akzent, x + 14, y - 34, 6); } }
@@ -144,6 +151,17 @@ export const ORT_NAMEN = Object.keys(ORTE);
 export function maleOrt(g, name, l, t, u, boden, zoom, fahrt = 0, pose = '') {
   const z = mische(0.86, 1.06, klemm((zoom - 0.55) / 0.75)); g.save(); g.translate(W / 2 + fahrt, boden); g.scale(z, z); ORTE[name](g, stift(g), farbenVon(l), t, u, pose); g.restore();
 }
+// Teile, die vor der Person liegen
+const VORN = {
+  auto(g, s, f, t, lenkrad) {
+    s.r(f.holz, -1200, -250, 2400, 1900, 40); s.r(f.kante, -1200, -262, 2400, 30, 14); s.r(f.holz2, -430, -150, 860, 190, 40); for (let i = 0; i < 4; i++) s.r(f.kante, -390 + i * 60, -118, 34, 110, 8); s.r(f.glas, -110, -120, 270, 120, 16); for (let i = 0; i < 6; i++) { const h = 24 + 50 * Math.abs(Math.sin(t * 6 + i * 1.3)); s.r(f.akzent, -84 + i * 38, -16 - h, 24, h, 4); }
+    if (!lenkrad) return; // dort liegt gerade das Ding, um das es geht
+    g.save(); g.translate(236, -290); g.rotate(0.12 * Math.sin(t * 1.7)); g.strokeStyle = DUNKEL; g.lineWidth = 56; g.beginPath(); g.ellipse(0, 0, 118, 132, 0, 0, 7); g.stroke(); g.strokeStyle = f.kante; g.lineWidth = 34; g.stroke(); s.l(f.kante, 30, [-110, 0], [110, 0]); s.l(f.kante, 30, [0, 0], [0, 120]); s.k(f.akzent, 0, 0, 40); g.restore();
+  },
+};
+export function maleVorn(g, name, l, t, boden, zoom, lenkrad = true) {
+  if (!VORN[name]) return; const z = mische(0.86, 1.06, klemm((zoom - 0.55) / 0.75)); g.save(); g.translate(W / 2, boden); g.scale(z, z); VORN[name](g, stift(g), farbenVon(l), t, lenkrad); g.restore();
+}
 // Im Weltall ist der Hintergrund immer dunkel, dort braucht die Schrift helle Farben.
 export const IMMER_DUNKEL = new Set(['weltall']);
 
@@ -157,10 +175,11 @@ const WOERTER = [
   ['schule', /\b(schule|lehrer|klasse|unterricht|prüfung|school|teacher|classroom|exam|homework|students?)\b/i],
   ['laden', /\b(supermarkt|laden|regal|kasse|einkaufen|supermarket|grocery|shopping|checkout|shelf|shelves)\b/i],
   ['restaurant', /\b(restaurant|café|kellner|cafe|waiter|menu|diner)\b/i],
-  ['strasse', /\b(straße|stadt|autos?|ampel|bürgersteig|street|city|traffic|sidewalk|cars?)\b/i],
+  ['auto', /\b(autos?|autofahren|lenkrad|cars?|driving|steering wheel|road trip)\b/i],
+  ['strasse', /\b(straße|stadt|ampel|bürgersteig|street|city|traffic|sidewalk|road)\b/i],
   ['park', /\b(park|wald|baum|bäume|wiese|spaziergang|forest|trees?|garden|outside|hike)\b/i],
   ['strand', /\b(strand|meer|ozean|urlaub|wellen|beach|ocean|sea|vacation|waves)\b/i],
-  ['gym', /\b(fitnessstudio|training|trainierst|liegestütze?|muskeln?|hanteln?|gym|workout|push-?ups?|muscles?|dumbbells?)\b/i],
+  ['gym', /\b(fitnessstudio|training|trainierst|liegestütze?|hanteln?|gym|workout|push-?ups?|dumbbells?)\b/i],
   ['weltall', /\b(weltall|planet|planeten|mond|galaxie|astronauten?|outer space|planets?|moon|galaxy|astronauts?|universe)\b/i],
   ['kopf', /\b(gehirn|gedächtnis|erinnerung|erinnerungen|nervenzellen|brain|brains|memory|memories|neurons?)\b/i],
   ['flur', /\b(tür|türen|flur|raum|räume|zimmer|haus|door|doors|doorway|hallway|room|rooms|house)\b/i],

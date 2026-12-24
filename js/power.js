@@ -1,8 +1,9 @@
 // Videostil „Power": laute Stimme, riesige Schrift im Takt der Wörter, harte Farbwechsel, Wischer und gezeichnete Figuren.
 // zeichnePower(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, DUNKEL, HELL, ROT, BLAU, klemm, aus, beide, feder, flaeche, mische, streu, muster, MUSTER, wortBand, maleUebergang, UEBERGAENGE, splitter, konfetti, tempolinien, stoerung } from './bewegung.js';
-import { maleMensch, wer, liegt } from './leute.js';
-import { maleOrt, ortAus, ORT_NAMEN, IMMER_DUNKEL } from './orte.js';
+import { maleMensch, liegt } from './leute.js';
+import { maleOrt, maleVorn, IMMER_DUNKEL } from './orte.js';
+import { fuehreRegie, LEBT } from './regie.js';
 const istEmoji = s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
 
 const WISCH = 0.3, KIPPT = 0.24, RAND = 104; // Dauer von Szenenwechsel und Farbwechsel, Abstand der Schrift zum Rand (die Kamera fährt näher heran)
@@ -130,6 +131,17 @@ function aufkleber(g, bilder, e, x, y, gr, dreh = 0) {
   g.save(); g.translate(x, y); g.rotate(dreh); g.drawImage(c, -gr / 2, -gr / 2, gr, gr); g.restore();
 }
 
+// Augen und Mund machen aus einem Ding eine Figur. Der Mund folgt der Stimme.
+function gesicht(g, x, y, gr, t, laut, dreh = 0, boese = false) {
+  const k = gr / 560, zu = (t + 1.1) % 2.9 < 0.1; g.save(); g.translate(x, y + 10 * k); g.rotate(dreh); g.scale(k, k); g.lineCap = 'round'; g.strokeStyle = DUNKEL; g.lineWidth = 12;
+  for (const v of [-1, 1]) {
+    if (zu) { g.beginPath(); g.arc(v * 72, -20, 34, 0.2, Math.PI - 0.2); g.stroke(); continue; }
+    g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(v * 72, -20, 46, 56, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = DUNKEL; g.beginPath(); g.arc(v * 72 + 13 * Math.sin(t * 1.9), -12, 24, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(v * 72 + 13 * Math.sin(t * 1.9) + 8, -22, 8, 0, 7); g.fill();
+    if (boese) strich(g, 16, [v * 122, -104], [v * 36, -72]);
+  }
+  g.fillStyle = '#6d1626'; g.beginPath(); g.ellipse(0, 78, 40, 9 + 34 * laut, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+}
+
 function stosslinien(g, x, y, r, p, farbe, n = 14) { // Linien platzen nach außen
   if (p <= 0 || p >= 1) return;
   g.save(); g.strokeStyle = farbe; g.lineCap = 'round'; g.lineWidth = 16 * (1 - p); g.beginPath();
@@ -140,16 +152,53 @@ function stosslinien(g, x, y, r, p, farbe, n = 14) { // Linien platzen nach auß
 const fussTiefe = b => (liegt(b.pose) ? 210 : 330); // Abstand von der Bildmitte zum Boden
 
 // ---------- Bilder. u = Sekunden seit Beginn, d = Länge, laut = Lautstärke der Stimme 0..1
+const vorn = (g, s, l, t, z, lenkrad) => { g.save(); g.translate(-W / 2, 0); maleVorn(g, s.ort, l, t, fussTiefe(s) * z, z, lenkrad); g.restore(); }; // liegt vor der Person, z. B. das Armaturenbrett
 const BILDER = {
   figur(g, s, l, u, d, b, t, laut, x, y, z) {
+    if (s.partner) { // Zuschauer links redet, die Hauptfigur rechts hört zu und dreht sich zu ihm
+      const q = feder((u + 0.1) / 0.3); g.save(); g.translate(x + 235 * z, y + fussTiefe(s) * z); g.scale(-1, 1); maleMensch(g, s.partner, t, 0, 0, 0.98 * z, u > d * 0.55 ? 'zeigt' : 'steht', { laut: 0, staerke: 2 }); g.restore();
+      maleMensch(g, s.person, t, x - 225 * z, y + fussTiefe(s) * z, 1.02 * z * mische(0.7, 1, q), s.pose, { laut, staerke: 2 });
+      if (['wundert', 'denkt'].includes(s.pose)) for (const [i, dx, dy, gr] of [[0, -400, -250, 110], [1, 10, -330, 130]]) aufkleber(g, b, '❓', x + dx * z, y + dy * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
+      vorn(g, s, l, t, z, true); return;
+    }
     const p = feder(u / 0.28), ankunft = Math.min(1.5, d * 0.7), pose = s.pose === 'geht' && u > ankunft ? 'steht' : s.pose, flach = liegt(pose);
     if (!s.ort) stosslinien(g, x, y, flach ? 420 : 330, u / 0.45, l.akzent);
     if (pose === 'zittert') for (let i = 0; i < 3; i++) aufkleber(g, b, '🔥', x - 330 * z + i * 118 * z, y - (20 + 24 * Math.sin(t * 13 + i * 2)) * z, (190 + 46 * Math.sin(t * 17 + i * 3)) * z * p, 0.12 * Math.sin(t * 11 + i));
     // Wer geht, kommt von links ins Bild und bleibt in der Mitte stehen. Wer rennt, schießt herein. Alle anderen springen auf.
     const lauf = s.pose === 'geht' || s.pose === 'rennt', herein = s.pose === 'geht' ? -430 * z * Math.max(0, ankunft - u) : lauf ? -760 * (1 - aus(u / 0.5)) : 0;
-    maleMensch(g, s.person, t, x - (flach ? 20 : 0) * z + herein, y + fussTiefe(s) * z, (flach ? 0.9 : 1.06) * z * (lauf ? 1 : mische(0.6, 1, p)), pose, { laut, staerke: s.staerke, bunt: l.akzent, ding: s.haelt && ((dx, dy, gr) => aufkleber(g, b, s.haelt, dx, dy, gr * feder((u - 0.15) / 0.25), 0.1 * Math.sin(t * 5))) });
+    maleMensch(g, s.person, t, x - (flach ? 20 : 0) * z + herein, y + fussTiefe(s) * z, (flach ? 0.9 : 1.06) * z * (lauf ? 1 : mische(0.6, 1, p)), pose, { laut, staerke: s.staerke, bunt: l.akzent, ding: s.haelt && ((dx, dy, gr) => aufkleber(g, b, s.haelt, dx + (s.gross ? 40 : 0), dy - (s.gross ? 40 : 0), (s.gross ? 1.6 : 1) * gr * feder((u - 0.15) / 0.25), 0.1 * Math.sin(t * 5))) }); vorn(g, s, l, t, z, true);
     if (pose === 'wundert' || pose === 'denkt') for (const [i, dx, dy, gr] of [[0, -250, -400, 130], [1, 235, -450, 170], [2, 340, -250, 100]]) aufkleber(g, b, '❓', x + dx * z, y + dy * 0.55 * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
     if (pose === 'schreit') for (let i = 0; i < 3; i++) { const q = (t * 1.8 + i / 3) % 1; g.save(); g.globalAlpha *= (1 - q) * (0.4 + laut); g.strokeStyle = l.akzent; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.arc(x + 80 * z, y - 215 * z, (120 + 230 * q) * z, -0.5, 0.5); g.stroke(); g.restore(); }
+  },
+  // Die Person und das Ding, um das es geht: Es fällt neben ihr herunter, sie reagiert darauf.
+  mit(g, s, l, u, d, b, t, laut, x, y, z) {
+    const boden = y + fussTiefe(s) * z, tisch = boden - (s.ort === 'auto' ? 235 * z : 0), gr = 350 * z, p = klemm((u - 0.08) / 0.3), auf = u - 0.38, platt = auf > 0 ? 0.24 * Math.exp(-7 * auf) * Math.cos(auf * 26) : 0, ox = x + 212 * z, e = s.effekt;
+    const oy = tisch - gr * 0.62 - (1 - p * p) * 900, dreh = e === 'klingelt' ? 0.14 * Math.sin(t * 38) * (0.4 + laut) : e === 'dreht' ? (1 - aus(auf / 0.6)) * -4 * (auf > 0 ? 1 : 0) : 0.05 * Math.sin(t * 5), hops = auf > 0.5 ? 26 * z * laut : 0;
+    const wach = auf > 0 || ['muede', 'sitzt', 'handy'].includes(s.pose); // erst wenn das Ding landet, reagiert sie
+    maleMensch(g, s.person, t, x - 205 * z, boden, 1.02 * z, wach ? s.pose : 'steht', { laut, staerke: 2, bunt: l.akzent }); vorn(g, s, l, t, z, false);
+    g.save(); g.globalAlpha *= 0.22 * p; g.fillStyle = '#000'; g.beginPath(); g.ellipse(ox, tisch + 10, gr * 0.42 * p, 20 * z, 0, 0, 7); g.fill(); g.restore();
+    stosslinien(g, ox, tisch - gr * 0.4, gr * 0.5, auf / 0.4, l.akzent);
+    g.save(); g.translate(ox, oy + gr * 0.5 - hops); g.scale(1 + platt, 1 - platt); g.translate(0, -gr * 0.5); aufkleber(g, b, s.icon, 0, 0, gr, dreh); if (LEBT.has(s.icon)) gesicht(g, 0, 0, gr, t, laut * 0.6, dreh); g.restore();
+    (s.icons || []).forEach((k, i) => { const q = feder((u - 0.6 - i * 0.18) / 0.25); aufkleber(g, b, k, ox + (i % 2 ? 150 : -120) * z, oy - (225 + 20 * Math.sin(t * 6 + i)) * z, 165 * z * q, 0.14 * Math.sin(t * 8 + i * 2)); });
+  },
+  // Blick nach innen: Aus dem Kopf der Person öffnet sich eine Lupe. Darin lebt das Organ, ein Schild sagt, was man sieht.
+  innen(g, s, l, u, d, b, t, laut, x, y, z) {
+    const p = feder((u - 0.05) / 0.32), r = 385 * z, lx = x + 40 * z, ly = y - 90 * z, px = x - 300 * z, py = y + 470 * z;
+    if (p > 0) {
+      g.save(); g.translate(lx, ly); g.scale(p, p); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r + 26 * z, 0, 7); g.fill(); g.lineWidth = 10 * z; g.strokeStyle = DUNKEL; g.stroke();
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#5b1d3c'; g.fill(); g.save(); g.clip();
+      for (let i = 0; i < 9; i++) { const w = i * 0.7 + 0.12 * Math.sin(t + i); g.strokeStyle = i % 2 ? '#7d2c52' : '#6d2447'; g.lineWidth = 44 * z; g.beginPath(); g.arc(Math.cos(w) * r * 0.95, Math.sin(w) * r * 0.95, 130 * z, 0, 7); g.stroke(); }
+      for (let i = 0; i < 10; i++) { const w = i * 2.4 + t * (i % 2 ? 0.8 : -0.6), q = r * (0.62 + 0.3 * ((i * 0.37) % 1)); g.fillStyle = i % 3 ? '#ffd84d' : '#7fe3ff'; g.beginPath(); g.arc(Math.cos(w) * q, Math.sin(w) * q, (7 + 5 * Math.sin(t * 7 + i)) * z, 0, 7); g.fill(); }
+      const e = s.effekt, gr = 470 * z * (e === 'waechst' ? mische(0.7, 1.08, aus(u / Math.max(0.6, d * 0.7))) : 1) * (1 + 0.07 * laut), dreh = (e === 'klingelt' ? 0.12 : 0.05) * Math.sin(t * (e === 'klingelt' ? 34 : 5)), hy = 12 * z * Math.sin(t * 6);
+      aufkleber(g, b, s.icon, 0, hy, gr, dreh); if (LEBT.has(s.icon)) gesicht(g, 0, hy, gr, t, laut, dreh);
+      (s.icons || []).forEach((k, i) => { const q = feder((u - 0.45 - i * 0.2) / 0.25), w = -0.9 + i * 2.3 + 0.5 * Math.sin(t * 1.6 + i); aufkleber(g, b, k, Math.cos(w) * r * 0.72, Math.sin(w) * r * 0.72, 175 * z * q, 0.2 * Math.sin(t * 7 + i)); });
+      g.restore(); g.restore();
+    }
+    for (const [i, q] of [0.2, 0.55].entries()) { const o = feder((u - i * 0.06) / 0.2); g.fillStyle = '#ffffff'; g.strokeStyle = DUNKEL; g.lineWidth = 8 * z; g.beginPath(); g.arc(mische(px + 70 * z, lx - r * 0.72, q), mische(py - 440 * z, ly + r * 0.72, q), (16 + 14 * i) * z * o, 0, 7); g.fill(); g.stroke(); }
+    maleMensch(g, s.person, t, px, py, 0.74 * z, 'denkt', { laut, staerke: 2 });
+    const q = aus((u - 0.4) / 0.25); if (q <= 0) return; // Schild mit Zeiger
+    const gr = 62 * z, br = breite(s.schild, gr) + 70 * z, sx = lx + 90 * z, sy = ly + r + 40 * z; g.save(); g.strokeStyle = '#ffd84d'; g.lineCap = 'round'; strich(g, 12 * z, [sx, sy], [mische(sx, lx + 40 * z, q), mische(sy, ly + 130 * z, q)]); g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(mische(sx, lx + 40 * z, q), mische(sy, ly + 130 * z, q), 17 * z, 0, 7); g.fill();
+    g.translate(sx, sy); g.scale(q, q); g.fillStyle = DUNKEL; g.strokeStyle = '#ffd84d'; g.lineWidth = 9 * z; g.beginPath(); g.roundRect(-br / 2, -gr * 0.8, br, gr * 1.6, 26 * z); g.fill(); g.stroke(); g.fillStyle = '#ffffff'; g.font = `${gr}px ${SCHRIFT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.schild, 0, gr * 0.06); g.restore();
   },
   icon(g, s, l, u, d, b, t, laut, x, y, z) {
     const e = s.effekt, gr = 560 * z; let dx = 0, dy = 0, dreh = 0, sk = feder(u / 0.25);
@@ -164,7 +213,7 @@ const BILDER = {
     const zwei = feder((u - (s.sprung ?? 1e9)) / 0.28); // zweite Stufe in langen Szenen: links und rechts erscheint das Symbol noch einmal
     if (!s.icons?.length && zwei > 0) for (const v of [-1, 1]) { g.save(); g.globalAlpha *= 0.6; aufkleber(g, b, s.icon, x + v * 330 * z * zwei, y + 60 * z + 20 * Math.sin(t * 7 + v), gr * 0.62 * zwei, v * 0.22); g.restore(); }
     symbol(g, b, s.icon, l.akzent, x + dx + 20 * z, y + dy + 20 * z, gr * sk, dreh); // Schatten wie bei einem Aufkleber
-    aufkleber(g, b, s.icon, x + dx, y + dy, gr * sk, dreh);
+    aufkleber(g, b, s.icon, x + dx, y + dy, gr * sk, dreh); if (LEBT.has(s.icon)) gesicht(g, x + dx, y + dy, gr * sk, t, laut, dreh);
     if (s.nein) { // durchgestrichen: Der Satz sagt, dass es das nicht ist
       const p = beide((u - 0.32) / 0.16), r = gr * 0.56;
       if (p > 0) for (const [farbe, dicke] of [['#ffffff', 74], [ROT, 50]]) { g.save(); g.translate(x, y); g.strokeStyle = farbe; g.lineCap = 'round'; g.lineWidth = dicke * z; g.beginPath(); g.arc(0, 0, r, -0.78, -0.78 + 2 * Math.PI * p); g.stroke(); if (p > 0.5) strich(g, dicke * z, [-r * 0.7, -r * 0.7], [-r * 0.7 + 1.4 * r * (2 * p - 1), -r * 0.7 + 1.4 * r * (2 * p - 1)]); g.restore(); }
@@ -182,7 +231,7 @@ const BILDER = {
       g.save(); g.translate(ax, ay); g.rotate(w); strich(g, 24, [von, 0], [weit, 0]); strich(g, 24, [weit - 34, -34], [weit, 0], [weit - 34, 34]); g.restore();
     }
     g.restore();
-    s.icons.forEach((e, i) => { const [ex, ey] = ort(i), v = u - i * takt, p = feder(v / 0.26); stosslinien(g, ex, ey, gr * 0.5, v / 0.4, l.akzent, 10); aufkleber(g, b, e, ex, ey + 8 * Math.sin(t * 6 + i * 2), gr * p * (1 + 0.06 * laut), 0.05 * Math.sin(t * 5 + i * 2)); });
+    s.icons.forEach((e, i) => { const [ex, ey] = ort(i), v = u - i * takt, p = feder(v / 0.26); stosslinien(g, ex, ey, gr * 0.5, v / 0.4, l.akzent, 10); const hy = ey + 8 * Math.sin(t * 6 + i * 2), hg = gr * p * (1 + 0.06 * laut), w = 0.05 * Math.sin(t * 5 + i * 2); aufkleber(g, b, e, ex, hy, hg, w); if (LEBT.has(e)) gesicht(g, ex, hy, hg, t, laut, w); });
   },
   // Zwei Dinge gegeneinander. Bei < und > ist eins davon deutlich größer.
   gegen(g, s, l, u, d, b, t, laut, x, y, z) {
@@ -257,6 +306,8 @@ function maleSzene(g, plan, nr, t, bilder, l) {
   const seite = schlagNr(plan, t) % 2 ? 1 : -1, kam = KAMERA[s.kamera], weg = klemm(u / d), st = stoss * stoss;
   g.save(); g.translate(W / 2 + mische(kam[4], kam[5], weg) + 34 * st * Math.sin(t * 91), H / 2 + 34 * st * Math.cos(t * 77));
   const k = Math.min(1.145, mische(kam[0], kam[1], weg) + 0.075 * st + 0.028 * puls) - 0.09 * dr.vor; g.rotate(mische(kam[2], kam[3], weg) + seite * (0.007 * puls + 0.012 * st)); g.scale(k, k); g.translate(-W / 2, -H / 2);
+  g.save(); // Nahaufnahme: Figur und Ort rücken zusammen heran, die Schrift bleibt stehen
+  if (s.bild?.nah) { const n = mische(1.62, 1.78, weg); g.translate(W / 2, s.nahZiel); g.scale(n, n); g.translate(-W / 2, -(s.bildY - 255 * s.bildZoom)); }
   if (s.bild?.ort) { // Der Schauplatz fährt langsam vorbei. Beim Sprung in der Mitte rückt alles zusammen näher.
     const nah = 1 + 0.12 * feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
     g.save(); g.translate(W / 2, s.bildY); g.scale(nah, nah); g.translate(-W / 2, -s.bildY);
@@ -264,6 +315,7 @@ function maleSzene(g, plan, nr, t, bilder, l) {
   }
   if (s.anordnung === 'normal') tempolinien(g, t, Math.max(st * (s.stimme === 'laut' ? 0.7 : 0.35), dr.vor), l.tinte, s.bildY || H / 2);
   if (s.anordnung === 'liste') {
+    g.restore();
     const n = s.saetze.length, zh = Math.min(300, 1050 / n), y0 = 900 - n * zh / 2;
     s.saetze.forEach((satz, i) => {
       const p = feder((t - satz.start + 0.1) / 0.24); if (p <= 0) return;
@@ -278,12 +330,13 @@ function maleSzene(g, plan, nr, t, bilder, l) {
       const kraft = s.bild.ort ? 0.3 : ['zahl', 'kurve', 'kette', 'gegen'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
       g.save(); g.translate(W / 2 + seite * 20 * p, s.bildY - 34 * p); g.rotate(seite * 0.065 * p + 0.05 * nah * kraft * (nr % 2 ? 1 : -1)); g.scale((1 + 0.12 * p) * (1 + 0.12 * nah), (1 + 0.05 * p) * (1 + 0.12 * nah));
       BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, 0, 0, s.bildZoom); g.restore();
-      if (s.bild.sprung != null) splitter(g, W / 2, s.bildY, u - s.bild.sprung, bunt, nr + 70, 18, 1.2);
+      if (s.bild.sprung != null && !s.bild.person) splitter(g, W / 2, s.bildY, u - s.bild.sprung, bunt, nr + 70, 18, 1.2);
       if (s.bild.pose === 'jubelt') konfetti(g, u - 0.15, bunt, 30);
     }
+    g.restore();
     if (zitat) { // Sprechblase
       const te = s.text2, x = 100, y = s.textY - 40, p = feder(u / 0.25); g.save(); g.translate(W / 2, y + te.hoehe / 2); g.scale(p, p); g.translate(-W / 2, -(y + te.hoehe / 2));
-      g.fillStyle = l.tinte; g.beginPath(); g.roundRect(x, y, W - 200, te.hoehe + 90, 60); g.fill(); g.beginPath(); g.moveTo(W / 2 - 60, y + te.hoehe + 80); g.lineTo(W / 2 - 20, y + te.hoehe + 180); g.lineTo(W / 2 + 60, y + te.hoehe + 80); g.fill();
+      g.fillStyle = l.tinte; g.beginPath(); g.roundRect(x, y, W - 200, te.hoehe + 90, 60); g.fill(); g.beginPath(); const zx = s.bild?.partner ? W / 2 - 225 * s.bildZoom : W / 2; g.moveTo(zx - 60, y + te.hoehe + 80); g.lineTo(zx - 20, y + te.hoehe + 180); g.lineTo(zx + 60, y + te.hoehe + 80); g.fill();
       maleText(g, te, x + 40, y + 45, t, { ...l, tinte: l.grund }, { mitte: true, bMax: W - 280, art: 'fall' }); g.restore();
     } else maleText(g, s.text2, RAND, s.textY, t, l, { mitte: !s.bild || s.mitte, kasten: s.kasten, bMax: W - 2 * RAND, art: s.wortart, puls, rand: !!s.bild?.ort });
   }
@@ -292,12 +345,8 @@ function maleSzene(g, plan, nr, t, bilder, l) {
 
 // Vorbereitung: Farben, Muster und Anordnung so verteilen, dass zwei Szenen hintereinander nie gleich aussehen.
 export function gestalte(plan) {
-  const f = plan.flaechen = flaechen(PALETTEN[plan.saat % PALETTEN.length]); let letzte = -1, ort = null, alt = 0;
-  // Die Person bleibt am letzten Ort, bis der Text sie woanders hinschickt. Der Zuschauer steht nie im Schauplatz, so erkennt man ihn sofort.
-  plan.szenen.forEach((s, i) => {
-    const neu = ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(s.woerter.map(w => w.wort).join(' ')); if (neu) { ort = neu; alt = i; } else if (i - alt > 3) ort = null;
-    if (s.bild?.art === 'figur') s.bild = { ...s.bild, person: wer(plan.saat, s.stimme === 'frage'), ort: s.stimme === 'frage' ? null : ort }; else if (s.bild) s.bild = { ...s.bild, ort: null };
-  });
+  const f = plan.flaechen = flaechen(PALETTEN[plan.saat % PALETTEN.length]); let letzte = -1;
+  fuehreRegie(plan);
   plan.szenen.forEach((s, i) => {
     const folge = [0, 1, 2, 0, 2, 1]; let nr = folge[(i + plan.saat) % 6]; if (i === 0) nr = 0; if (nr === letzte) nr = (nr + 1) % 3; if (s.stimme === 'leise') nr = letzte === 0 ? 2 : 0; if (IMMER_DUNKEL.has(s.bild?.ort)) nr = 0; letzte = nr;
     s.look = f[nr]; s.muster = (i * 2 + plan.saat) % MUSTER; s.kamera = (i * 3 + plan.saat) % KAMERA.length; s.wortart = ['knall', 'fall', 'schub', 'kipp'][(i + plan.saat) % 4]; s.kasten = i % 3 !== 1; s.mitte = i % 2 === 1; 
@@ -307,10 +356,11 @@ export function gestalte(plan) {
     const n = s.woerter.at(-1).satz + 1; s.anordnung = ['tafeln', 'liste'].includes(s.bild?.art) && n > 1 ? s.bild.art : 'normal'; if (['tafeln', 'liste'].includes(s.bild?.art)) s.bild = null;
     if (s.anordnung !== 'normal') s.saetze = Array.from({ length: n }, (_, k) => { const ws = s.woerter.filter(w => w.satz === k).map(w => (s.anordnung === 'liste' ? { ...w, betont: false } : w)); return { start: ws[0].start, text: setzeText(ws, s.anordnung === 'liste' ? 830 : 900, s.anordnung === 'liste' ? 170 : H / n - 160) }; });
     else {
-      const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? 560 : 1000, zitat);
+      const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? (s.bild.ort || s.bild.art === 'innen' ? 430 : 560) : 1000, zitat);
       const oben = !zitat && s.bild && !s.bild.ort && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
-      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : 740, icon: s.bild?.nein ? 800 : 730, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: liegt(s.bild?.pose) ? 1.1 : 1.3, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
+      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : 740, icon: s.bild?.nein ? 800 : 730, mit: 740, innen: 1010, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: s.bild?.partner ? 1.12 : liegt(s.bild?.pose) ? 1.1 : 1.3, mit: 1.12, innen: 1.2, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
+      if (s.bild?.nah) s.nahZiel = von + 330; // Kopf dicht unter der Schrift, die Beine fallen aus dem Bild
       let y = s.textY; for (const z of te.zeilen) { const h = z.gr * (z.betont ? 1.16 : 1.1); if (z.betont) { s.knallY = y + h / 2; break; } y += h; } // hier platzen die Splitter
     }
     if (s.bild?.art === 'zahl' && s.stoesse[0]) s.bild = { ...s.bild, bis: s.stoesse[0] - s.start };
