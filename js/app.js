@@ -65,6 +65,12 @@ $('#speichern').addEventListener('click', () => {
 $('#googleName').append(...Object.entries(STIMMEN_GOOGLE).map(([gruppe, namen]) => { const g = el('optgroup'); g.label = gruppe; g.append(...Object.entries(namen).map(([n, wie]) => { const o = el('option', null, `${n} (${wie})`); o.value = n; return o; })); return g; }));
 function googleFreischalten() {
   if (!['#google-stimme', '#google-ki'].includes(location.hash)) return;
+  zeigeGoogle();
+}
+// Die Android-App hat keine Adresszeile und eigenen Speicher. Dort öffnet fünfmal Tippen auf die Überschrift „Einstellungen“ den Google-Bereich.
+let tipper = 0, letzterTipp = 0;
+$('#tab-einstellungen h1').addEventListener('click', () => { tipper = Date.now() - letzterTipp < 1500 ? tipper + 1 : 1; letzterTipp = Date.now(); if (tipper === 5) { tipper = 0; zeigeGoogle(); } });
+function zeigeGoogle() {
   const e = S.ladeEinstellungen(); e.googleStimme.frei = true; S.speichereEinstellungen(e);
   history.replaceState(null, '', location.pathname); ladeFormular();
   document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#googleBereich').scrollIntoView();
