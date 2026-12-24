@@ -3,7 +3,9 @@ import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
-import { langeArbeit, inApp, inGalerie, teile } from './handyapp.js';
+import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
+import { videoSprache } from './laender.js';
+import { auftrag, claudeLink, liesAntwort } from './claude.js';
 import { holeMusik, merkeSong, vergissSong, songInfo, songDatei } from './musik.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -106,6 +108,27 @@ export function machVideo(thema, fertig) {
   los();
 }
 
+// ---------- Claude schreibt den Text (braucht keinen Schlüssel, nur ein Claude-Konto)
+export function mitClaude(thema, fertig) {
+  nachFertig = fertig || (() => {}); oeffne(thema.thema || 'Text von Claude');
+  const sprache = videoSprache(S.ladeEinstellungen()), text = auftrag(thema.thema, sprache), hin = el('div', 'karte'), her = el('div', 'karte'), status = el('p', 'hinweis'), feld = el('textarea'), l = el('label', null, 'Antwort von Claude');
+  const auf = link('gross', 'Claude öffnen', claudeLink(text)); auf.style.cssText = 'display:block;text-align:center;text-decoration:none';
+  auf.addEventListener('click', () => { navigator.clipboard?.writeText(text).catch(() => {}); });
+  hin.append(el('h2', null, '1. Claude schreibt'), el('p', null, thema.thema ? 'Claude bekommt dein Thema und alle Regeln für ein gutes Video.' : 'Du hast kein Thema eingetippt, darum sucht Claude selbst eins aus.'), auf,
+    el('p', 'klein-text abstand', 'Schick den Auftrag dort ab. Ist das Feld leer, füge ihn ein, er ist schon kopiert. Warte, bis die Antwort fertig ist, und kopiere den ganzen Kasten.'), kopierKnopf('Auftrag noch einmal kopieren', () => text));
+  const nimm = roh => {
+    let skript; try { skript = liesAntwort(roh, sprache); } catch (e) { status.textContent = e.message; return; }
+    const entwurf = { thema: { thema: skript.thema, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
+    S.speichereEntwurf(entwurf); oeffne(skript.thema); if (mitDatei()) frageNachTon(entwurf); else baue(entwurf);
+  };
+  feld.rows = 5; feld.placeholder = 'Oder hier von Hand einfügen'; l.append(feld);
+  her.append(el('h2', null, '2. Der Bot baut das Video'), knopf('gross', 'Antwort einfügen und Video bauen', async () => {
+    let roh = feld.value.trim(); if (!roh) try { roh = await leseZwischenablage(); } catch { status.textContent = 'Die App darf die Zwischenablage nicht lesen. Füge die Antwort unten von Hand ein.'; feld.focus(); return; }
+    nimm(roh);
+  }), status, l);
+  inhalt.replaceChildren(hin, her);
+}
+
 // ---------- Werbetext für ein Produkt (noch ohne Video: TikTok Shop verlangt, dass das echte Produkt zu sehen ist)
 export function machWerbetext(produkt, fertig, neu = false) {
   nachFertig = fertig || (() => {}); oeffne(produkt.name);
@@ -199,6 +222,7 @@ function zeigeFertig(entwurf, blob) {
   else if (entwurf.stimme === 'datei') karte.append(el('p', 'klein-text abstand', 'Gesprochen mit deiner Tondatei.'));
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
+  if (skript.vonClaude) karte.append(el('p', skript.quellen.length ? 'klein-text abstand' : 'achtung', skript.quellen.length ? `Der Text ist von Claude. Der Bot hat ihn nicht selbst geprüft, öffne vor dem Posten mindestens eine Quelle unten.${skript.zahlen.length ? ` Achte auf diese Zahlen: ${skript.zahlen.join(', ')}.` : ''}` : 'Claude hat keine Quelle genannt. Prüfe den Text, bevor du ihn postest.'));
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
   if (skript.ohneGrund) karte.append(el('p', 'achtung', 'In den Quellen steht kein sicherer Grund. Das Video sagt das ehrlich, aber ein anderes Thema wäre stärker.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));

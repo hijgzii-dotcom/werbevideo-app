@@ -2,7 +2,7 @@ import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
-import { machVideo, zeigeLetztes, machWerbetext } from './videoseite.js';
+import { machVideo, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
@@ -401,6 +401,7 @@ function zeigeThemen(erg) {
     for (const key of Object.keys(namen)) balken.append(balkenZeile(namen[key], t.teile[key], THEMEN_GEWICHTE[key]));
     const video = el('button', 'gross', 'Video machen');
     video.addEventListener('click', () => machVideo(t, nachVideo));
+    const claude = el('button', 'gross zweit', 'Mit Claude schreiben'); claude.addEventListener('click', () => mitClaude(t, nachVideo));
     const nehmen = el('button', 'nehmen gross zweit', 'Nur merken');
     nehmen.addEventListener('click', () => {
       S.zumLogbuch({ art: 'thema', name: t.thema, stil: t.stil, idee: t.idee, hook: t.hook, punkte: t.punkte });
@@ -408,7 +409,7 @@ function zeigeThemen(erg) {
     });
     k.append(...[kopf, el('span', 'marke', STILE[t.stil]), el('p', 'warum', t.idee || ''), el('p', 'hook', t.hook ? `Erster Satz: „${t.hook}“` : ''), balken,
       el('div', 'infos', [lueckeText(t), gefragtText(t), woher[t.herkunft] && `Quelle: ${woher[t.herkunft]}`].filter(Boolean).join(' · ')),
-      t.stil !== 'erklaer' && el('p', 'klein-text abstand', 'Wird im Moment als Erklärvideo mit Grafiken gebaut.'), video, nehmen].filter(Boolean));
+      t.stil !== 'erklaer' && el('p', 'klein-text abstand', 'Wird im Moment als Erklärvideo mit Grafiken gebaut.'), video, claude, nehmen].filter(Boolean));
     box.append(k);
   });
 }
@@ -423,6 +424,7 @@ $('#eigenesStart').addEventListener('click', () => {
   if (thema.length < 5) { $('#eigenesThema').focus(); return; }
   machVideo({ thema }, nachVideo);
 });
+$('#eigenesClaude').addEventListener('click', () => mitClaude({ thema: $('#eigenesThema').value.replace(/\s+/g, ' ').trim() }, nachVideo));
 function nachVideo() { zeigeLetztesVideo(); zeigeZaehler(); }
 $('#letztesVideoAuf').addEventListener('click', () => zeigeLetztes(nachVideo));
 
