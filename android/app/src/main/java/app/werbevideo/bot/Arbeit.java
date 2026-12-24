@@ -53,11 +53,14 @@ public class Arbeit extends Service {
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
+        if (i == null) { // das System hat die App mitten in der Arbeit beendet und nur diesen Dienst neu gestartet: Bescheid sagen statt still zu verschwinden
+            kanaele(this); titel = "Arbeit unterbrochen"; beende(this, "Das Handy hat die App beendet. Tippe hier und starte noch einmal.", true); return START_NOT_STICKY;
+        }
         startForeground(1, laufend(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         if (!aktiv) { stopSelf(); return START_NOT_STICKY; } // die Arbeit war schon vorbei, bevor der Dienst da war
         if (wach == null) { wach = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "werbevideo:arbeit"); wach.setReferenceCounted(false); }
         wach.acquire(HOECHSTENS);
-        return START_NOT_STICKY;
+        return START_STICKY; // wird die App beendet, kommt der Dienst ohne Auftrag wieder, siehe oben
     }
 
     @Override public void onTimeout(int id, int typ) { stopSelf(); } // Android 15: höchstens 6 Stunden am Tag

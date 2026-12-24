@@ -34,6 +34,13 @@ export async function schlafe() {
 }
 export async function wecke() { adb('shell', 'dumpsys', 'deviceidle', 'unforce'); adb('shell', 'dumpsys', 'battery', 'reset'); adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'); adb('shell', 'wm', 'dismiss-keyguard'); await warte(2000); }
 export async function zeigeMeldungen(name) { adb('shell', 'cmd', 'statusbar', 'expand-notifications'); await warte(3000); bild(name); adb('shell', 'cmd', 'statusbar', 'collapse'); await warte(1000); }
+// Auf einem frischen Emulator erneuern sich die Google-Play-Dienste gleich nach dem Start und reißen dabei andere Apps mit.
+export async function warteAufRuhe() {
+  const pid = () => { try { return adb('shell', 'pidof', 'com.google.android.gms.persistent').trim(); } catch { return ''; } };
+  let alt = '', ruhig = 0; const los = Date.now();
+  while (ruhig < 9 && Date.now() - los < 300000) { await warte(10000); const p = pid(); ruhig = p && p === alt ? ruhig + 1 : 0; alt = p; }
+  sag(`Emulator zur Ruhe gekommen nach ${Math.round((Date.now() - los) / 1000)} s`);
+}
 export async function teste(name, tun) {
   sag(`--- ${name}`); adb('logcat', '-G', '16M');
   try { await tun(); } catch (e) { sag('FEHLER ' + e.stack); gut = false; try { bild(`fehler-${name}`); } catch { /* egal */ } }

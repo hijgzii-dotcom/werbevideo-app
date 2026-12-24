@@ -74,7 +74,7 @@ public class Hauptseite extends Activity {
                 if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<body style='background:#0b0b0d;color:#fff;font:20px sans-serif;padding:80px 24px;text-align:center'><p>Keine Verbindung zum Internet.</p><a style='color:#ffc42e' href='" + start + "'>Noch einmal versuchen</a>", "text/html", "utf-8", null);
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // zu wenig Speicher: Seite neu aufbauen statt abstürzen
-                boolean lief = Arbeit.aktiv; Arbeit.beende(Hauptseite.this, "Der Bau wurde abgebrochen, das Handy hatte zu wenig Speicher. Öffne die App und starte ihn neu.", lief);
+                boolean lief = Arbeit.aktiv; Arbeit.beende(Hauptseite.this, "Die Arbeit wurde abgebrochen, das Handy hatte zu wenig Speicher. Öffne die App und starte noch einmal.", lief);
                 v.destroy(); baueSeite(rahmen); web.loadUrl(start); return true;
             }
         });

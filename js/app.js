@@ -231,7 +231,7 @@ async function starteSuche(art, { tun, zeige, meldung, altes }) {
 function zeigeAbbruch() {
   for (const art of S.ladeLaufend()) {
     S.merkeLaufend(art, false); if (!suchen[art]) continue;
-    $(suchen[art].kasten).classList.remove('versteckt');
+    $(suchen[art].kasten).classList.remove('versteckt'); $(`nav button[data-tab="${art === 'themen' ? 'themen' : 'scout'}"]`).click();
     melder(art)(`Die letzte Suche wurde unterbrochen, weil die App geschlossen wurde. Tippe noch einmal auf „${suchen[art].titel}“. Webseiten, die heute schon gelesen wurden, kosten nicht noch einmal Punkte.${inApp ? ' Passiert das öfter, stell unter Einstellungen den Akku auf „Keine Beschränkungen“.' : ''}`);
   }
 }
