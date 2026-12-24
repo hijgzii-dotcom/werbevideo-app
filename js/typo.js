@@ -27,6 +27,8 @@ const messer = () => (messer.g ||= flaeche(8, 8).getContext('2d'));
 const breite = (s, font = SCHRIFT) => { const g = messer(); g.font = `100px ${font}`; return g.measureText(s).width / 100; };
 const VERSAL = 0.862, ZEILE = 1; // Höhe eines Großbuchstabens und Zeilenabstand, gemessen an der Schriftgröße
 const PUNKTE = /[ÄÖÜÉ]/;
+const passtLaut = w => { const x = w.wort.toUpperCase().replace(/[^\p{L}\d]/gu, ''); return x.length >= 4 && !FUELL.has(x); };
+const FUELL = new Set('A AN THE TO OF IN ON AT IT IS ARE WAS AND OR BUT SO AS BY FOR WITH FROM LIKE YOUR YOU MY THEY THEM THEIR HIS HER ITS THAT THIS WE OUR JUST DER DIE DAS DEN DEM DES EIN EINE EINEN EINEM EINER UND ODER ABER IM IN AN AUF AUS BEI MIT VON ZU ZUM ZUR FÜR WIE ALS ES ER SIE DU DEIN DEINE DEINEN DEINEM DEINER IHN IHM IHR IST SIND WAR SICH DIR DICH'.split(' '));
 const hoehe = z => z.gr * (ZEILE + (PUNKTE.test(z.text) ? 0.16 : 0));
 export function setzeTypo(woerter, bMax, hMax, maxGr = 560) {
   const w = woerter.map(x => ({ ...x, text: x.wort.toUpperCase() })), n = w.length, br = w.map(x => breite(x.text)), leer = breite(' '); let bestes = null;
@@ -37,7 +39,7 @@ export function setzeTypo(woerter, bMax, hMax, maxGr = 560) {
     const gr = zeilen.map(z => z.gr), klein = Math.min(...gr), stark = zeilen.filter(z => z.betont), rest = zeilen.filter(z => !z.betont);
     let p = h / hMax - 1.1 * (1 - f) - 0.05 * Math.max(0, zeilen.length - 4) - (klein < 120 ? (120 - klein) / 60 : 0);
     if (stark.length) p += 0.35 + (rest.every(z => z.gr <= Math.max(...stark.map(s => s.gr)) * 1.02) ? 0.25 : 0);
-    const max = Math.max(...stark.map(z => z.gr), 0); for (const z of rest) { if (n > 3 && z.woerter.every(x => x.text.replace(/\W/g, '').length <= 3)) p -= 0.4; if (max && z.gr > max * 1.2) p -= 0.25; } // „to“ oder „der“ darf nie das größte Wort sein
+    const max = Math.max(...stark.map(z => z.gr), 0); for (const z of rest) { if (n > 3 && z.woerter.every(x => FUELL.has(x.text.replace(/[^\p{L}]/gu, '')))) p -= 0.4; if (max && z.gr > max * 1.2) p -= 0.25; } // „to“ oder „der“ darf nie das größte Wort sein
     if (!bestes || p > bestes.p) bestes = { p, zeilen, hoehe: h };
   };
   if (n <= 11) for (let m = 0; m < 1 << (n - 1); m++) pruefe(Array.from({ length: n - 1 }, (_, i) => i + 1).filter(i => m >> (i - 1) & 1));
@@ -168,7 +170,7 @@ const PLAKATE = {
   },
   // Gedanke oder Zwischenfrage: geschwungene Schrift und ein riesiges Zeichen
   zitat(g, s, t, u, d, bilder, puls) {
-    const p = feder(u / 0.4), z = s.stimme === 'frage' ? '?' : '“'; g.save(); g.translate(190, z === '?' ? 330 : 420); g.rotate(0.16 + 0.05 * Math.sin(t * 1.7) - 0.4 * (1 - p)); g.scale(p, p); zeile(g, z, 0, 420, z === '?' ? 1350 : 1500, s.farbe.form, ZITAT); g.restore();
+    const p = feder(u / 0.4), z = s.stimme === 'frage' ? '?' : '“'; g.save(); g.translate(z === '?' ? 190 : 120, z === '?' ? 330 : 420); g.rotate(0.16 + 0.05 * Math.sin(t * 1.7) - 0.4 * (1 - p)); g.scale(p, p); zeile(g, z, 0, 420, z === '?' ? 1350 : 1150, s.farbe.form, ZITAT); g.restore();
     g.save(); g.font = `${s.zitat.gr}px ${ZITAT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = s.farbe.tinte; let y = s.textY + s.zitat.gr * 0.8;
     for (const l of s.zitat.zeilen) { let x = -W / 2 + 95; for (const w of l) { const q = aus((t - w.start + 0.07) / 0.25), b = breite(`${w.wort} `, ZITAT) * s.zitat.gr; if (q > 0) { g.save(); g.globalAlpha *= klemm(q * 2); g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = s.farbe.grund; g.strokeText(w.wort, x, y + 60 * (1 - q)); g.fillText(w.wort, x, y + 60 * (1 - q)); g.restore(); } x += b; } y += s.zitat.gr * 1.08; } g.restore();
   },
@@ -226,10 +228,11 @@ export function gestalteTypo(plan) {
   const sz = plan.szenen, sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', welten = plan.farben = farbwelten(TYPO_PALETTEN[plan.saat % TYPO_PALETTEN.length]); let farbe = -1, vorher = '', dingNr = 0, altesDing = '';
   sz.forEach((s, i) => {
     const b = s.bild, satz = satzVon(s), zitat = s.stimme === 'frage' || s.stimme === 'jammern', n = s.woerter.at(-1).satz + 1; s.nr = i;
+    if (!zitat && !s.woerter.some(w => w.betont)) [...s.woerter].reverse().reduce((a, w) => (passtLaut(a) ? a : w)).betont = true; // Ohne Betonung wäre alles gleich laut
     s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
     // Personen gibt es hier nicht. Statt einer Figur kommt das Ding aus dem Satz.
     const eigene = b?.art === 'figur' ? [b.haelt] : b?.art === 'gruppe' ? [] : [b?.icon, b?.icon2, b?.dazu, ...(b?.icons || [])], alle = [...new Set([...eigene.filter(Boolean), ...dinge(satz, sprache).map(x => x.icon)])];
-    s.zeichen = alle.filter(e => /\p{Extended_Pictographic}/u.test(e)).slice(0, 3); s.nein = !!b?.nein || (s.zeichen.length > 0 && verneintSatz(satz, sprache));
+    s.zeichen = alle[0] === '📲' ? ['📲'] : alle.filter(e => /\p{Extended_Pictographic}/u.test(e)).slice(0, 3); s.nein = !!b?.nein || (s.zeichen.length > 0 && verneintSatz(satz, sprache));
     const kurz = s.woerter.length <= 3 && s.woerter.map(w => w.wort).join('').length <= 18;
     s.plakat = zitat ? 'zitat' : ['tafeln', 'liste'].includes(b?.art) && n > 1 ? 'liste' : ['zahl', 'jahr', 'kurve', 'uhr'].includes(b?.art) ? (b.art === 'jahr' ? 'zahl' : b.art) : b?.art === 'gegen' && s.zeichen.length > 1 ? 'gegen' : b?.art === 'kette' && s.zeichen.length > 1 ? 'kette'
       : kurz && vorher !== 'echo' && !(s.zeichen.length && i % 2) ? 'echo' : s.zeichen.length && !(s.zeichen[0] === altesDing && vorher === 'ding') ? (++dingNr % 4 === 0 && !s.nein ? 'raster' : 'ding') : 'wort';

@@ -63,7 +63,7 @@ const TIER = tabelle(`🐕|dog dogs puppy puppies|hund hunde welpe hunden
 🐁|mouse mice rat rats|maus mäuse ratte ratten
 🐎|horse horses|pferd pferde
 🐄|cow cows|kuh kühe
-🐒|monkey monkeys chimp chimps ape apes|affe affen schimpanse
+🐒|monkey monkeys chimp chimps chimpanzee chimpanzees baboon baboons ape apes|affe affen schimpanse schimpansen pavian paviane
 🦔|hedgehog hedgehogs|igel
 🦈|shark sharks|hai haie
 🐋|whale whales|wal wale
@@ -144,7 +144,9 @@ export function verstehe(text, sprache, vorher = null) {
     // „scientists argue about the cat“: Wer zuerst kommt, handelt. Nach „mit“, „for“, „of“ steht nie der Handelnde.
     if (!subjekt && !/^(for|of|with|by|like|to|at|than|für|von|mit|wie|zu|zum|beim|bei|als)$/.test(sprache === 'de' ? (/^(der|die|das|dem|den|ein\w*|dein\w*)$/.test(nach) ? w[i - 2] || '' : nach) : /^(the|a|an|your|my)$/.test(nach) ? w[i - 2] || '' : nach)) subjekt = eintrag; else zweite ||= eintrag;
   });
-  if ((!subjekt || subjekt.art === 'du' && !w.slice(0, 2).some(x => DU[sprache].test(x))) && vorher && (w.slice(0, 2).some(x => ER[sprache].test(x)) || sprache === 'de' && w.slice(2, 5).some(x => /^(er|sie)$/.test(x))) && !/^(it|es|that|das) (is|was|ist|war|sind) (a |an |the |ein\w* )?(\d|ice|normal|not|kein|nicht)/.test(t)) subjekt = vorher;
+  // „It's not about the yawn“, „es geht um“: Hier meint „it“ kein Tier und keine Person
+  const unpersoenlich = /^(it s|its|it's|it’s|it is|it was|it has to do|it comes|it takes|it depends|that s|that is|es geht|es liegt|es ist|es hängt|es kommt)\b(?=.*\b(about|linked|because|just|why|how|when|reason|called|depends|takes|um|an|daran|darauf|weil|wie|warum|grund|nur)\b)/.test(t);
+  if (!unpersoenlich && (!subjekt || subjekt.art === 'du' && !w.slice(0, 2).some(x => DU[sprache].test(x))) && vorher && (w.slice(0, 2).some(x => ER[sprache].test(x)) || sprache === 'de' && w.slice(2, 5).some(x => /^(er|sie)$/.test(x))) && !/^(it|es|that|das) (is|was|ist|war|sind) (a |an |the |ein\w* )?(\d|ice|normal|not|kein|nicht)/.test(t)) subjekt = vorher;
   const befehl = !subjekt && !nein && (sprache === 'en' ? /^(put|use|wash|eat|give|wave|take|try|stop|drink|open|look|listen|send|write|tell|ask|go|hold|breathe|close|add|keep|turn|move|run|jump|walk|call|clean|cut|throw|push|pull)\b/ : /^(nimm|iss|trink|gib|leg|mach|geh|schau|hör|schreib|sag|frag|halt|atme|fahr|lass|wasch|benutz|probier|dreh|zieh|schick|teil)\b/).test(t);
   if (befehl) subjekt = { art: 'du' };
   const jahr = t.match(sprache === 'en' ? /\b(?:in|it is|year|since|around|from) (1[0-9]{3}|20[0-4]\d)\b/ : /(?:^|\b(?:im jahr|es ist|jahr|seit|um) )(1[0-9]{3}|20[0-4]\d)\b/);
