@@ -59,21 +59,31 @@ const LISTE = `🚪|door doors|tür türen
 🌱|plant plants|pflanze pflanzen
 🌹|flower flowers rose|blume blumen rose
 🍂|leaves|blätter laub
-🐶|dog dogs puppy|hund hunde welpe
-🐱|cat cats kitten|katze katzen
-🐭|mouse mice|maus mäuse
+🐕|dog dogs puppy|hund hunde welpe
+🐈|cat cats kitten|katze katzen
+🐁|mouse mice|maus mäuse
 🐦|bird birds|vogel vögel
 🐟|fish|fisch fische
 🐝|bee bees|biene bienen
 🐜|ant ants|ameise ameisen
 🕷️|spider spiders|spinne spinnen
 🦟|mosquito mosquitoes mosquitos|mücke mücken
+🦈|shark sharks|hai haie
+🐋|whale whales|wal wale
+🦁|lion lions|löwe löwen
+🐺|wolf wolves|wolf wölfe
+🐧|penguin penguins|pinguin pinguine
+🐓|rooster hen chickens|huhn hühner hahn
+🐖|pig pigs|schwein schweine
+🐑|sheep|schaf schafe
+🐇|rabbit rabbits bunny|hase hasen
+🦉|owl owls|eule eulen
 🦋|butterfly butterflies|schmetterling schmetterlinge
 🐍|snake snakes|schlange schlangen
 🐘|elephant elephants|elefant elefanten
-🐴|horse horses|pferd pferde
-🐮|cow cows|kuh kühe
-🐵|monkey monkeys|affe affen
+🐎|horse horses|pferd pferde
+🐄|cow cows|kuh kühe
+🐒|monkey monkeys|affe affen
 🐻|bear bears|bär bären
 🐙|octopus|oktopus krake
 🦠|bacteria germs virus|bakterien keime virus
@@ -161,15 +171,189 @@ const LISTE = `🚪|door doors|tür türen
 💤|sleep asleep|schlaf schläft schlafen
 💭|thought thoughts memory memories|gedanke gedanken erinnerung erinnerungen
 💬|comments|kommentare
+🫙|jar jars|glas marmeladenglas
+🧺|laundry washing|wäsche waschmaschine
+🛡️|shield|schild
+🗡️|sword swords|schwert schwerter
+🧭|compass needle north|kompass nadel norden
+🪢|rope ropes knot|seil seile knoten
+🏰|castle castles|burg burgen schloss
+👑|crown|krone
+⚓|anchor|anker
+🌅|sunset sunrise|sonnenuntergang sonnenaufgang
+🥜|nut nuts peanut peanuts|nuss nüsse erdnuss
+🍩|donut donuts|donut donuts
+🧥|jacket sweater coat|jacke pullover mantel
+🩺|stethoscope|stethoskop
+💉|needles injection vaccine|spritze impfung
+🪨|rock rocks stone stones|stein steine felsen
+🧪|chemical chemicals gas acid|chemie gas säure
+🔭|telescope|teleskop fernrohr
+🗺️|map maps|karte landkarte
+🏆|trophy prize|pokal preis
+⚽|ball soccer football|ball fußball
+🕹️|video videogame controller|videospiel controller
+🏝️|island islands|insel inseln
+🌋|volcano lava|vulkan lava
+🏔️|mountain mountains|berg berge gipfel
+🌵|cactus desert|kaktus wüste
+🧱|wall walls brick bricks|mauer wand wände ziegel
+⛄|snowman|schneemann
+🪵|wood log|holz
+🍄|mushroom mushrooms|pilz pilze
+🦵|leg legs knee|bein beine knie
+🫁|lung lungs|lunge lungen
+💥|explosion explodes|explosion explodiert
+🌪️|tornado storm|tornado sturm
+⚙️|machine machines engine motor|maschine maschinen motor triebwerk
+🔧|wrench tool tools|werkzeug
+💵|dollar dollars cash million|euro dollar million
+💸|broke spend|pleite ausgeben
+🏦|bank|bank
+📰|newspaper news|zeitung nachrichten
+✉️|letter mail|brief briefe
+📄|paper|papier
+🧻|tissue|taschentuch klopapier
+💊|pill pills medicine|tablette tabletten medizin
+🛒|cart groceries supermarket|einkaufswagen supermarkt
+🕯️|candle candles|kerze kerzen
+🧃|juice|saft
+🍷|wine|wein
+🍺|beer|bier
+🥩|meat steak|fleisch
+🍗|chicken|hähnchen
+🍚|rice|reis
+🍝|pasta spaghetti noodles|nudeln spaghetti
+🍔|burger burgers hamburger|burger
+🌽|corn|mais
+🍅|tomato tomatoes|tomate tomaten
+🍇|grapes|trauben
+🍒|cherry cherries|kirsche kirschen
+🥥|coconut|kokosnuss
+🍍|pineapple|ananas
+🥑|avocado|avocado
+🍯|honey|honig
+🥣|soup cereal breakfast|suppe müsli frühstück
+🧈|butter|butter
+🎂|cake birthday|kuchen torte geburtstag
+🍦|icecream|eiscreme
+🚁|helicopter|hubschrauber
+🚑|ambulance|krankenwagen
+🚦|traffic light|ampel
+🌉|bridge|brücke
+👗|dress|kleid
+🎩|hat|hut
+💍|ring diamond|ring diamant
+👶|baby babies|baby babys
+🥇|gold medal|gold medaille
+🛰️|satellite satellites signal|satellit satelliten signal
+🤖|robot robots ai|roboter ki
+👻|ghost ghosts|geist geister
+☄️|asteroid comet meteor|asteroid komet meteorit
+🧬|dna genes|dna gene
+🔗|chain|kette
+📏|inch inches meters feet tall|zentimeter meter
+🎨|color colors paint blue red green yellow|farbe farben blau rot grün gelb
+🥁|drum drums|trommel
+🎹|piano|klavier
+🏺|ancient vase|antike vase
+🧴|lotion shampoo bottle|flasche shampoo creme
+🧵|thread|faden
+🐾|paw paws tail|pfote pfoten schwanz
+🕸️|web|netz spinnennetz
+🐚|shell shells|muschel muscheln
+👣|steps footsteps footprints|schritte spuren fußspuren
+🧊|frozen freezes freeze fridge|gefriert gefroren kühlschrank
+☁️|steam smoke fog sky|dampf rauch nebel himmel
+🌍|world gravity|welt
+💨|blows|weht
+🩹|wound wounds bandage|wunde pflaster
+🍽️|stomach hungry hunger belly|magen bauch hunger hungrig
+🕳️|hole holes|loch löcher
+🛬|landing|landung
+💼|job work boss|arbeit job beruf
+🎓|university exam|studium prüfung
+📐|corner corners angle|ecke ecken winkel
+🪙|copper metal|metall kupfer
+🍃|grass|gras wiese
+🧠|mind|verstand
+👋|goodbye hello|tschüss hallo
+🎆|fireworks|feuerwerk
+🏃|race|rennen wettrennen
+🦺|safety|sicherheit
+🔒|lock locked|schloss gesperrt
+🧣|scarf winter|schal winter
+🌼|spring|frühling
+🧮|numbers math|zahlen mathe
+👄|mouth lips lip|mund lippe lippen
+🦷|jaw|kiefer
+🐹|hamster hamsters|hamster
+🦓|zebra zebras|zebra zebras
+🚩|flag flags|fahne flagge
+💤|snore snores snoring pillow dream dreams|schnarcht schnarchen kissen traum träume
+🤯|forehead headache|stirn kopfschmerzen
+🧍|skin body|haut körper
+💇|hair haircut|haar haare
+🧔|beard|bart
+💅|nail nails|nagel fingernagel
+🦾|arm arms elbow|arm arme ellbogen
+🛞|round|rund
+🌫️|fog foggy|nebel neblig
+🌆|dark evening|dunkel abend
+🗳️|vote voted votes election|abstimmung wahl gewählt
+📦|delivery|lieferung
+🥫|can|dose
+🪫|energy|energie
+🌸|perfume smell scent|duft geruch parfüm
+🤢|poison toxic|gift giftig
+⛏️|mine dig|graben bergwerk
+🧟|zombie zombies|zombie zombies
+🛸|alien aliens ufo|alien aliens ufo
+🪦|grave tomb|grab
+🏛️|museum temple law laws|museum tempel gesetz
+🏭|factory factories|fabrik fabriken
+🏢|building office tower|gebäude büro turm
+🏨|hotel|hotel
+🛗|elevator|aufzug
+🚪|room exit|ausgang
+🍼|bottle|babyflasche
+🥶|chill|frost
+🧂|salty|salzig
+🍬|sweet|süß
+🍋|sour|sauer
+🌶️|hot sauce pepper|pfeffer
+🐾|fur|fell
+🪶|feather feathers wing wings|feder federn flügel
+🥚|nest|nest
+⏳|time slower slow age|zeit langsamer alter
+🏎️|fast faster speed|schnell schneller tempo
+🧊|cooler|kühler
+🪨|heavy weight|schwer gewicht
+🔥|burn burns burning|brennt verbrennt
+💡|idea light lights|idee licht lichter
+📸|picture pictures|bild bilder
+🎧|music|musik
+👔|tie|krawatte
+🎒|student|rucksäcke
+🧪|liquid mix|flüssigkeit mischung
 📲|send share|schick teile`;
 
 const JE = { en: new Map(), de: new Map() };
-for (const z of LISTE.split('\n')) { const [e, en, de] = z.split('|'); for (const w of en.split(' ')) JE.en.set(w, e); for (const w of de.split(' ')) JE.de.set(w, e); }
+for (const z of LISTE.split('\n')) { const [e, en, de] = z.split('|'); for (const w of en.split(' ')) if (!JE.en.has(w)) JE.en.set(w, e); for (const w of de.split(' ')) if (!JE.de.has(w)) JE.de.set(w, e); }
+// Steht das Wort nicht in der Liste, helfen die Endung („Bananas“) und im Deutschen der letzte Teil („Kinderzimmertür“).
+const FALSCHER_FREUND = /beschwerde|schwester|western|schleier|umkreis|neurose|prognose|überfall|zufall|augenblick|vorhand|allerhand|verstand/;
+const suche = (w, sprache) => {
+  const m = JE[sprache]; if (m.has(w)) return m.get(w); if (w.length < 4) return null;
+  for (const e of sprache === 'en' ? ['s', 'es'] : ['n', 'en', 's', 'e', 'er']) if (w.endsWith(e) && w.length - e.length > 3 && m.has(w.slice(0, -e.length))) return m.get(w.slice(0, -e.length));
+  if (sprache === 'de' && w.length > 6 && !FALSCHER_FREUND.test(w)) for (let i = 3; i <= w.length - 4; i++) if (m.has(w.slice(i))) return m.get(w.slice(i));
+  return null;
+};
 
 // Alle Dinge in einem Satz, das betonte zuerst: [{ wort, icon }]
 export function dinge(text, sprache) {
   const teile = [...String(text).matchAll(/\*([^*]+)\*|([^\s*]+)/g)].flatMap(m => (m[1] ?? m[2]).split(/\s+/).map(w => ({ wort: w.toLowerCase().replace(/[^\p{L}]/gu, ''), betont: m[1] != null })));
-  const gefunden = teile.filter(w => JE[sprache].has(w.wort)).map(w => ({ ...w, icon: JE[sprache].get(w.wort) }));
+  for (let i = teile.length - 2; i >= 0; i--) if (`${teile[i].wort} ${teile[i + 1].wort}` === 'ice cream') teile.splice(i, 2, { wort: 'icecream', betont: teile[i].betont || teile[i + 1].betont }); // ein Wort, sonst zeigt das Bild einen Eiswürfel
+  const gefunden = teile.map(w => ({ ...w, icon: suche(w.wort, sprache) })).filter(w => w.icon);
   return [...gefunden.filter(w => w.betont), ...gefunden.filter(w => !w.betont)].filter((w, i, a) => a.findIndex(x => x.icon === w.icon) === i);
 }
 // Sätze wie „kein Kabel“ oder „It's not the door“: Das Symbol wird durchgestrichen, sonst zeigt das Bild das Gegenteil vom Satz.
@@ -178,24 +362,41 @@ export function verneint(text, wort, sprache) {
   return (sprache === 'en' ? /\b(no|without|not (the|a|an|your|because of the))\s+(\w+\s+)?$/ : /(^|\s)(kein\w*|ohne|nicht (der|die|das|dein\w*|wegen))\s+([\p{L}]+\s+)?$/u).test(t.slice(0, i));
 }
 
-// Was tut die Person? Nur wenn der Satz es eindeutig sagt.
+// Was tut die Person? Nur wenn der Satz es eindeutig sagt. Die Reihenfolge zählt: Genaue Ausdrücke stehen vor kurzen.
 const TUN = {
   en: [
-    [/\byawn\w*/, 'gaehnt'], [/\bsneez\w*/, 'niest'], [/\b(laugh\w*|giggl\w*)/, 'lacht'], [/\b(cry|cries|crying|cried)\b/, 'weint'], [/\b(shiver\w*|freezing|goosebumps?|(feel|get|are|so) cold)\b/, 'friert'], [/\b(sweat\w*|(feel|get|so) hot)\b/, 'schwitzt'],
-    [/\b(brush\w* (your|his|her|their) teeth|toothbrush)\b/, 'putzt'], [/\b(drink|drinks|drinking|drank|sip|sips)\b/, 'trinkt'], [/\b(eat|eats|eating|ate|chew\w*|bite|bites|taste|tastes)\b/, 'isst'], [/\b(cook|cooks|cooking|stir|stirs|stirring)\b/, 'kocht'], [/\b(wipe|wipes|wiping|scrub\w*|clean (up|the|your)|cleaning)\b/, 'wischt'],
-    [/\b(typing|you type|email|emails|work on your laptop)\b/, 'tippt'], [/\b(on the phone|phone call|calls? (your|someone)|calling)\b/, 'telefoniert'], [/\bopen(s|ed|ing)? (the|a|your|that|every) (\w+ )?door\b/, 'oeffnet'], [/\b(you|people) (read|reads)\b|\breading\b/, 'liest'], [/\b(carry|carries|carrying|lift|lifts|lifting)\b/, 'traegt'],
-    [/\b(look|looks|looking|search|searching) (everywhere|for)\b|\bwhere (is|are) (my|your)\b/, 'sucht'], [/\b(listen|listens|listening|you (also )?hear|hears)\b/, 'lauscht'], [/\b(comment|comments|send this|share this)\b/, 'handy'],
-    [/\b(fall|falls|fell|falling) asleep|\b(sleep|sleeps|sleeping|nap)\b/, 'schlaeft'], [/\b(tired|exhausted|sleepy)\b/, 'muede'], [/\b(run|runs|running|sprint)\b(?! out)/, 'rennt'], [/\b(walk|walks|walking)\b/, 'geht'], [/\b(sit|sits|sitting|driving)\b/, 'sitzt'], [/\b(scroll\w*|texting|on your phone)\b/, 'handy'], [/\b(forg[eo]t\w*|wonder\w*|think|thinking|remember)\b/, 'denkt'], [/\b(jump|scared|shock\w*|flinch\w*)\b/, 'erschrickt'], [/\b(yell\w*|shout\w*|scream\w*|sing|singing|out loud)\b/, 'schreit']],
+    [/\byawn\w*/, 'gaehnt'], [/\bsneez\w*/, 'niest'], [/\b(fall|falls|falling|fell) in love\b|\b(love|loves|kiss|kisses|kissed) (you|him|her|them|your)\b/, 'verliebt'], [/\b(laugh\w*|giggl\w*)/, 'lacht'], [/\b(cry|cries|crying|cried)\b/, 'weint'], [/\b(shiver\w*|freezing|goosebumps?|(feel|get|are|so) cold)\b/, 'friert'], [/\b(sweat\w*|(feel|get|so) hot)\b/, 'schwitzt'],
+    [/\b(brush\w* (your|his|her|their) teeth|toothbrush)\b/, 'putzt'], [/\b(hug|hugs|hugged|hugging)\b/, 'umarmt'], [/\b(argue|argues|argued|arguing|yell at|yells at|shout at|fight with)\b/, 'streitet'], [/\b(fall|falls|fell|falling) asleep|\b(sleep|sleeps|sleeping|slept|nap)\b/, 'schlaeft'], [/\b(trip|trips|tripped|slip|slips|slipped|stumble\w*|fall|falls|fell|falling)\b/, 'faellt'],
+    [/\b(climb|climbs|climbed|climbing|go|walk|run) (up |down )?(the |a |some )?(\w+ )?(stairs|steps)\b|\bstairs\b/, 'steigt'], [/\b(climb|climbs|climbed|climbing|ladder)\b/, 'klettert'], [/\b(danc(e|es|ed|ing))\b/, 'tanzt'], [/\b(cycling|cyclist|rid(e|es|ing) (a|your|the) (bike|bicycle)|bike to)\b/, 'radelt'], [/\b(swim|swims|swam|swimming)\b/, 'schwimmt'], [/\b(float|floats|floating|weightless)\b/, 'schwebt'],
+    [/\b(sneak\w*|tiptoe\w*)\b/, 'schleicht'], [/\b(hide|hides|hid|hiding)\b/, 'versteckt'], [/\b(pull|pulls|pulled|pulling|drag|drags|dragging)\b/, 'zieht'], [/\b(push|pushes|pushed|pushing|shove)\b/, 'schiebt'], [/\b(throw|throws|threw|throwing|toss\w*)\b/, 'wirft'], [/\b(lie|lies|lying|lay) (in|on|down|back)\b/, 'liegt'], [/\b(dig|digs|dug|digging|bury|buried)\b/, 'graebt'],
+    [/\b(shower|bathtub|take a bath|bathe\w*)\b/, 'duscht'], [/\b(buy|buys|bought|shopping|supermarket|groceries)\b/, 'kauft'], [/\b(chop|chops|chopped|chopping|slice|slices|cut|cuts|cutting)\b/, 'schneidet'], [/\b(take|takes|took|taking) (a |some |the )?(photo|picture|selfie)s?\b/, 'fotografiert'], [/\b(knock\w*) (on|at)\b/, 'klopft'], [/\b(hammer\w*|build|builds|built|building a|repair\w*|fix(es|ed)? (the|your|a))\b(?!.*snowman)/, 'haemmert'], [/\b(water|waters|watering) (the|your|a) (\w+ )?plants?\b|\bgardening\b/, 'giesst'],
+    [/\b(write|writes|wrote|writing|sign|signs) (it|them|this|a|the|your|down|everything|\w+ down)\b(?! in the comments)/, 'schreibt'], [/\b(paint|paints|painted|painting|draw|draws|drew|drawing)\b/, 'malt'], [/\b(play|plays|playing|played) (a |the |your )?(\w+ )?games?\b|\bgaming\b/, 'spielt'], [/\b(sing|sings|sang|singing|karaoke)\b/, 'singt'], [/\b(wave|waves|waved|waving) (at|back|to|hello|goodbye)\b/, 'winkt'], [/\b(pray|prays|praying|hope|hopes|hoping|wish|wishes)\b/, 'hofft'], [/\b(scratch\w*|itch\w*)\b/, 'kratzt'], [/\b(attack|attacks|fight|fights|fighting|sword|battle|swing|swings|kick|kicks|kicked)\b/, 'kaempft'],
+    [/\b(work out|workout|lift(ing)? weights|dumbbells?|exercis\w*)\b/, 'stemmt'], [/\b(jump|jumps|jumped|jumping|hop|hops|bounce)\b/, 'springt'], [/\b(win|wins|won) (a|the|one|\d)|\b(rich|millionaire)\b/, 'reich'], [/\b(it )?hurts?\b|\b(headache|pain|hit your|bump\w*|stub\w*)\b/, 'schmerz'], [/\b(sick|ill|fever|flu|cough\w*|throw up)\b/, 'krank'], [/\b(smells?|stinks?|gross|disgusting)\b/, 'ekelt'], [/\b(wait|waits|waiting|waited)\b(?! …|\.\.)/, 'wartet'], [/\b(examine\w*|inspect\w*|look closely|microscope|investigat\w*|stud(y|ies|ied) (the|it|them|this))\b/, 'untersucht'], [/\b(look|looks|looking|stare|stares|staring|gaze|gazes) (up|at the (sky|stars|moon|sun|clouds?))\b/, 'schautauf'], [/\b(give|gives|gave|giving|hand|hands) (it|him|her|them|some|a|your|away|someone)\b/, 'gibt'],
+    [/\b(drink|drinks|drinking|drank|sip|sips|swallow\w*)\b/, 'trinkt'], [/\b(eat|eats|eating|ate|chew\w*|bite|bites|taste|tastes)\b/, 'isst'], [/\b(cook|cooks|cooking|cooked|stir|stirs|stirring|boil\w*|fry|bake|bakes)\b/, 'kocht'], [/\b(wipe|wipes|wiping|scrub\w*|wash your hands|clean (up|the|your)|cleaning)\b/, 'wischt'],
+    [/\b(typing|you type|email|emails|work on your laptop|google it)\b/, 'tippt'], [/\b(on the phone|phone call|calls? (your|someone)|calling|answer the phone)\b/, 'telefoniert'], [/\bopen(s|ed|ing)? (the|a|your|that|every) (\w+ )?door\b/, 'oeffnet'], [/\b(you|people) (read|reads)\b|\breading\b/, 'liest'], [/\b(carry|carries|carried|carrying|lift|lifts|lifting|pack|packs|packing)\b/, 'traegt'],
+    [/\b(look|looks|looking|search|searching) (everywhere|for)\b|\bwhere (is|are) (my|your)\b/, 'sucht'], [/\b(listen|listens|listening|you (also )?hear|hears)\b/, 'lauscht'], [/\b(comment|comments|send this|share this)\b/, 'handy'], [/\b(late|hurry|rush\w*)\b/, 'rennt'],
+    [/\bsnowman\b/, 'jubelt'], [/\bmow\w*/, 'schiebt'], [/\bopen your mouth\b/, 'gaehnt'], [/\b(shakes?|shook) (your|his|her|their) head\b/, 'verneint'], [/\b(nods?|agrees?|vote[sd]?)\b/, 'daumen'], [/\b(and|you|they|people) run\b/, 'rennt'], [/\byou (pet|stroke)\b/, 'zeigt'], [/\bstands?\b/, 'steht'], [/\b(honks?|warns?)\b/, 'schreit'], [/\basks?\b/, 'wundert'], [/\b(spill\w*|drop|drops|dropped)\b/, 'erschrickt'], [/\b(tired|exhausted|sleepy)\b/, 'muede'], [/\b(run|runs|ran|running|sprint|escape\w*|flee)\b(?! out)/, 'rennt'], [/\b(walk|walks|walked|walking)\b/, 'geht'], [/\b(sit|sits|sat|sitting|driving)\b/, 'sitzt'], [/\b(scroll\w*|texting|on your phone)\b/, 'handy'], [/\b(forg[eo]t\w*|wonder\w*|think|thinking|thought|remember)\b/, 'denkt'], [/\b(scared|shock\w*|flinch\w*|panic\w*|scares?)\b/, 'erschrickt'], [/\b(yell\w*|shout\w*|scream\w*|out loud)\b/, 'schreit'], [/\b(celebrat\w*|cheer\w*)\b/, 'jubelt'], [/\b(explains?|teach\w*|tells? (you|them|him|her))\b/, 'erklaert'], [/\b(watch|watches|watching) (tv|a movie|a show|the)\b/, 'sitzt']],
   de: [
-    [/gähn/, 'gaehnt'], [/\b(niest|niesen|nieser)\b/, 'niest'], [/\b(lach\w*|kicher\w*)/, 'lacht'], [/\b(weinst|weint|weinen|heulst|heulen)\b/, 'weint'], [/\b(frier\w*|zitterst|gänsehaut|(ist|wird) dir kalt)/, 'friert'], [/\b(schwitz\w*|(ist|wird) dir (heiß|warm))/, 'schwitzt'],
-    [/zähne ?putz|putzt? (du |dir )*(die |deine )?zähne|zahnbürste/, 'putzt'], [/\b(trinkst|trinkt|trinken)\b/, 'trinkt'], [/\b(isst|essen|kaust|kauen|beißt|schmeckt)\b/, 'isst'], [/\b(kochst|kocht|kochen|rührst)\b/, 'kocht'], [/\b(wischst|wischt|wischen|schrubb\w*)\b/, 'wischt'],
-    [/\b(tippst|tippen|e-?mails?)\b/, 'tippt'], [/\b(telefonier\w*|rufst .* an|am telefon)\b/, 'telefoniert'], [/\bmachst .*tür|öffnest .*tür|tür .*(öffnest|auf\b)/, 'oeffnet'], [/\b(liest|lesen)\b/, 'liest'], [/\b(trägst|schleppst|hebst)/, 'traegt'],
-    [/\b(suchst|suchen)\b/, 'sucht'], [/\b(hörst|hören|lauschst)/, 'lauscht'], [/kommentare?\b|schick (das|es)|teile? (das|es)/, 'handy'],
-    [/\b(schläfst|schläft|schlafen|einschl\w*)/, 'schlaeft'], [/(müde|erschöpft)/, 'muede'], [/\b(rennst|rennt|rennen)\b/, 'rennt'], [/\b(gehst|geht|läufst) (in|zu|durch|los)/, 'geht'], [/\b(sitzt|sitzen)\b/, 'sitzt'], [/\b(scroll\w*|am handy)\b/, 'handy'], [/\b(vergisst|vergessen|überlegst|denkst|fragst dich)\b/, 'denkt'], [/\b(erschr\w*|zuckst)\b/, 'erschrickt'], [/\b(schreist|schreien|rufst|singst|sing)\b/, 'schreit']],
+    [/gähn/, 'gaehnt'], [/\b(niest|niesen|nieser)\b/, 'niest'], [/\b(verlieb\w*|küsst|küssen|liebst)\b/, 'verliebt'], [/\b(lach\w*|kicher\w*)/, 'lacht'], [/\b(weinst|weint|weinen|heulst|heulen)\b/, 'weint'], [/\b(frier\w*|zitterst|gänsehaut|(ist|wird) dir kalt)/, 'friert'], [/\b(schwitz\w*|(ist|wird) dir (heiß|warm))/, 'schwitzt'],
+    [/zähne ?putz|putzt? (du |dir )*(die |deine )?zähne/, 'putzt'], [/\bumarm\w*/, 'umarmt'], [/\b(streit\w*|schimpf\w*)/, 'streitet'], [/\b(schläfst|schläft|schlafen|einschl\w*)/, 'schlaeft'], [/\b(stolper\w*|rutsch\w* aus|ausrutsch\w*|fällst|fällt (hin|um)|hinfallen|stürzt)/, 'faellt'], [/\btreppe\w*/, 'steigt'], [/\b(kletter\w*|leiter)\b/, 'klettert'], [/\btanz\w*/, 'tanzt'], [/fahrrad|radfahren|radelst/, 'radelt'], [/\bschwimm\w*/, 'schwimmt'], [/\b(schweb\w*|schwerelos)/, 'schwebt'],
+    [/\b(schleich\w*)/, 'schleicht'], [/\bversteck\w*/, 'versteckt'], [/\b(ziehst|zieht|ziehen|zerr\w*)\b(?! um)/, 'zieht'], [/\b(schieb\w*|drückst|schubs\w*)/, 'schiebt'], [/\b(wirfst|wirft|werfen)\b/, 'wirft'], [/\b(liegst|liegt|liegen)\b/, 'liegt'], [/\b(gräbst|gräbt|graben|vergräb\w*|buddel\w*)\b/, 'graebt'],
+    [/\b(dusch\w*|badewanne|badest)\b/, 'duscht'], [/\b(kaufst|kauft|kaufen|einkauf\w*)\b/, 'kauft'], [/\b(schneid\w*|hackst|hackt)\b/, 'schneidet'], [/\b(fotografier\w*|machst .*(foto|selfie))/, 'fotografiert'], [/\bklopf\w*/, 'klopft'], [/\b(hämmer\w*|bau(st|t|en)|reparier\w*)\b(?!.*schneemann)/, 'haemmert'], [/\bgieß\w*/, 'giesst'],
+    [/\b(schreibst|schreibt|schreiben|notier\w*|unterschreib\w*)\b(?!.*kommentar)/, 'schreibt'], [/\b(malst|malt|malen|zeichne\w*)\b/, 'malt'], [/\b(zockst|zocken|videospiel\w*)\b/, 'spielt'], [/\b(singst|singt|singen|sing)\b/, 'singt'], [/\bwink\w*/, 'winkt'], [/\b(bete\w*|betest|hoff\w*|wünschst)\b/, 'hofft'], [/\b(kratz\w*|juck\w*)/, 'kratzt'], [/\b(kämpf\w*|angreif\w*|greifst .* an|schwert)\b/, 'kaempft'],
+    [/\b(trainier\w*|hanteln?|krafttraining)\b/, 'stemmt'], [/\b(hüpf\w*|spring(st|t|en))\b/, 'springt'], [/\b(reich|gewinnst|gewonnen|millionär\w*)\b/, 'reich'], [/(tut .*weh|weh tut|schmerz\w*|stößt dir)/, 'schmerz'], [/\b(krank|fieber|erkältet|hustest|husten)\b/, 'krank'], [/\b(stinkt|eklig\w*|ekelst)\b/, 'ekelt'], [/\b(wartest|warten|wartet)\b/, 'wartet'], [/\b(untersuch\w*|mikroskop|erforsch\w*)\b/, 'untersucht'], [/\b(schaust|guckst|blickst|siehst) .*(nach oben|himmel|sterne|hoch)\b/, 'schautauf'], [/\b(gibst|schenk\w*)\b/, 'gibt'],
+    [/\b(trinkst|trinkt|trinken|schluckst)\b/, 'trinkt'], [/\b(isst|essen|kaust|kauen|beißt|schmeckt|probierst)\b/, 'isst'], [/\b(kochst|kocht|kochen|rührst|backst)\b/, 'kocht'], [/\b(wischst|wischt|wischen|schrubb\w*)\b/, 'wischt'],
+    [/\b(tippst|tippen|e-?mails?|googelst)\b/, 'tippt'], [/\b(telefonier\w*|rufst .* an|am telefon)\b/, 'telefoniert'], [/\bmachst .*tür|öffnest .*tür|tür .*(öffnest|auf\b)/, 'oeffnet'], [/\b(liest|lesen)\b/, 'liest'], [/\b(trägst|schleppst|hebst|packst|trägt)\b/, 'traegt'],
+    [/\b(suchst|suchen|sucht)\b/, 'sucht'], [/\b(hörst|hören|lauschst)\b/, 'lauscht'], [/kommentare?\b|schick (das|es)|teile? (das|es)/, 'handy'],
+    [/schneemann/, 'jubelt'], [/\bmäh\w*/, 'schiebt'], [/\bmund auf\b/, 'gaehnt'], [/\bschüttel\w* den kopf\b/, 'verneint'], [/\b(nickt|stimmt zu)\b/, 'daumen'], [/\b(stupst|schubst)\b/, 'schiebt'], [/\bfragt\b/, 'wundert'], [/\b(verschütte\w*)\b/, 'erschrickt'], [/\bfliegst\b/, 'sitzt'], [/(müde|erschöpft)/, 'muede'], [/\b(rennst|rennt|rennen|beeil\w*|zu spät)\b/, 'rennt'], [/\b(gehst|geht|läufst) (in|zu|zum|zur|durch|los)/, 'geht'], [/\b(sitzt|sitzen|setzt)\b/, 'sitzt'], [/\b(scroll\w*|am handy)\b/, 'handy'], [/\b(vergisst|vergessen|überlegst|denkst|fragst dich)\b/, 'denkt'], [/\b(erschr\w*|zuckst|angst)\b/, 'erschrickt'], [/\b(schreist|schreien|schreit|rufst|brüll\w*)\b/, 'schreit'], [/\b(feier\w*|jubel\w*)\b/, 'jubelt'], [/\b(erklär\w*|erzähl\w*)\b/, 'erklaert'], [/\b(untersucht|forsch\w*)\b/, 'untersucht']],
 };
 // „Du putzt nicht dein ganzes Zimmer“: Dann zeigt das Bild die Handlung lieber nicht.
-const NICHT = { en: /\b(not|never|cannot|without|nobody)\b|n['’]t\b/, de: /(^|\s)(nicht|nie|niemals|ohne|niemand|kein\p{L}*)(?!\p{L})/u };
+const NICHT = { en: /\b(not|never|cannot|without|nobody|stop|stops|stopped)\b|n['’]t\b/, de: /(^|\s)(nicht|nie|niemals|ohne|niemand|kein\p{L}*)(?!\p{L})/u };
 // „Soap eats fat“: Hier isst kein Mensch. Solche Formen zählen nur nach einer Person.
-const DING_TUT = /(?<!\b(someone|everyone|everybody|somebody|anyone|friend|he|she|who)( else)? )\b(eats|drinks|sips|bites|tastes|cooks|stirs|wipes|carries|lifts|hears|cries|laughs|runs|sleeps|walks|sits)\b/g;
+const DING_TUT = /(?<!\b(someone|everyone|everybody|somebody|anyone|friend|he|she|who)( else)? )\b(eats|drinks|sips|bites|tastes|cooks|stirs|wipes|carries|lifts|hears|cries|laughs|runs|sleeps|walks|sits|falls|jumps|flies|hides|pulls|pushes|throws|smells|hurts|fights|attacks|swims|floats|climbs|cuts|gives|plays|sings|waits|hits)\b/g;
 const MENSCH = /(^|[^\p{L}])(du|dir|dich|dein\p{L}*|man|jemand\p{L}*|wir|ich|mir|alle|leute|menschen|personen|forscher|freund\p{L}*)(?!\p{L})/u;
-export const haltung = (text, sprache) => { const t = text.toLowerCase().replace(/\*/g, '').replace(DING_TUT, ''); if (NICHT[sprache].test(t) || (sprache === 'de' && !MENSCH.test(t) && !/kommentar|schick|teil/.test(t))) return null; return TUN[sprache].find(([m]) => m.test(t))?.[1] || null; };
+const rein = text => text.toLowerCase().replace(/[*“”„"]/g, '').replace(/’/g, "'");
+// \b kennt keine Umlaute: „hörst“ zählt sonst mitten im Wort
+const genau = new Map(), passt = (m, t) => { if (!genau.has(m)) genau.set(m, new RegExp(m.source.replace(/\\b(?=\(|\p{L})/gu, '(?<![\\p{L}])').replace(/\\b/g, '(?![\\p{L}])').replace(/\\w/g, '[\\p{L}\\p{N}]'), 'u')); return genau.get(m).test(t); };
+export const verneintSatz = (text, sprache) => NICHT[sprache].test(rein(text));
+// Was geschieht im Satz, egal wer es tut (für Berufe und Gruppen)
+export const tutWas = (text, sprache) => { const t = rein(text); return NICHT[sprache].test(t) ? null : TUN[sprache].find(([m]) => (sprache === 'de' ? passt(m, t) : m.test(t)))?.[1] || null; };
+export const haltung = (text, sprache) => { const t = rein(text).replace(DING_TUT, ''); if (NICHT[sprache].test(t) || (sprache === 'de' && !MENSCH.test(t) && !/kommentar|schick|teil/.test(t))) return null; return tutWas(t, sprache); };

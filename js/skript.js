@@ -5,9 +5,11 @@ import { suche } from './suche.js';
 import { hole, warte } from './netz.js';
 import { besteStellen, stichworte, suchworte } from './stellen.js';
 import { dinge, verneint, haltung } from './bildwoerter.js';
+import { TATEN2 } from './taten2.js';
+import { verstehe, bildAusSatz, poseZu } from './verstehen.js';
 import { kommtVor } from './scout.js';
 import { saetzeVon } from './sprechtext.js';
-import { LEUTE_POSEN as POSEN } from './leute.js';
+import { LEUTE_POSEN as POSEN, ROLLEN_NAMEN } from './leute.js';
 import { ZEIGT_TAT } from './taten.js';
 import { ORT_NAMEN } from './orte.js';
 import { abgeschrieben } from './vorbild.js';
@@ -98,13 +100,20 @@ ${besteStellen(quellen, `${thema.thema} ${thema.suchbegriff || ''}`, zeichen, sp
 // ---------- Stil „Power": viele kurze, laute Szenen
 const EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt', 'frage'];
 const MIN_POWER = 9;
+const TIER_TUN = ['steht', 'laeuft', 'springt', 'schwimmt', 'fliegt', 'faellt', 'schlaeft', 'frisst', 'laut', 'versteckt', 'zittert', 'waechst'];
 
+const NEUE_POSEN = Object.keys(TATEN2).map(p => `"${p}"`).join(', ');
 export const bildKatalog = () => `"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal), "frage" (nur der Zuschauer) oder "jammern" (nur der Gedanke).
 Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Sieht man in der Zeile einen Menschen etwas tun, nimm die Person. Spricht sie von einem Ding, nimm das Symbol von genau diesem Ding. Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   Sagt der Satz, dass etwas NICHT da ist oder NICHT schuld ist, dazu "nein":true, dann wird es durchgestrichen.   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
 - Gezeichnete Person an einem Ort, für etwa die Hälfte der Szenen: {"art":"figur","pose":"geht","ort":"kueche"}   Sie tut genau das, was der Satz sagt.
-  pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert", "erklaert", "zuckt" (weiß es nicht), "fluestert", "daumen", "isst" und "trinkt" (dazu "haelt" mit dem Essen oder Getränk), "tippt" (am Laptop), "wischt", "kocht", "putzt" (Zähne), "oeffnet" (eine Tür), "liest", "traegt", "sucht", "lauscht", "telefoniert", "friert", "schwitzt", "weint", "lacht", "niest", "gaehnt"; nimm wenn möglich eine echte Handlung statt "zeigt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+  pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert", "erklaert", "zuckt" (weiß es nicht), "fluestert", "daumen", "isst" und "trinkt" (dazu "haelt" mit dem Essen oder Getränk), "tippt" (am Laptop), "wischt", "kocht", "putzt" (Zähne), "oeffnet" (eine Tür), "liest", "traegt", "sucht", "lauscht", "telefoniert", "friert", "schwitzt", "weint", "lacht", "niest", "gaehnt", ${NEUE_POSEN}; nimm wenn möglich eine echte Handlung statt "zeigt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+  rolle: Nur wenn der Satz von jemand anderem spricht, dazu "rolle": ${ROLLEN_NAMEN.map(r => `"${r}"`).join(', ')}. Beispiel: {"art":"figur","rolle":"koenig","pose":"lacht","ort":"burg"}
   ort: ${ORT_NAMEN.map(o => `"${o}"`).join(', ')}   ("flur" hat eine Tür, die aufgeht, "kopf" ist das Innere vom Gehirn). Der Ort passt zum Satz und bleibt gleich, solange die Geschichte dort spielt. Passt keiner, lass "ort" weg.
+- Tier, wenn ein Tier etwas tut: {"art":"tier","icon":"🐙","tut":"schwimmt"}   tut: ${TIER_TUN.map(x => `"${x}"`).join(', ')}
+- Viele Leute auf einmal: {"art":"gruppe","rolle":"forscher","pose":"untersucht","ort":"labor"}   rolle wie oben, "freund" für normale Leute
+- Gedankenblase, wenn sich jemand etwas vorstellt, wünscht oder erinnert: {"art":"gedanke","icon":"🍩"}
+- Uhr, wenn Zeit vergeht: {"art":"uhr"}
 - Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
 - Verlauf: {"art":"kurve","form":"steigend","icon":"📈"}, nur wenn der Satz sagt, dass etwas mehr oder weniger wird   form: "abflachend", "steigend", "fallend"
@@ -204,8 +213,12 @@ export function saubererBeat(s) {
   if (b.art === 'figur') {
     const haelt = istEmoji(String(b.haelt ?? '')) ? emoji(b.haelt) : null, pose = POSEN.includes(b.pose) ? b.pose : 'steht';
     bild = { art: 'figur', pose: haelt && pose === 'steht' ? 'haelt' : pose === 'haelt' && !haelt ? 'zeigt' : pose, staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
-    if (ORT_NAMEN.includes(b.ort)) bild.ort = b.ort; if (haelt && ['haelt', 'isst', 'trinkt'].includes(bild.pose)) bild.haelt = haelt;
+    if (ORT_NAMEN.includes(b.ort)) bild.ort = b.ort; if (haelt && ['haelt', 'isst', 'trinkt', 'gibt', 'schneidet'].includes(bild.pose)) bild.haelt = haelt; if (ROLLEN_NAMEN.includes(b.rolle)) bild.rolle = b.rolle;
   }
+  else if (b.art === 'tier' && istEmoji(String(b.icon ?? ''))) bild = { art: 'tier', icon: emoji(b.icon), tut: TIER_TUN.includes(b.tut) ? b.tut : 'steht', ...(ORT_NAMEN.includes(b.ort) ? { ort: b.ort } : {}) };
+  else if (b.art === 'gruppe') bild = { art: 'gruppe', rolle: ROLLEN_NAMEN.includes(b.rolle) ? b.rolle : 'freund', pose: POSEN.includes(b.pose) ? b.pose : 'steht', ...(ORT_NAMEN.includes(b.ort) ? { ort: b.ort } : {}) };
+  else if (b.art === 'gedanke' && istEmoji(String(b.icon ?? ''))) bild = { art: 'gedanke', icon: emoji(b.icon), icons };
+  else if (b.art === 'uhr') bild = { art: 'uhr', tempo: 3 };
   else if (b.art === 'zahl') bild = !zahlGesagt(zahl(b.wert), text) ? null : { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
   else if (b.art === 'kalender') bild = { art: 'kalender', tage: Math.max(1, Math.min(9999, Math.round(zahl(b.tage) ?? 30))) };
   else if (b.art === 'kurve' && ['abflachend', 'steigend', 'fallend'].includes(b.form)) bild = { art: 'kurve', form: b.form, icon: b.icon ? emoji(b.icon) : '' };
@@ -223,14 +236,16 @@ const NICHTSSAGEND = new Set(['💡', '❓', '❗', '✨', '⭐', '🤔', '😮'
 const VERGLEICHT = /\b(than|versus|vs|not|but|instead|like|same|or|beats?|als|statt|wie|gleich|aber|oder|gegen)\b/i;
 export function schlauereBilder(szenen, sprache) {
   const warum = szenen.findLastIndex(s => s.stimme === 'frage' && /why|how come|warum|wieso|weshalb/i.test(s.text));
-  let kette = szenen.some(s => s.bild?.art === 'kette'); const erklaert = [];
+  let kette = szenen.some(s => s.bild?.art === 'kette'), vorher = null; const erklaert = [];
   return szenen.map((s, nr) => {
     if (s.stimme === 'frage') return s;
+    const v = verstehe(s.text, sprache, vorher); // Wer kam zuletzt vor? Darauf beziehen sich „it“ und „er“.
+    const lebt = [v.subjekt, v.zweite].find(x => x && x.art !== 'du'); if (lebt) vorher = lebt; else if (!v.subjekt && v.dinge.length && !/\b(its|their|seine?|ihre?)\b/i.test(s.text)) vorher = null;
     const da = dinge(s.text, sprache); let b = s.bild;
 // In der Erklärung sammelt der Bot die Dinge der letzten Zeilen und zeigt sie einmal als Ablauf mit Pfeilen.
     if (warum >= 0 && nr > warum && nr <= warum + 4 && nr < szenen.length - 2 && !da.some(d => verneint(s.text, d.wort, sprache))) {
       erklaert.push(...[...da].sort((x, y) => s.text.toLowerCase().indexOf(x.wort) - s.text.toLowerCase().indexOf(y.wort)).map(d => d.icon).filter(e => !erklaert.includes(e)));
-      if (!kette && da.length && erklaert.length > 1 && !['zahl', 'gegen', 'liste', 'tafeln'].includes(b?.art)) { kette = true; return { ...s, bild: { art: 'kette', icons: erklaert.slice(-3) } }; }
+      if (!kette && da.length && erklaert.length > 1 && !bildAusSatz(v, b, nr) && !['zahl', 'gegen', 'liste', 'tafeln'].includes(b?.art)) { kette = true; return { ...s, bild: { art: 'kette', icons: erklaert.slice(-3) } }; }
     }
     if (!b && da.length) b = { art: 'icon', icon: da[0].icon, icons: [], effekt: 'puls' };
     if (b?.art !== 'icon' && /\b(driving|you drive|fährst|autofahren)\b/i.test(s.text)) b = { art: 'icon', icon: '🚗', icons: [], effekt: 'puls' };
@@ -241,9 +256,16 @@ export function schlauereBilder(szenen, sprache) {
       const ding = da.find(d => d.icon === b.icon); if (ding) { const { nein, ...rest } = b; b = verneint(s.text, ding.wort, sprache) ? { ...rest, nein: true } : rest; }
     }
     if (b?.art === 'figur' && ['steht', 'zeigt', 'denkt', 'sitzt', 'erklaert', 'muede', 'jubelt'].includes(b.pose)) { const p = haltung(s.text, sprache); if (p && s.stimme !== 'jammern' && (b.pose !== 'jubelt' || ZEIGT_TAT.has(p))) b = { ...b, pose: p }; }
+    // Zuletzt entscheidet der Satz: Handelt ein Tier, ein Beruf oder eine Gruppe, dann sieht man genau die.
+    if (b?.art === 'icon' && !b.nein && /\b(gone|disappears?|disappeared|vanish\w*|weg|verschwunden|verschwindet)\W*$/i.test(s.text)) b = { ...b, nein: true }; // Die Krone ist weg
+    if (s.stimme !== 'jammern' && !b?.nein) {
+      const klar = bildAusSatz(v, b, nr), leer = !b || b.art === 'icon' && NICHTSSAGEND.has(b.icon) || b.art === 'figur' && ALLGEMEIN.has(b.pose);
+      if (klar) b = klar; else if (leer && !v.dinge.length && (!b || v.stimmung || v.nein)) b = { art: 'figur', pose: poseZu(v, nr, /\?/.test(s.text)), staerke: 2, ...(b?.ort ? { ort: b.ort } : {}) };
+    }
     return b === s.bild ? s : { ...s, bild: b };
   });
 }
+const ALLGEMEIN = new Set(['steht', 'zeigt', 'denkt', 'erklaert', 'zuckt']); // sagt noch nichts über den Satz
 // Szenen ganz ohne Bild wirken leer. Ab 4 Wörtern spricht dort eine Figur, nie zweimal hintereinander in derselben Haltung.
 function ohneLeere(szenen) {
   szenen.forEach((s, i) => {
@@ -349,9 +371,11 @@ export function strenger(szenen, sprache) {
     const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), neu = ['erklaert', 'steht', 'jubelt', 'zuckt', 'denkt', 'daumen', 'zeigt'].filter(p => p !== s.bild.pose && !daneben.includes(p) && (!['jubelt', 'daumen'].includes(p) || /!/.test(s.text)) && (p !== 'zuckt' || !/!/.test(s.text))).sort((a, b) => (posen[a] || 0) - (posen[b] || 0))[0];
     if (['zeigt', 'steht', 'denkt'].includes(s.bild.pose) && neu) { posen[neu] = (posen[neu] || 0) + 1; s.bild = { ...s.bild, pose: neu }; }
   });
-  const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
+  const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose + (s.bild.rolle || '') : s.bild.art === 'tier' ? s.bild.icon + s.bild.tut + (s.bild.dazu || '') : s.bild.art === 'gruppe' ? s.bild.rolle + s.bild.pose : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
+    if (s.bild.art === 'tier') { s.bild = { ...s.bild, tut: ['steht', 'springt', 'laeuft'].find(x => x !== s.bild.tut) }; return; } // dasselbe Tier darf bleiben, es bewegt sich nur anders
+    const ding = s.bild.art === 'figur' && dinge(s.text, sprache)[0]; if (ding) { s.bild = { art: 'icon', icon: ding.icon, icons: [], effekt: 'stampft' }; return; }
     const pose = ['erklaert', 'zeigt', 'steht', 'denkt'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
     s.bild = { art: 'figur', pose, staerke: s.bild.staerke ?? 2, ...(s.bild.ort ? { ort: s.bild.ort } : {}) };
   });

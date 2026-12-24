@@ -3,8 +3,10 @@
 import { VORBILD } from './vorbild.js';
 import { ORT_NAMEN } from './orte.js';
 import { saubererBeat, istEmoji } from './skript.js';
+import { TATEN2 } from './taten2.js';
+import { ROLLEN_NAMEN } from './leute.js';
 
-const POSEN = 'steht, geht, rennt, sitzt, schlaeft, denkt, zeigt, handy, erschrickt, muede, jubelt, schreit, wundert, erklaert, zuckt, fluestert, daumen, tippt, wischt, kocht, putzt (Zähne), oeffnet (Tür), liest, traegt, sucht, lauscht, telefoniert, friert, schwitzt, weint, lacht, niest, gaehnt';
+const POSEN = `steht, geht, rennt, sitzt, schlaeft, denkt, zeigt, handy, erschrickt, muede, jubelt, schreit, wundert, erklaert, zuckt, fluestert, daumen, tippt, wischt, kocht, putzt (Zähne), oeffnet (Tür), liest, traegt, sucht, lauscht, telefoniert, friert, schwitzt, weint, lacht, niest, gaehnt, ${Object.keys(TATEN2).join(', ')}`;
 const MINDESTENS = 9;
 
 export function auftrag(thema, sprache) {
@@ -31,6 +33,11 @@ stimme: laut (normal), staunt, leise (Geheimnis, höchstens einmal), frage (Zusc
 bild, genau so geschrieben:
 - Person geht, kueche   (Haltung: ${POSEN}; danach der Ort: ${ORT_NAMEN.join(', ')})
 - Person haelt 🔑, kueche   (genau 1 Emoji in der Hand, genauso: isst 🍕 und trinkt ☕)
+- Person koenig lacht, burg   (jemand anderes als du: ${ROLLEN_NAMEN.join(', ')})
+- Gruppe forscher untersucht, labor   (viele Leute auf einmal, „freund“ für normale Leute)
+- Tier 🐙 schwimmt, unterwasser   (steht, laeuft, springt, schwimmt, fliegt, faellt, schlaeft, frisst, laut, versteckt)
+- Gedanke 🍩   (die Person stellt sich etwas vor)
+- Uhr   (Zeit vergeht)
 - Symbol 🚪   (genau das Ding aus dem Satz; "Symbol nein 🚪" streicht es durch)
 - Ablauf 👀 🧠 🗑️   (2 bis 3 Emojis, erst das eine, dann das andere)
 - Gegen 🐘 > 🐜   (Zeichen: < > = ≠ vs)
@@ -61,10 +68,15 @@ const emojis = t => [...new Intl.Segmenter('de', { granularity: 'grapheme' }).se
 function leseBild(t) {
   const [art, ...rest] = t.trim().split(/\s+/), alles = rest.join(' '), e = emojis(alles);
   switch (art.toLowerCase().replace(/[^a-zäöü]/g, '')) {
-    case 'person': {
+    case 'person': case 'gruppe': case 'tier': {
       const [haltung = '', ort = ''] = alles.split(','), wort = x => x.toLowerCase().replace(/ä/g, 'ae').replace(/ü/g, 'ue').replace(/ö/g, 'oe').replace(/ß/g, 'ss').replace(/[^a-z]/g, '');
-      return { art: 'figur', pose: wort(haltung), ort: wort(ort), ...(e.length ? { haelt: e[0] } : {}) };
+      const teile = haltung.replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).map(wort), rolle = ROLLEN_NAMEN.includes(teile[0]) ? teile.shift() : null;
+      if (/^gruppe/i.test(art)) return { art: 'gruppe', rolle: rolle || 'freund', pose: teile[0], ort: wort(ort) };
+      if (/^tier/i.test(art)) return { art: 'tier', icon: e[0], tut: teile[0], ort: wort(ort) };
+      return { art: 'figur', pose: teile[0] || 'steht', ...(rolle ? { rolle } : {}), ort: wort(ort), ...(e.length ? { haelt: e[0] } : {}) };
     }
+    case 'gedanke': return { art: 'gedanke', icon: e[0], icons: e.slice(1, 3) };
+    case 'uhr': return { art: 'uhr' };
     case 'ablauf': return { art: 'kette', icons: e };
     case 'gegen': return { art: 'gegen', icon: e[0], icon2: e[1], zeichen: alles.match(/[<>=≠]/)?.[0] || 'vs' };
     case 'zahl': { const z = alles.match(/(\d[\d.,]*)\s*(.*)/); return z && { art: 'zahl', wert: z[1], einheit: z[2] }; }

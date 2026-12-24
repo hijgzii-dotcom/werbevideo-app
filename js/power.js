@@ -104,7 +104,7 @@ export function ladeSchriftPower() {
   return schrift ||= Promise.all([['WvaBreit', 'archivo-breit-900.woff2'], ['WvaZitat', 'dm-serif-italic.woff2']].map(async ([name, datei]) => { document.fonts.add(await new FontFace(name, `url(${lib(datei)})`).load()); })).catch(e => { schrift = null; throw e; });
 }
 export async function ladePower(szenen) {
-  const alle = [...new Set(['🔥', '❓', ...szenen.flatMap(s => [s.bild?.icon, s.bild?.icon2, s.bild?.haelt, ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
+  const alle = [...new Set(['🔥', '❓', ...szenen.flatMap(s => [s.bild?.icon, s.bild?.icon2, s.bild?.haelt, s.bild?.dazu, ...({ umarmt: ['❤️'], streitet: ['💢', '⚡'], kaempft: ['💥'] }[s.bild?.pose] || []), ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
   await Promise.all(alle.map(async e => {
     const c = flaeche(640, 640), g = c.getContext('2d'), b = await holeSymbol(e);
     if (b) g.drawImage(b, 0, 0, 640, 640); else { g.font = '480px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 320, 340); }
@@ -150,6 +150,8 @@ function stosslinien(g, x, y, r, p, farbe, n = 14) { // Linien platzen nach auß
   g.stroke(); g.restore();
 }
 
+const BREIT_IM_BILD = new Set(['faellt', 'liegt', 'schwimmt', 'radelt', 'schiebt', 'kauft', 'malt', 'klopft', 'stemmt', 'reich']); // sonst ragt etwas aus dem Bild
+const HOCH = new Set(['krone', 'koch', 'polizei', 'kapitaen', 'pirat', 'helm', 'wikinger', 'roemer', 'zylinder', 'stroh', 'feuerwehr', 'bauhelm', 'matrose', 'astronaut']); // Hüte brauchen Platz unter der Schrift
 const fussTiefe = b => (liegt(b.pose) ? 210 : 330); // Abstand von der Bildmitte zum Boden
 
 // ---------- Bilder. u = Sekunden seit Beginn, d = Länge, laut = Lautstärke der Stimme 0..1
@@ -162,6 +164,11 @@ const BILDER = {
       if (['wundert', 'denkt'].includes(s.pose)) for (const [i, dx, dy, gr] of [[0, -400, -250, 110], [1, 10, -330, 130]]) aufkleber(g, b, '❓', x + dx * z, y + dy * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
       vorn(g, s, l, t, z, true); return;
     }
+    if (s.zweite) { // zwei Leute tun etwas zusammen: umarmen, streiten, schenken, kämpfen
+      const eng = s.pose === 'umarmt', ab = (eng ? 88 : 235) * z, boden = y + fussTiefe(s) * z, q = feder(u / 0.28), auf = 0.98 * z * mische(0.7, 1, q); g.save(); g.translate(x + ab, boden); g.scale(-1, 1); maleMensch(g, s.zweite, t + 0.4, 0, 0, auf, { gibt: u > 0.6 ? 'jubelt' : 'steht' }[s.pose] || s.pose, { laut: 0, u }); g.restore();
+      maleMensch(g, s.person, t, x - ab, boden, auf, s.pose, { laut, bunt: l.akzent, u, ding: s.haelt && ((dx, dy, gr, dreh) => aufkleber(g, b, s.haelt, dx, dy, gr, dreh || 0)) }); vorn(g, s, l, t, z, false);
+      const zeichen = { umarmt: ['❤️', '❤️'], streitet: ['💢', '⚡'], kaempft: ['💥', '💥'] }[s.pose]; zeichen?.forEach((e, i) => aufkleber(g, b, e, x + (i ? 70 : -60) * z, y - (330 + 60 * i + 16 * Math.sin(t * 5 + i * 2)) * z, (i ? 110 : 160) * z * feder((u - 0.3 - i * 0.15) / 0.25) * (1 + 0.1 * Math.sin(t * 9 + i)), 0.15 * Math.sin(t * 6 + i))); return;
+    }
     const p = feder(u / 0.28), ankunft = Math.min(1.5, d * 0.7), pose = s.pose === 'geht' && u > ankunft ? 'steht' : s.pose, flach = liegt(pose);
     if (!s.ort) stosslinien(g, x, y, flach ? 420 : 330, u / 0.45, l.akzent);
     if (pose === 'zittert') for (let i = 0; i < 3; i++) aufkleber(g, b, '🔥', x - 330 * z + i * 118 * z, y - (20 + 24 * Math.sin(t * 13 + i * 2)) * z, (190 + 46 * Math.sin(t * 17 + i * 3)) * z * p, 0.12 * Math.sin(t * 11 + i));
@@ -170,6 +177,59 @@ const BILDER = {
     maleMensch(g, s.person, t, x - (flach ? 20 : 0) * z + herein, y + fussTiefe(s) * z, (flach ? 0.9 : 1.06) * z * (lauf ? 1 : mische(0.6, 1, p)), pose, { laut, staerke: s.staerke, bunt: l.akzent, u, ding: s.haelt && ((dx, dy, gr, dreh) => dreh != null ? aufkleber(g, b, s.haelt, dx, dy, gr, dreh) : aufkleber(g, b, s.haelt, dx + (s.gross ? 40 : 0), dy - (s.gross ? 40 : 0), (s.gross ? 1.6 : 1) * gr * feder((u - 0.15) / 0.25), 0.1 * Math.sin(t * 5))) }); vorn(g, s, l, t, z, true);
     if (pose === 'wundert' || pose === 'denkt') for (const [i, dx, dy, gr] of [[0, -250, -400, 130], [1, 235, -450, 170], [2, 340, -250, 100]]) aufkleber(g, b, '❓', x + dx * z, y + dy * 0.55 * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
     if (pose === 'schreit') for (let i = 0; i < 3; i++) { const q = (t * 1.8 + i / 3) % 1; g.save(); g.globalAlpha *= (1 - q) * (0.4 + laut); g.strokeStyle = l.akzent; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.arc(x + 80 * z, y - 215 * z, (120 + 230 * q) * z, -0.5, 0.5); g.stroke(); g.restore(); }
+  },
+  // Ein Tier spielt mit: Es läuft, springt, schwimmt, fliegt, frisst oder schläft in seiner Umgebung.
+  tier(g, s, l, u, d, b, t, laut, x, y, z) {
+    const wasser = s.ort === 'unterwasser', tut = wasser && ['steht', 'laeuft'].includes(s.tut) ? 'schwimmt' : s.tut, boden = y + 330 * z, p = feder(u / 0.3), hop = Math.abs(Math.sin(t * 7)); let gr = (s.gross ? 700 : s.person ? 450 : 520) * z, ex = x + (s.dazu ? -95 : s.person ? 150 : 0) * z, ey = boden - gr * 0.44, w = 0, sx = 1, sy = 1;
+    if (tut === 'laeuft') { ex += 900 * z * (1 - aus(u / Math.min(1.1, d * 0.6))); ey -= 46 * z * hop; w = 0.1 * Math.sin(t * 14); }
+    else if (tut === 'springt') { const h = Math.abs(Math.sin(t * 5)); ey -= 210 * z * h; sy = 0.9 + 0.16 * h; sx = 1.1 - 0.16 * h; }
+    else if (tut === 'schwimmt') { ex += 60 * z * Math.sin(t * 1.5) + 700 * z * (1 - aus(u / 0.8)); ey -= (200 + 40 * Math.sin(t * 2.6)) * z; w = 0.12 * Math.sin(t * 2.6 + 1); sx = 1 + 0.05 * Math.sin(t * 8); }
+    else if (tut === 'fliegt') { ex += 70 * z * Math.sin(t * 1.7) + 700 * z * (1 - aus(u / 0.8)); ey -= (270 + 50 * Math.sin(t * 4)) * z; w = 0.14 * Math.sin(t * 3.4); sy = 1 + 0.07 * Math.sin(t * 22); }
+    else if (tut === 'faellt') { const f = klemm(u / 0.5); ey -= 1100 * z * (1 - f * f); w = (1 - aus(u / 0.6)) * 6; const n = u - 0.5; if (n > 0) { sy = 1 - 0.28 * Math.exp(-7 * n) * Math.cos(n * 24); sx = 2 - sy; } }
+    else if (tut === 'schlaeft') { sy = 0.94 + 0.05 * Math.sin(t * 2.2); w = -0.1; }
+    else if (tut === 'laut') { ex += 9 * z * Math.sin(t * 60); sx = sy = 1 + 0.09 * laut; }
+    else if (tut === 'zittert') { ex += 8 * z * Math.sin(t * 55); sx = sy = 0.88; }
+    else if (tut === 'waechst') sx = sy = mische(0.45, 1.2, aus(u / Math.max(0.6, d * 0.7)));
+    else if (tut === 'frisst') { w = -0.14 + 0.14 * Math.sin(t * 9); ey += 8 * z * Math.sin(t * 9); }
+    else if (tut === 'versteckt') sx = 0.72 + 0.22 * Math.sin(t * 5), sy = 1.12;
+    else { ey -= 20 * z * hop * (0.4 + laut); w = 0.05 * Math.sin(t * 4); }
+    if (s.person) maleMensch(g, s.person, t, x - 260 * z, boden, 0.92 * z, u > 0.4 ? s.pose : 'steht', { laut: laut * 0.5, staerke: 2 });
+    const auf = klemm(1 - (boden - gr * 0.44 - ey) / (400 * z)); if (!wasser) { g.save(); g.globalAlpha *= 0.22 * auf; g.fillStyle = '#000'; g.beginPath(); g.ellipse(ex, boden + 6, gr * 0.42 * (0.6 + 0.4 * auf), 22 * z, 0, 0, 7); g.fill(); g.restore(); }
+    if (tut === 'laut') for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; g.save(); g.globalAlpha *= (1 - q) * 0.9; g.strokeStyle = l.akzent; g.lineWidth = 14 * z; g.lineCap = 'round'; for (const m of [0, Math.PI]) { g.beginPath(); g.arc(ex, ey, gr * (0.52 + 0.3 * q), m - 0.45, m + 0.45); g.stroke(); } g.restore(); }
+    if (tut === 'laeuft' && u < 1.1) for (let i = 0; i < 4; i++) { const q = (t * 2.4 + i / 4) % 1; g.save(); g.globalAlpha *= 0.7 * (1 - q); g.fillStyle = l.tinte; g.beginPath(); g.arc(ex + (200 + 190 * q) * z, boden - (14 + 46 * q) * z, (16 + 22 * q) * z, 0, 7); g.fill(); g.restore(); }
+    g.save(); g.translate(ex, ey + gr * 0.45); g.scale(sx * mische(0.5, 1, p) * (s.spiegel ? -1 : 1), sy * mische(0.5, 1, p)); g.translate(0, -gr * 0.45); aufkleber(g, b, s.icon, 0, 0, gr, w); g.restore();
+    if (tut === 'schlaeft') for (let i = 0; i < 3; i++) { const q = (t * 0.45 + i / 3) % 1; g.save(); g.globalAlpha *= Math.sin(q * Math.PI); g.font = `900 ${(60 + 60 * q) * z}px Arial`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 12 * z; g.strokeStyle = DUNKEL; g.fillStyle = '#ffffff'; const zx = ex + (120 + 150 * q) * z, zy = ey - (180 + 230 * q) * z; g.strokeText('Z', zx, zy); g.fillText('Z', zx, zy); g.restore(); }
+    if (s.dazu) aufkleber(g, b, s.dazu, x + 262 * z, boden - (tut === 'frisst' ? 90 : 470 + 14 * Math.sin(t * 5)) * z, 230 * z * feder((u - 0.35) / 0.28), 0.1 * Math.sin(t * 6));
+  },
+  // Viele Leute auf einmal: Forscher, eine Klasse, die Familie, alle anderen.
+  gruppe(g, s, l, u, d, b, t, laut, x, y, z) {
+    const boden = y + 330 * z; [[-300, -70, 0.74, 3], [300, -70, 0.74, 4], [-150, -30, 0.84, 1], [165, -30, 0.84, 2], [0, 14, 0.96, 0]].forEach(([dx, dy, gr, i]) => {
+      const p = s.leute[i], q = feder((u - i * 0.07) / 0.28); if (p) maleMensch(g, p, t + i * 0.37, x + dx * z, boden + dy * z, gr * z * mische(0.6, 1, q), i && i % 2 && !ZEIGT_TAT.has(s.pose) ? 'steht' : s.pose, { laut: i ? laut * 0.3 : laut, staerke: 2, bunt: l.akzent, u: Math.max(0, u - i * 0.1) });
+    });
+  },
+  // Gedankenblase: Die Person stellt sich etwas vor oder erinnert sich.
+  gedanke(g, s, l, u, d, b, t, laut, x, y, z) {
+    maleMensch(g, s.person, t, x - 215 * z, y + 400 * z, 0.86 * z, 'denkt', { laut, staerke: 2 }); vorn(g, s, l, t, z, false);
+    const p = feder((u - 0.18) / 0.32), wx = x + 105 * z, wy = y - 215 * z + 8 * Math.sin(t * 2.4);
+    for (const [i, dx, dy, r] of [[0, -110, 88, 16], [1, -70, 40, 27]]) { const q = feder((u - 0.05 - i * 0.07) / 0.2); g.fillStyle = '#ffffff'; g.strokeStyle = DUNKEL; g.lineWidth = 9 * z; g.beginPath(); g.arc(x + dx * z, y + dy * z, r * z * q, 0, 7); g.fill(); g.stroke(); } if (p <= 0) return;
+    g.save(); g.translate(wx, wy); g.scale(p, p); const blase = [[-230, 20, 120], [-120, -120, 130], [60, -160, 140], [230, -70, 130], [240, 80, 115], [90, 150, 125], [-100, 140, 125], [0, 0, 220]];
+    for (const [m, f] of [[10, DUNKEL], [0, '#ffffff']]) { g.fillStyle = f; for (const [bx, by, r] of blase) { g.beginPath(); g.arc(bx * z, by * z, (r + m + 4 * Math.sin(t * 2 + bx)) * z, 0, 7); g.fill(); } }
+    const mehr = s.icons?.length; aufkleber(g, b, s.icon, (mehr ? -60 : 0) * z, 6 * Math.sin(t * 5), (mehr ? 300 : 360) * z * (1 + 0.05 * laut), 0.06 * Math.sin(t * 4)); (s.icons || []).forEach((k, i) => aufkleber(g, b, k, (150 + 10 * i) * z, (i ? 90 : -60) * z, 180 * z * feder((u - 0.5 - i * 0.2) / 0.25), 0.1 * Math.sin(t * 6 + i))); g.restore();
+  },
+  // Zeitreise: Die Zeiger rasen rückwärts, die Jahreszahl läuft von heute bis dorthin.
+  jahr(g, s, l, u, d, b, t, laut, x, y, z) {
+    const p = beide(u / Math.min(0.9, d * 0.6)), r = 370 * z, k = feder(u / 0.28), heute = new Date().getFullYear(), n = Math.round(mische(heute, s.jahr, p)), w = (s.jahr < heute ? -1 : 1) * 26 * p + 0.2 * Math.sin(t * 3);
+    g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = l.tinte; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = l.grund; g.beginPath(); g.arc(0, 0, r * 0.92, 0, 7); g.fill(); g.strokeStyle = l.tinte; g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; strich(g, (i % 3 ? 10 : 20) * z, [Math.cos(a) * r * 0.76, Math.sin(a) * r * 0.76], [Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85]); }
+    g.strokeStyle = l.akzent; strich(g, 24 * z, [0, 0], [Math.cos(w) * r * 0.7, Math.sin(w) * r * 0.7]); strich(g, 30 * z, [0, 0], [Math.cos(w / 12 - 1.2) * r * 0.45, Math.sin(w / 12 - 1.2) * r * 0.45]);
+    const puff = 1 + 0.12 * Math.sin(klemm((u - 0.9) / 0.25) * Math.PI), gr = 215 * z; g.rotate(-0.05); g.scale(puff, puff); g.font = `${gr}px ${SCHRIFT}`; const br = g.measureText('0000').width + 90 * z; g.fillStyle = l.kasten; g.fillRect(-br / 2, -gr * 0.62, br, gr * 1.24); g.fillStyle = l.kastenText; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, gr * 0.05); g.restore();
+  },
+  // Zeit vergeht: große Uhr, deren Zeiger rennen
+  uhr(g, s, l, u, d, b, t, laut, x, y, z) {
+    const r = 350 * z, k = feder(u / 0.28), w = u * (s.tempo || 2) * 4.2 - 1.57; g.save(); g.translate(x, y); g.rotate(0.05 * Math.sin(t * 6)); g.scale(k, k); for (const v of [-1, 1]) { g.fillStyle = l.akzent; g.beginPath(); g.arc(v * r * 0.62, -r * 0.92, r * 0.3, 0, 7); g.fill(); }
+    g.fillStyle = DUNKEL; g.beginPath(); g.arc(0, 0, r * 1.07, 0, 7); g.fill(); g.fillStyle = l.akzent; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r * 0.84, 0, 7); g.fill();
+    g.save(); g.globalAlpha *= 0.28; g.fillStyle = l.akzent; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * 0.84, -1.57, -1.57 + (w + 1.57) % 6.283); g.closePath(); g.fill(); g.restore(); g.strokeStyle = DUNKEL; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; strich(g, (i % 3 ? 8 : 18) * z, [Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7], [Math.cos(a) * r * 0.77, Math.sin(a) * r * 0.77]); }
+    strich(g, 30 * z, [0, 0], [Math.cos(w / 12 - 0.8) * r * 0.42, Math.sin(w / 12 - 0.8) * r * 0.42]); strich(g, 18 * z, [0, 0], [Math.cos(w) * r * 0.64, Math.sin(w) * r * 0.64]); g.fillStyle = ROT; g.beginPath(); g.arc(0, 0, 26 * z, 0, 7); g.fill(); g.restore();
   },
   // Die Person und das Ding, um das es geht: Es fällt neben ihr herunter, sie reagiert darauf.
   mit(g, s, l, u, d, b, t, laut, x, y, z) {
@@ -328,7 +388,7 @@ function maleSzene(g, plan, nr, t, bilder, l) {
     const zitat = istZitat(s), bunt = [DUNKEL, HELL, ROT, plan.flaechen[1].grund].filter(f => f !== l.grund && f !== l.tinte); // nie in Schriftfarbe, sonst sehen Splitter wie Satzzeichen aus
     if (!zitat && knall >= 0) splitter(g, W / 2, s.knallY, knall, bunt, nr, 26, 1.25); // hinter der Grafik, damit nichts vor dem Gesicht fliegt
     if (s.bild) { // Die Grafik tanzt: Bei jedem Schlag hüpft sie und kippt abwechselnd nach links und rechts. In langen Szenen springt sie zusätzlich näher heran.
-      const kraft = s.bild.ort ? 0.3 : ['zahl', 'kurve', 'kette', 'gegen'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
+      const kraft = s.bild.ort ? 0.3 : ['zahl', 'kurve', 'kette', 'gegen', 'jahr', 'uhr'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
       g.save(); g.translate(W / 2 + seite * 20 * p, s.bildY - 34 * p); g.rotate(seite * 0.065 * p + 0.05 * nah * kraft * (nr % 2 ? 1 : -1)); g.scale((1 + 0.12 * p) * (1 + 0.12 * nah), (1 + 0.05 * p) * (1 + 0.12 * nah));
       BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, 0, 0, s.bildZoom); g.restore();
       if (s.bild.sprung != null && !s.bild.person) splitter(g, W / 2, s.bildY, u - s.bild.sprung, bunt, nr + 70, 18, 1.2);
@@ -360,8 +420,8 @@ export function gestalte(plan) {
       const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? (s.bild.ort || s.bild.art === 'innen' ? 430 : 560) : 1000, zitat);
       const oben = !zitat && s.bild && !s.bild.ort && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
-      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : 740, icon: s.bild?.nein ? 800 : 730, mit: 740, innen: 1010, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: s.bild?.partner ? 1.12 : liegt(s.bild?.pose) ? 1.1 : 1.3, mit: 1.12, innen: 1.2, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
-      if (s.bild?.nah) s.nahZiel = von + 330; // Kopf dicht unter der Schrift, die Beine fallen aus dem Bild
+      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : HOCH.has(s.bild?.person?.hut) ? 840 : 740, icon: s.bild?.nein ? 800 : 730, mit: 740, tier: 720, gruppe: 780, gedanke: 860, jahr: 800, uhr: 840, innen: 1010, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: s.bild?.zweite ? 1.02 : s.bild?.partner ? 1.12 : BREIT_IM_BILD.has(s.bild?.pose) ? 1.12 : liegt(s.bild?.pose) ? 1.1 : 1.3, mit: 1.12, innen: 1.2, gruppe: 1.12, gedanke: 1.12, tier: 1.25, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
+      if (s.bild?.nah) s.nahZiel = von + (HOCH.has(s.bild.person?.hut) ? 420 : 330); // Kopf dicht unter der Schrift, die Beine fallen aus dem Bild
       let y = s.textY; for (const z of te.zeilen) { const h = z.gr * (z.betont ? 1.16 : 1.1); if (z.betont) { s.knallY = y + h / 2; break; } y += h; } // hier platzen die Splitter
     }
     if (s.bild?.art === 'zahl' && s.stoesse[0]) s.bild = { ...s.bild, bis: s.stoesse[0] - s.start };

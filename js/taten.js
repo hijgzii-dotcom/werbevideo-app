@@ -2,6 +2,7 @@
 // Gleiche Gelenkpunkte wie in leute.js, Ursprung = Boden unter der Figur. t = Zeit, u = Sekunden seit Beginn der Szene.
 // hinten = hinter der Figur, vorArm = vor dem Körper, aber unter den Händen, nachArm = ganz vorn.
 import { klemm, mische, aus } from './bewegung.js';
+import { TATEN2, BREIT2 } from './taten2.js';
 
 const HOLZ = '#a9714a', HOLZ2 = '#7d5033', STAHL = '#c3ccd6', PAPIER = '#fdf8ec', WASSER = '#6cc7ff', DUNKEL = '#22242c';
 const hebt = (t, tempo) => klemm(0.5 - 0.75 * Math.cos(t * tempo)); // hin und her mit kurzer Pause an beiden Enden
@@ -96,5 +97,5 @@ export const TATEN = {
   daumen: t => { const h = [178, -440 - 12 * Math.abs(Math.sin(t * 6))]; return { ...steht, haende: [RUHT, h], gesicht: 'freude', kopf: 0.05 * Math.sin(t * 6), vorArm: (m, ding, p) => m.linie(p.haut, 20, [h[0] - 4, h[1] - 8], [h[0] - 8, h[1] - 50]) }; },
 };
 // Diese Handlungen brauchen Platz für Möbel oder das Ding in der Hand, neben ihnen passt kein großes Symbol mehr.
-export const BREIT = new Set(['isst', 'trinkt', 'tippt', 'wischt', 'kocht', 'oeffnet', 'traegt']);
-export const ZEIGT_TAT = new Set(['isst', 'trinkt', 'tippt', 'wischt', 'kocht', 'putzt', 'oeffnet', 'liest', 'traegt', 'sucht', 'lauscht', 'telefoniert', 'friert', 'schwitzt', 'weint', 'lacht', 'niest', 'gaehnt']);
+export const BREIT = new Set(['isst', 'trinkt', 'tippt', 'wischt', 'kocht', 'oeffnet', 'traegt', ...BREIT2]);
+export const ZEIGT_TAT = new Set(['isst', 'trinkt', 'tippt', 'wischt', 'kocht', 'putzt', 'oeffnet', 'liest', 'traegt', 'sucht', 'lauscht', 'telefoniert', 'friert', 'schwitzt', 'weint', 'lacht', 'niest', 'gaehnt', ...Object.keys(TATEN2)]);

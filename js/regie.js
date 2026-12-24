@@ -1,7 +1,8 @@
 // Regie für den Stil „Power": Aus einzelnen Bildern wird eine kleine Geschichte. Die Hauptfigur ist fast immer zu sehen, bleibt an einem Ort,
 // hat mit den Dingen zu tun, von denen der Satz spricht, und die Kamera wechselt zwischen Totale und Nahaufnahme.
 import { ORT_NAMEN, ortAus } from './orte.js';
-import { wer } from './leute.js';
+import { wer, alsRolle } from './leute.js';
+import { TIER_ORT, ESSEN, GETRAENK } from './verstehen.js';
 import { haltung } from './bildwoerter.js';
 import { BREIT } from './taten.js';
 
@@ -15,30 +16,40 @@ const IN_DIE_HAND = new Set(['📱', '🔑', '☕', '🍎', '🍌', '🍕', '�
 // Symbole mit voller, ruhiger Fläche bekommen Augen und Mund und spielen mit.
 export const LEBT = new Set(['🧠', '🫀', '❤️', '🦠', '🍋', '🍎', '🍅', '🥔', '🌞', '🌕', '🎈', '🦷', '🍊', '🥚', '🍞', '☁️', '🩸']);
 // Diese Handlungen gehören fest an einen Ort, wenn der Text keinen nennt.
-const HEIM = { kocht: 'kueche', putzt: 'bad' };
-const ESSEN = /[🍎🍏🍌🍕🍔🍟🌭🍫🍪🍿🍦🍋🧅🥕🍇🍓🍒🍉🍊🍍🥭🍑🥑🌶🌽🥔🍞🥐🧀🥚🍳🍗🍝🍜🍰🎂🍩🍬🥜🍅🌮🥪]/u, GETRAENK = /[☕🥛🥤🧃🍵🍺🍷🧋🍼💧]/u;
+const HEIM = { kocht: 'kueche', schneidet: 'kueche', putzt: 'bad', duscht: 'bad', kauft: 'laden', stemmt: 'gym', schwimmt: 'strand', giesst: 'garten', graebt: 'garten', radelt: 'park' };
+const ZU_ZWEIT = new Set(['umarmt', 'streitet', 'gibt', 'kaempft']);
+// Wo ein normaler Pulli komisch wäre, trägt die Person das Richtige.
+const passendZum = (ort, p) => (ort === 'weltall' ? { ...p, hut: 'astronaut', jacke: 'raumanzug', oben: '#f4f7fa', oben2: '#9fb0c2', hose: '#f4f7fa', schuh: '#9fb0c2' } : ort === 'unterwasser' ? { ...p, hut: 'astronaut' } : p);
 // Das Symbol zeigt dasselbe wie die Handlung, dann reicht die Handlung.
 const DOPPELT = { gaehnt: '🥱', niest: '🤧', lacht: '😂', putzt: '🪥', liest: '📖', telefoniert: '📞', friert: '🥶', schwitzt: '🥵', weint: '😢', sucht: '🔍', handy: '💬' };
 const TAUSCH = { zeigt: ['erklaert', 'steht'], steht: ['erklaert', 'zuckt'], jubelt: ['daumen', 'erklaert'], denkt: ['zuckt', 'steht'], erklaert: ['zeigt', 'steht'] };
-const NAH = new Set(['erschrickt', 'denkt', 'muede', 'steht', 'zeigt', 'gaehnt', 'weint', 'lacht', 'lauscht']), START = ['wohnzimmer', 'kueche', 'strasse', 'park'];
+const NAH = new Set(['erschrickt', 'denkt', 'muede', 'steht', 'zeigt', 'gaehnt', 'weint', 'lacht', 'lauscht', 'schmerz', 'krank', 'verliebt', 'ekelt', 'hofft', 'verneint']), START = ['wohnzimmer', 'kueche', 'strasse', 'park'];
 
 export function fuehreRegie(plan) {
   const sz = plan.szenen, saat = plan.saat, satz = s => s.woerter.map(w => w.wort).join(' '), sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', de = +(sprache === 'de');
   const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : o));
+  sz.forEach((s, i) => { if (s.bild?.art === 'tier' && !echte[i]) echte[i] = TIER_ORT[s.bild.icon] || null; });
   sz.forEach((s, i) => { // Sagt der Satz, was die Person tut, dann tut sie es auch
-    const b = s.bild; if (!b || !['figur', 'icon'].includes(b.art) || b.nein || s.stimme === 'frage') return;
+    const b = s.bild; if (!b || !['figur', 'icon'].includes(b.art) || b.nein || b.art === 'icon' && b.pose || s.stimme === 'frage') return;
     const tut = b.art === 'icon' ? haltung(satz(s), sprache) : b.pose;
     if (b.art === 'icon' && (BREIT.has(tut) || DOPPELT[tut] === b.icon)) s.bild = { art: 'figur', pose: tut, staerke: 2, ort: b.ort, ...(tut === 'isst' && ESSEN.test(b.icon) || tut === 'trinkt' && GETRAENK.test(b.icon) ? { haelt: b.icon } : {}) };
     if (s.bild.pose === 'isst' && !s.bild.haelt) s.bild = { ...s.bild, haelt: ESSEN.test(b.icon || '') ? b.icon : '🍪' };
     if (s.stimme === 'leise' && ['zeigt', 'steht', 'schreit'].includes(s.bild.pose)) s.bild = { ...s.bild, pose: 'fluestert' };
-    if (HEIM[s.bild.pose] && !echte[i]) echte[i] = HEIM[s.bild.pose];
+    if (HEIM[s.bild.pose] && (!echte[i] || s.bild.pose === 'kauft')) echte[i] = HEIM[s.bild.pose];
   });
-  let ort = echte.find(Boolean) || START[saat % START.length], letzteNah = -9, reihe = 0;
+  let ort = echte.slice(0, 3).find(Boolean) || START[saat % START.length], letzteNah = -9, reihe = 0, tiere = 0;
   sz.forEach((s, i) => {
     if (echte[i]) ort = echte[i];
-    const b = s.bild; if (!b || !['figur', 'icon'].includes(b.art)) return;
-    const person = wer(saat), zuschauer = wer(saat, true);
+    const b = s.bild; if (!b) return;
+    const an = p => passendZum(ort, p), person = an(b.rolle && b.art === 'figur' ? alsRolle(b.rolle, saat) : wer(saat)), zuschauer = an(wer(saat, true));
+    if (b.art === 'tier') { // Bei mehreren Tierszenen wechseln Richtung, Abstand und Begleitung, sonst sieht jede gleich aus
+      const k = tiere++ % 4, ruhig = !['laeuft', 'springt', 'faellt', 'fliegt'].includes(b.tut); s.bild = { ...b, ort, spiegel: k % 2 === 1, gross: k === 2 && ruhig && !b.dazu, ...(k === 3 && !b.dazu && ort !== 'unterwasser' ? { person, pose: 'wundert' } : {}) }; return;
+    }
+    if (b.art === 'gruppe') { s.bild = { ...b, ort, leute: [0, 1, 2, 3, 4].map(n => an(alsRolle(b.rolle, saat + 1 + n * 3) || wer(saat + 2 + n))) }; return; }
+    if (b.art === 'gedanke') { s.bild = { ...b, person, ort: ort === 'auto' ? null : ort }; return; }
+    if (!['figur', 'icon'].includes(b.art)) return;
     if (s.stimme === 'frage' && b.art === 'figur') { s.bild = { ...b, person: zuschauer, partner: person, ort }; return; } // zwei Personen reden miteinander
+    if (b.art === 'figur' && ZU_ZWEIT.has(b.pose)) { s.bild = { ...b, person, zweite: b.mit ? an(alsRolle(b.mit, saat)) : zuschauer, ort }; return; }
     if (b.art === 'figur') {
       const nah = NAH.has(b.pose) && !b.haelt && i - letzteNah > 2 && i > 0; if (nah) letzteNah = i;
       s.bild = { ...b, person, ort: b.ort === 'kopf' ? 'kopf' : ort, nah }; return;
@@ -49,12 +60,12 @@ export function fuehreRegie(plan) {
     if (ort === 'auto' && b.icon === '🚗') { s.bild = { art: 'figur', pose: 'steht', person, ort, staerke: 2 }; return; } // sie sitzt schon drin
     if (INNEN[b.icon]) { s.bild = { ...b, art: 'innen', person, ort: null, schild: INNEN[b.icon][de] }; return; }
     if (++reihe % 5 === 0) { s.bild = { ...b, ort: null }; return; } // ab und zu das Ding allein und riesig
-    const pose = haltung(satz(s), sprache);
+    const pose = b.pose || haltung(satz(s), sprache);
     if (IN_DIE_HAND.has(b.icon) && (!pose || pose === 'steht') && !b.icons?.length) { s.bild = { art: 'figur', pose: 'haelt', haelt: b.icon, gross: true, staerke: 2, person, ort }; return; }
     const ruft = /!\W*$/.test(satz(s));
     s.bild = { ...b, art: 'mit', person, ort, pose: pose && !['schlaeft', 'rennt', 'geht'].includes(pose) ? pose : ruft ? ['jubelt', 'erschrickt'][reihe % 2] : ['zeigt', 'denkt', 'steht', 'erschrickt'][reihe % 4], staerke: 2 };
   });
-  for (const s of sz) if (s.bild?.ort === 'auto' && ['sitzt', 'geht', 'rennt', 'schlaeft', 'tippt', 'wischt', 'kocht', 'oeffnet', 'traegt'].includes(s.bild.pose)) s.bild.pose = s.bild.pose === 'schlaeft' ? 'muede' : 'steht'; // im Auto sitzt sie ohnehin
+  for (const s of sz) if (s.bild?.ort === 'auto' && ['sitzt', 'geht', 'rennt', 'schlaeft', 'tippt', 'wischt', 'kocht', 'oeffnet', 'traegt', ...BREIT].includes(s.bild.pose)) s.bild.pose = s.bild.pose === 'schlaeft' ? 'muede' : 'steht'; // im Auto sitzt sie ohnehin
   // Dieselbe Geste höchstens zweimal im Video. Echte Handlungen bleiben, sie gehören zum Satz.
   const mal = {};
   sz.forEach((s, i) => {

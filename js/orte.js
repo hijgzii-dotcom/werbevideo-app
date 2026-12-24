@@ -1,5 +1,6 @@
 // Gezeichnete Schauplätze für den Stil „Power". Ursprung = Boden in der Bildmitte, y nach oben negativ, Breite mindestens -760 bis 760.
 // Die Farben entstehen aus der Farbe der Szene, darum bleibt die Schrift lesbar und jeder Farbwechsel geht mit.
+import { orte2, WOERTER2 } from './orte2.js';
 import { W, H, klemm, aus, mische, streu, DUNKEL, HELL } from './bewegung.js';
 
 const zahlen = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -145,6 +146,7 @@ const ORTE = {
     const q = (t * 0.22) % 1; s.l('rgba(255,255,255,.7)', 8, [700 - 1500 * q, -1200 + 500 * q], [790 - 1500 * q, -1230 + 500 * q]); s.k('#8f93a8', 0, 560, 1500, 620); for (const [x, y, r] of [[-430, 60, 90], [340, 90, 120], [-60, 180, 70], [560, 20, 50]]) { s.k('#6f7389', x, y, r, r * 0.3); s.k('#7c8096', x, y + 6, r * 0.84, r * 0.22); }
   },
 };
+Object.assign(ORTE, orte2({ mix, boden, buecher, wolke, baum }));
 export const ORT_NAMEN = Object.keys(ORTE);
 
 // Malt den Ort. boden = Höhe der Füße im Bild, zoom passt zur Größe der Figur, fahrt = seitlicher Weg beim Laufen.
@@ -163,16 +165,17 @@ export function maleVorn(g, name, l, t, boden, zoom, lenkrad = true) {
   if (!VORN[name]) return; const z = mische(0.86, 1.06, klemm((zoom - 0.55) / 0.75)); g.save(); g.translate(W / 2, boden); g.scale(z, z); VORN[name](g, stift(g), farbenVon(l), t, lenkrad); g.restore();
 }
 // Im Weltall ist der Hintergrund immer dunkel, dort braucht die Schrift helle Farben.
-export const IMMER_DUNKEL = new Set(['weltall']);
+export const IMMER_DUNKEL = new Set(['weltall', 'nacht', 'kino', 'buehne']);
 
 // Nennt die KI keinen Ort, verraten ihn oft die Wörter des Satzes (Deutsch und Englisch).
 const WOERTER = [
+  ...WOERTER2,
   ['kueche', /\b(küche|kühlschrank|herd|kochen|kochst|backofen|spüle|kitchen|fridge|refrigerator|stove|oven|cook|cooking|sink)\b/i],
   ['schlafzimmer', /\b(schlafzimmer|bett|kissen|schläfst|schlafen|einschlafen|aufwachen|wachst|bedroom|bed|pillow|sleep|sleeping|asleep|wake|alarm clock)\b/i],
   ['bad', /\b(badezimmer|dusche|duschen|zähne|zahnbürste|badewanne|toilette|bathroom|shower|bathtub|toothbrush|toilet|brush your teeth)\b/i],
   ['wohnzimmer', /\b(wohnzimmer|sofa|couch|fernseher|zu hause|zuhause|living room|tv|at home)\b/i],
   ['buero', /\b(büro|schreibtisch|chef|meeting|laptop|computer|office|desk|boss)\b/i],
-  ['schule', /\b(schule|lehrer|klasse|unterricht|prüfung|school|teacher|classroom|exam|homework|students?)\b/i],
+  ['schule', /\b(schule|schulklasse|lehrer|klasse|unterricht|prüfung|school|the (whole )?class|teacher|classroom|exam|homework|students?)\b/i],
   ['laden', /\b(supermarkt|laden|regal|kasse|einkaufen|supermarket|grocery|shopping|checkout|shelf|shelves)\b/i],
   ['restaurant', /\b(restaurant|café|kellner|cafe|waiter|menu|diner)\b/i],
   ['auto', /\b(autos?|autofahren|lenkrad|cars?|driving|steering wheel|road trip)\b/i],
@@ -180,7 +183,7 @@ const WOERTER = [
   ['park', /\b(park|wald|baum|bäume|wiese|spaziergang|forest|trees?|garden|outside|hike)\b/i],
   ['strand', /\b(strand|meer|ozean|urlaub|wellen|beach|ocean|sea|vacation|waves)\b/i],
   ['gym', /\b(fitnessstudio|training|trainierst|liegestütze?|hanteln?|gym|workout|push-?ups?|dumbbells?)\b/i],
-  ['weltall', /\b(weltall|planet|planeten|mond|galaxie|astronauten?|outer space|planets?|moon|galaxy|astronauts?|universe)\b/i],
+  ['weltall', /\b(weltall|planet|mars|planeten|mond|galaxie|astronauten?|outer space|planets?|in space|moon|galaxy|astronauts?|universe)\b/i],
   ['kopf', /\b(gehirn|gedächtnis|erinnerung|erinnerungen|nervenzellen|brain|brains|memory|memories|neurons?)\b/i],
   ['flur', /\b(tür|türen|flur|raum|räume|zimmer|haus|door|doors|doorway|hallway|room|rooms|house)\b/i],
 ];
