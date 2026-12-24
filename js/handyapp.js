@@ -16,6 +16,8 @@ export async function langeArbeit(titel, tun) {
   finally { if (H && !--tiefe) H.ende(ende); try { await wach?.release(); } catch { /* egal */ } }
 }
 
+export const akkuEinstellung = () => H.akku();
+
 // ---------- Video in die Galerie und an andere Apps
 const gespeichert = new WeakMap(); // damit Speichern und Teilen dasselbe Video nicht zweimal ablegen
 const alsB64 = blob => new Promise((ok, nein) => { const l = new FileReader(); l.onload = () => ok(l.result.slice(l.result.indexOf(',') + 1)); l.onerror = () => nein(l.error); l.readAsDataURL(blob); });

@@ -10,7 +10,7 @@ import { DIENSTE, HOECHSTENS, kennung } from './hauptstimmen.js';
 import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
 import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
-import { langeArbeit, inApp, APK } from './handyapp.js';
+import { langeArbeit, inApp, APK, akkuEinstellung } from './handyapp.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -406,6 +406,7 @@ ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGutha
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 nachLink();
+if (inApp) { $('#akkuKarte').classList.remove('versteckt'); $('#akkuAuf').addEventListener('click', akkuEinstellung); }
 if (!inApp && /Android/.test(navigator.userAgent)) { $('#apkKarte').classList.remove('versteckt'); $('#apkLink').href = APK; }
 starteEinrichtung(() => { ladeFormular(); pruefeSchluessel(); zeigeGuthaben(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

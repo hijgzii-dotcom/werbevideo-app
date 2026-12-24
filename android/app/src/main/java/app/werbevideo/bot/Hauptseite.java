@@ -9,12 +9,14 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
@@ -77,6 +79,7 @@ public class Hauptseite extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); } // sonst liegt ein graues Symbol über dem Video
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> zurueck, FileChooserParams p) {
                 if (auswahl != null) auswahl.onReceiveValue(null); auswahl = zurueck;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
@@ -122,6 +125,7 @@ public class Hauptseite extends Activity {
         }
         @JavascriptInterface public void fortschritt(String text, int prozent) { Arbeit.fortschritt(Hauptseite.this, text, prozent); }
         @JavascriptInterface public void ende(String text) { runOnUiThread(() -> { Arbeit.beende(Hauptseite.this, text, !sichtbar); if (!sichtbar) web.dispatchWindowVisibilityChanged(View.GONE); }); }
+        @JavascriptInterface public void akku() { runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))); }
         @JavascriptInterface public String zwischenablage() { ClipData c = getSystemService(ClipboardManager.class).getPrimaryClip(); return c == null || c.getItemCount() == 0 ? "" : String.valueOf(c.getItemAt(0).coerceToText(Hauptseite.this)); }
 
         // Ein Video kommt in Stücken aus der Seite und landet direkt in der Galerie, Ordner Movies/Werbevideo.
@@ -136,7 +140,7 @@ public class Hauptseite extends Activity {
         private void verwirf() { try { if (strom != null) strom.close(); } catch (IOException e) { /* egal */ } if (datei != null) getContentResolver().delete(datei, null, null); datei = null; strom = null; }
         @JavascriptInterface public boolean gibtEs(String uri) { try (java.io.InputStream i = getContentResolver().openInputStream(Uri.parse(uri))) { return i != null; } catch (IOException | RuntimeException e) { return false; } }
         @JavascriptInterface public void teile(String uri) {
-            Uri u = Uri.parse(uri); Intent i = new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u));
+            Uri u = Uri.parse(uri); Intent i = new Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TITLE, "Dein Video").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("", u));
             runOnUiThread(() -> startActivity(Intent.createChooser(i, "Video teilen")));
         }
     }

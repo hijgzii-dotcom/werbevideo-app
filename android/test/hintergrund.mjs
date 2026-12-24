@@ -28,7 +28,7 @@ try {
   adb('shell', 'pm', 'grant', PAKET, 'android.permission.POST_NOTIFICATIONS'); adb('shell', 'am', 'start', '-W', '-n', `${PAKET}/.Hauptseite`, '--es', 'adresse', SEITE);
   await verbinde(); await warte(4000); bild('1-start'); sag(await js('navigator.userAgent'));
   pruefe('Brücke ist da', await js('typeof Handy.start === "function"'));
-  const kurz = JSON.parse(fs.readFileSync(new URL('skript.json', import.meta.url))); kurz.szenen = kurz.szenen.slice(0, +process.env.SZENEN || 10);
+  const kurz = JSON.parse(fs.readFileSync(new URL('skript.json', import.meta.url))); kurz.szenen = [...kurz.szenen, ...kurz.szenen]; // langes Video, damit der Bau weit über die 60 Sekunden von Chrome hinausgeht
   Object.assign(kurz, { geprueft: true, beschreibung: 'Test', hashtags: ['#test'], quellen: [] });
   await js(`(async()=>{const S=await import('./js/speicher.js');S.speichereEntwurf({thema:{thema:'Testvideo'},skript:${JSON.stringify(kurz)}});location.reload();return 1})()`); await warte(5000); await verbinde();
   await js(`document.querySelector('nav button[data-tab="themen"]').click()`); await js(`document.querySelector('#letztesVideoAuf').click()`); await warte(3000); bild('2-laeuft');
@@ -36,21 +36,23 @@ try {
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); const los = Date.now(); await warte(4000);
   adb('shell', 'cmd', 'statusbar', 'expand-notifications'); await warte(3000); bild('3-meldung-laeuft'); adb('shell', 'cmd', 'statusbar', 'collapse'); await warte(1000);
   pruefe('Dienst läuft im Hintergrund', /isForeground=true/.test(adb('shell', 'dumpsys', 'activity', 'services', PAKET)));
-  adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP'); sag('App im Hintergrund, Bildschirm aus');
+  adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP'); adb('shell', 'dumpsys', 'battery', 'unplug'); await warte(3000); sag('App im Hintergrund, Bildschirm aus, Tiefschlaf: ' + adb('shell', 'dumpsys', 'deviceidle', 'force-idle').trim());
   let s, zeile = '', wechsel = 0;
-  for (let i = 0; i < 90; i++) { await warte(10000); s = await stand(); if (s.text !== zeile) { wechsel++; zeile = s.text; } sag(`${Math.round((Date.now() - los) / 1000)} s · ${s.sicht} · ${s.text}`); if (s.fertig || /^Fehler/.test(s.text)) break; }
+  for (let i = 0; i < 30; i++) { await warte(40000); // selten nachsehen, damit das Nachsehen die App nicht wach hält
+    s = await stand(); if (s.text !== zeile) { wechsel++; zeile = s.text; } sag(`${Math.round((Date.now() - los) / 1000)} s · ${s.sicht} · ${s.text}`); if (s.fertig || /^Fehler/.test(s.text)) break; }
   const dauer = Math.round((Date.now() - los) / 1000); pruefe(`Video im Hintergrund fertig nach ${dauer} s (Chrome friert nach 60 s ein)`, s.fertig);
   await warte(2000); pruefe('Dienst ist wieder aus', !/isForeground=true/.test(adb('shell', 'dumpsys', 'activity', 'services', PAKET)));
   pruefe('Benachrichtigung „fertig" ist da', /Dein Video ist fertig/.test(adb('shell', 'dumpsys', 'notification', '--noredact')));
-  adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'); adb('shell', 'wm', 'dismiss-keyguard'); await warte(2000); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); await warte(3000); bild('4-meldung-fertig'); adb('shell', 'cmd', 'statusbar', 'collapse');
+  adb('shell', 'dumpsys', 'deviceidle', 'unforce'); adb('shell', 'dumpsys', 'battery', 'reset'); adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'); adb('shell', 'wm', 'dismiss-keyguard'); await warte(2000); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); await warte(3000); bild('4-meldung-fertig'); adb('shell', 'cmd', 'statusbar', 'collapse');
   adb('shell', 'am', 'start', '-W', '-n', `${PAKET}/.Hauptseite`); await warte(4000); bild('5-fertig');
-  await js(`[...document.querySelectorAll('#videoInhalt a')].find(a=>a.textContent==='Auf dem Handy speichern').click()`); await warte(8000); sag('Status: ' + await js(`document.querySelector('#videoInhalt .hinweis').textContent`));
+  if (s.fertig) await js(`[...document.querySelectorAll('#videoInhalt a')].find(a=>a.textContent==='Auf dem Handy speichern').click()`); await warte(8000); sag('Status: ' + await js(`document.querySelector('#videoInhalt .hinweis').textContent`));
   const datei = adb('shell', 'ls', '/sdcard/Movies/Werbevideo/').trim().split('\n')[0]; pruefe(`Video liegt in der Galerie (${datei})`, /\.mp4$/.test(datei)); adb('pull', `/sdcard/Movies/Werbevideo/${datei}`, `${AUS}/video.mp4`);
   await js(`[...document.querySelectorAll('#videoInhalt button')].find(a=>/^Teilen/.test(a.textContent)).click()`); await warte(5000); bild('6-teilen'); pruefe('Teilen öffnet die Auswahl', /Chooser|ResolverActivity/i.test(adb('shell', 'dumpsys', 'activity', 'activities')));
   pruefe('Kein zweites Video durch Teilen', adb('shell', 'ls', '/sdcard/Movies/Werbevideo/').trim().split('\n').length === 1);
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await warte(1500);
   adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', '"werbevideo://zurueck?code=abc123"'); await warte(4000); pruefe('Rückkehr von OpenRouter landet in der App', /Hauptseite/.test(adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity.*/g)?.join(' ') || ''));
-  bild('7-rueckkehr');
+  await js(`document.querySelector('nav button[data-tab="einstellungen"]').click()`); await warte(1500); bild('7-einstellungen');
+  await js(`document.querySelector('#akkuAuf').click()`); await warte(3000); bild('8-akku'); pruefe('Akku-Einstellung öffnet sich', /ResumedActivity.*settings/i.test(adb('shell', 'dumpsys', 'activity', 'activities')));
 } catch (e) { sag('FEHLER ' + e.stack); gut = false; try { bild('fehler'); } catch { /* egal */ } }
 fs.writeFileSync(`${AUS}/log.txt`, adb('logcat', '-d', '-t', '3000'));
 sag(gut ? 'ALLES OK' : 'NICHT BESTANDEN'); process.exit(gut ? 0 : 1);

@@ -145,7 +145,7 @@ async function songDazu(video) {
 function zeigeFertig(entwurf, blob) {
   const { skript } = entwurf, datei = new File([blob], dateiname(skript.thema), { type: 'video/mp4' });
   if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
-  const video = el('video'); video.src = url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+  const video = el('video'); video.src = `${url}#t=0.6`; video.controls = true; video.playsInline = true; video.preload = 'metadata';
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
   if (inApp) speichern.addEventListener('click', async ev => { ev.preventDefault(); status.textContent = 'Wird gespeichert …'; try { await inGalerie(datei); status.textContent = 'Gespeichert ✓ Du findest es in der Galerie im Ordner „Werbevideo“.'; } catch (e) { status.textContent = e.message; } });
   const karte = el('div', 'karte'); karte.append(video); const nurTakt = entwurf.musik && !entwurf.musik.einbauen; if (nurTakt) songDazu(video);
