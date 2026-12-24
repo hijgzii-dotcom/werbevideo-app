@@ -29,11 +29,15 @@ QUELLEN:
 ${stellen}`;
 }
 
-const nachfassPrompt = (thema, stellen, werbung, bisher) => `${werbung ? `Such in den Quellen einen ehrlichen Nachteil von "${thema}" oder etwas, worauf man achten muss.` : `Such in den Quellen die Antwort auf genau diese Frage: ${thema}
+const nachfassPrompt = (thema, stellen, sprache, werbung, bisher) => `${werbung ? `Such in den Quellen einen ehrlichen Nachteil von "${thema}" oder etwas, worauf man achten muss.` : `Such in den Quellen die Antwort auf genau diese Frage: ${thema}
 Achte auf jedes Wort der Frage. Eine Antwort auf eine ähnliche Frage ist falsch.
 Was löst es aus, und was passiert da genau? Keine Definition, sondern die Ursache. 1 bis 2 Sätze, die ein Zehnjähriger versteht. Sind die Forscher unsicher, schreib "Forscher vermuten".`}
 ${bisher ? `Bisherige Antwort: "${bisher}" Beantwortet sie genau die Frage? Dann übernimm sie. Sonst such eine bessere.\n` : ''}"beleg" ist der Satz aus den Quellen, der das beweist, Wort für Wort kopiert. Steht dort nichts dazu, lass beides leer.
-Antworte exakt so: {"text":"...","beleg":"..."}
+${werbung ? 'Antworte exakt so: {"text":"...","beleg":"..."}' : `Nenn nur EINEN Grund, den am besten belegten. Alles Weitere gehört genau zu diesem Grund:
+kurz: der Grund, wie man ihn einem Freund zuruft, 3 bis 6 einfache Wörter, kein Fachwort (${sprache === 'en' ? '"The *door* did that"' : '"Das war die *Tür*"'}).
+fakten: 2 bis 3 Versuche oder Beobachtungen aus den Quellen, die genau diesen Grund zeigen, mit Beleg.
+vergleich: erklärt genau diesen Grund mit etwas, das jeder kennt.
+Antworte exakt so: {"text":"...","beleg":"...","kurz":"...","fakten":[{"text":"...","beleg":"..."}, ...],"vergleich":"..."}`}
 
 QUELLEN:
 ${stellen}`;
@@ -166,10 +170,14 @@ const erzaehlt = (satz, text, thema) => { const w = kern(satz, thema), t = new S
 const inhaltsMaengel = (szenen, stoff, werbung, thema) => {
   const text = szenen.map(s => s.text).join(' '), muss = werbung ? stoff.haken : stoff.grund; if (!muss) return [];
   if (stoff.sicher && !VORSICHTIG.test(text)) return ['Der Grund ist nur eine Vermutung, der Text sagt ihn als Tatsache. Schreib "scientists think" oder "Forscher vermuten".'];
-  if (erzaehlt(muss, text, thema)) return werbung || szenen.some((s, i) => i > 4 && s.stimme === 'frage' && FRAGT.grund.test(s.text)) ? [] : ['Punkt 5 fehlt: Nach den Fakten ruft Z "aber warum?", und S erklärt es ihm in vier Zeilen.'];
+  if (erzaehlt(muss, text, thema)) {
+    if (werbung) return [];
+    const warum = szenen.findLastIndex((s, i) => i > 3 && s.stimme === 'frage' && FRAGT.grund.test(s.text)), n = szenen.length - SCHLUSS - warum - 1;
+    return warum < 0 ? ['Punkt 5 fehlt: Nach den Fakten ruft Z "aber warum?", und S erklärt es ihm in vier Zeilen.'] : n < 3 ? [`Nach "aber warum?" kommen nur ${Math.max(0, n)} Zeilen Erklärung. Es müssen vier sein: erst der Grund, dann der Vergleich.`] : [];
+  }
   return [werbung ? `Der ehrliche Nachteil fehlt. Er muss vorkommen: "${muss}"` : `Der echte Grund fehlt. Nach der Frage "aber warum?" muss er vorkommen: "${muss}"`];
 };
-const maengelVon = (szenen, sprache, werbung, stoff, thema) => [...inhaltsMaengel(szenen, stoff, werbung, thema), ...gesamtMaengel(szenen, sprache, werbung), ...textMaengel(szenen, sprache, werbung).map(m => `Zeile ${m.nr + 1}: ${m.was}`)];
+const maengelVon = (szenen, sprache, werbung, stoff, thema) => [...zweiteGruende(szenen, stoff, thema).map(nr => `Zeile ${nr + 1} nennt einen zweiten Grund. Im ganzen Text gibt es nur diesen einen: "${stoff.grund}"`), ...inhaltsMaengel(szenen, stoff, werbung, thema), ...gesamtMaengel(szenen, sprache, werbung), ...textMaengel(szenen, sprache, werbung).map(m => `Zeile ${m.nr + 1}: ${m.was}`)];
 
 // Vermutungen darf der Text nicht als Tatsache verkaufen.
 const UNSICHER = /\b(may|might|could|theor\w*|suggest\w*|hypothes\w*|believed|thought to|possibl\w*|probabl\w*|vermut\w*|könnte\w*|wahrscheinlich|möglich\w*|hinweis\w*)/i, VORSICHTIG = /\b(think|thinks|may|might|could|maybe|probably|believe|seems?|guess|glauben|vermut\w*|vielleicht|wahrscheinlich|könnte\w*|wohl|denken)\b/i;
@@ -183,26 +191,54 @@ function nurBelegtes(roh, quellen) {
 }
 // „Lös ein Puzzle“ geht nicht beim Zuschauen. Als Einstieg taugt nur, was man in einer Sekunde kann.
 const SOFORT = /^(now )?(look|feel|close|touch|hold|listen|think of|hum|say|blink|swallow|breathe|press|rub|raise|point)\b|^(schau|fühl|schließ|berühr|fass|halt|hör|denk an|summ|sag|blinzel|schluck|atme|drück|reib|heb|zeig)/i;
-const ohneLeeres = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v.length));
+const ohneLeeres = ({ verworfen, thema, ...o }) => Object.fromEntries(Object.entries(o).filter(([, v]) => v?.length));
+
+// Ein zweiter Grund daneben verwirrt mehr, als er erklärt. Fakten, die eine andere Ursache nennen, kommen gar nicht erst in den Auftrag,
+// und der Bot merkt sie sich, um sie im fertigen Text wiederzuerkennen.
+const URSACHE = /\b(because|caus\w*|due to|reason|helps?|makes?|leads?|so that|triggers?|keeps?|serves?|increas\w*|reduc\w*|cools?|weil|wegen|grund|ursache|hilft|helfen|macht|führt|sorgt|löst|dient|damit|erhöh\w*|senkt|kühl\w*)\b/i;
+const verwandt = (a, b) => stichworte(a).filter(w => stichworte(b).includes(w)).length;
+function nurEinGrund(stoff, grund, neu, kurzform) {
+  const passt = x => !URSACHE.test(x) || kern(x, stoff.thema).some(w => kern(grund, stoff.thema).includes(w)), alt = stoff.grund && !kern(stoff.grund, stoff.thema).some(w => kern(grund, stoff.thema).includes(w)) ? stoff.grund : '';
+  const alle = [...neu.fakten, ...stoff.fakten].filter((x, i, a) => a.findIndex(y => verwandt(x, y) >= 0.7 * stichworte(x).length) === i);
+  stoff.verworfen = [alt, ...alle.filter(x => !passt(x))].filter(Boolean); stoff.fakten = alle.filter(passt).slice(0, 5);
+  if (neu.vergleich) stoff.vergleich = neu.vergleich; else if (alt) stoff.vergleich = ''; // der alte Vergleich gehörte zum alten Grund
+  if (alt) stoff.mitmachen = '';
+  const w = kurzform.split(/\s+/).length; stoff.kurz = w > 1 && w < 8 ? kurzform : '';
+}
+// Nummern der Zeilen, in denen ein verworfener Grund steht.
+const zweiteGruende = (szenen, stoff, thema) => {
+  const gut = new Set(stichworte(`${stoff.grund} ${stoff.vergleich} ${stoff.fakten.join(' ')} ${stoff.moment.join(' ')} ${thema}`));
+  return (stoff.verworfen || []).length ? szenen.flatMap((s, nr) => (s.stimme !== 'frage' && stoff.verworfen.some(v => { const w = new Set(stichworte(v).filter(x => !gut.has(x))), n = stichworte(s.text).filter(x => w.has(x)).length; return n > 1 || (n && URSACHE.test(s.text)); }) ? [nr] : [])) : [];
+};
 
 // Gibt { szenen, beschreibung, hashtags, anbieter, modell, ohneGrund } zurück. Die Fakten prüft danach skript.js mit einer zweiten KI.
 // mehrQuellen: sucht noch einmal gezielt nach dem Grund, wenn er in den ersten Quellen fehlt.
+// Beim zweiten Versuch oder „Anderen Text schreiben“ muss der Bot nicht alles neu lesen. Das spart 2 Anfragen.
+const gemerkt = new Map();
 export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null }, melde) {
   const system = { role: 'system', content: SYSTEM[sprache] }, frage = (text, mehr) => frageKI(einstellungen, [system, { role: 'user', content: text }], mehr);
   const arten = werbung ? ['handgriff', 'haken'] : ['grund', 'versuch'], wonach = `${thema} ${suchbegriff}`, muss = werbung ? 'haken' : 'grund';
   melde('KI sucht das Spannendste aus den Quellen …');
-  const roh = (await frage(stoffPrompt(thema, idee, besteStellen(quellen, wonach, zeichen, sprache, arten), werbung), { temperatur: 0.2 })).daten || {}, stoff = nurBelegtes(roh, quellen);
-  let beleg = kurz(roh[muss]?.beleg, 400);
-  // Der Grund ist das Herz vom Video, darum prüft ihn die KI immer noch einmal allein. Sonst erklärt sie gern etwas Ähnliches statt der Frage.
-  for (let versuch = 0; versuch < 2 && (!stoff[muss] || (!werbung && !versuch)); versuch++) {
-    melde(werbung ? 'Suche noch einen ehrlichen Nachteil …' : versuch ? 'Der echte Grund fehlt noch, suche gezielt danach …' : 'KI prüft, ob der Grund wirklich die Frage beantwortet …');
-    try {
-      if (versuch && mehrQuellen) quellen.push(...await mehrQuellen()); else if (versuch) break;
-      const d = (await frage(nachfassPrompt(thema, besteStellen(quellen, wonach, zeichen * 0.6, sprache, [muss]), werbung, stoff[muss]), { temperatur: 0.2, start: 1 })).daten, text = kurz(d?.text, 300);
-      if (text && belegt(d.beleg, quellen) && !DEFINITION.test(text)) { stoff[muss] = text; beleg = kurz(d.beleg, 400); }
-    } catch (e) { melde(`Nachsuche übersprungen: ${e.message}`); }
+  const merker = `${sprache}|${werbung}|${thema}`; let stoff = gemerkt.get(merker);
+  if (!stoff) {
+    const roh = (await frage(stoffPrompt(thema, idee, besteStellen(quellen, wonach, zeichen, sprache, arten), werbung), { temperatur: 0.2 })).daten || {};
+    stoff = { ...nurBelegtes(roh, quellen), thema };
+    let beleg = kurz(roh[muss]?.beleg, 400);
+    // Der Grund ist das Herz vom Video, darum prüft ihn die KI immer noch einmal allein. Sonst erklärt sie gern etwas Ähnliches statt der Frage.
+    for (let versuch = 0; versuch < 2 && (!stoff[muss] || (!werbung && !versuch)); versuch++) {
+      melde(werbung ? 'Suche noch einen ehrlichen Nachteil …' : versuch ? 'Der echte Grund fehlt noch, suche gezielt danach …' : 'KI prüft, ob der Grund wirklich die Frage beantwortet …');
+      try {
+        if (versuch && mehrQuellen) quellen.push(...await mehrQuellen()); else if (versuch) break;
+        const d = (await frage(nachfassPrompt(thema, besteStellen(quellen, wonach, zeichen * 0.6, sprache, werbung ? [muss] : ['grund', 'versuch']), sprache, werbung, stoff[muss]), { temperatur: 0.2, start: 1 })).daten, text = kurz(d?.text, 300);
+        if (text && belegt(d.beleg, quellen) && !DEFINITION.test(text)) {
+          if (!werbung) nurEinGrund(stoff, text, nurBelegtes(d, quellen), textMaengel([{ text: 'x' }, { text: kurz(d.kurz, 60) }], sprache).length ? '' : kurz(d.kurz, 60));
+          stoff[muss] = text; beleg = kurz(d.beleg, 400);
+        }
+      } catch (e) { melde(`Nachsuche übersprungen: ${e.message}`); }
+    }
+    if (!werbung && stoff.grund && UNSICHER.test(`${stoff.grund} ${beleg}`)) stoff.sicher = 'Nein, nur eine Vermutung. Sag das im Text ("scientists think" oder "Forscher vermuten").';
+    if (stoff[muss]) gemerkt.set(merker, stoff); if (gemerkt.size > 5) gemerkt.delete(gemerkt.keys().next().value);
   }
-  if (!werbung && stoff.grund && UNSICHER.test(`${stoff.grund} ${beleg}`)) stoff.sicher = 'Nein, nur eine Vermutung. Sag das im Text ("scientists think" oder "Forscher vermuten").';
   const ohneGrund = !werbung && !stoff.grund; if (ohneGrund) stoff.grund = sprache === 'en' ? 'Nobody knows the exact reason yet.' : 'Den genauen Grund kennt noch niemand sicher.';
   const mitmachen = !werbung && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres(stoff);
   melde(werbung ? 'KI schreibt den Werbetext …' : 'KI schreibt das Drehbuch …');
@@ -213,8 +249,9 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
   }
   if (szenen.length < mindestens) throw new Error('Die KI hat keinen brauchbaren Text geliefert. Bitte noch einmal versuchen.');
 
+  // Hat der Entwurf schon viele messbare Fehler, wird er sowieso neu geschrieben. Dann spart sich der Bot den Testzuschauer.
   let kritik = [];
-  try {
+  if (maengelVon(szenen, sprache, werbung, stoff, thema).length < 5) try {
     melde('Ein strenger Testzuschauer hört den Text zum ersten Mal …');
     const d = (await frage(zuschauerPrompt(szenen, thema, sprache, werbung), { temperatur: 0.3, nichtModell: r.modell, start: 1 })).daten || {}, antwort = kurz(d.antwort, 200);
     kritik = (Array.isArray(d.schwach) ? d.schwach : []).filter(x => szenen[+x?.nr - 1] && kurz(x.was, 120)).slice(0, 4)
@@ -224,7 +261,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
 
   // Der neue Text ersetzt den alten nur, wenn er nicht mehr messbare Fehler hat.
   for (let runde = 0; runde < 2; runde++) {
-    const maengel = maengelVon(szenen, sprache, werbung, stoff, thema), alle = [...(runde ? [] : kritik), ...maengel]; if (alle.length < 1 + 2 * runde) break;
+    const maengel = maengelVon(szenen, sprache, werbung, stoff, thema), alle = [...(runde ? [] : kritik), ...maengel]; if (alle.length < 1 + 3 * runde) break;
     melde(`Der Entwurf hat ${alle.length} Schwächen, die KI schreibt ihn neu …`);
     try {
       const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, fuerText, sprache, werbung, mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
@@ -241,6 +278,14 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
       if (!inhaltsMaengel(mit, stoff, werbung, thema).length) szenen = mit;
     } catch (e) { melde(`Übersprungen: ${e.message}`); }
   }
+
+  // Was jetzt noch vom zweiten Grund übrig ist, nimmt der Bot selbst heraus: Die erste Stelle bekommt den richtigen Grund, die anderen fallen weg.
+  if (!werbung) {
+    const falsch = zweiteGruende(szenen, stoff, thema);
+    szenen = szenen.flatMap((s, nr) => (!falsch.includes(nr) ? [s] : nr === falsch[0] && stoff.kurz && !szenen.slice(0, -3).some(x => verwandt(stoff.kurz, x.text) >= stichworte(stoff.kurz).length) ? [saubererBeat({ text: `${stoff.kurz.replace(/[.!]*$/, '')}!`, bild: null })] : [])).filter(Boolean);
+  }
+  // Zwei Zwischenrufe direkt hintereinander: Es bleibt der mit dem „warum“.
+  szenen = szenen.filter((s, i, a) => { const nah = [a[i - 1], a[i + 1]].map(x => x?.stimme === 'frage'), w = x => FRAGT.grund.test(x.text); return s.stimme !== 'frage' || !(nah[0] && !(w(s) && !w(a[i - 1])) || nah[1] && w(a[i + 1]) && !w(s)); });
 
   melde('KI wählt passende Bilder …');
   let extra = {};
