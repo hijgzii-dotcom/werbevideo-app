@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', themenTag: 'wva.themenTag', produktTag: 'wva.produktTag', laufend: 'wva.laufend', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', themenTag: 'wva.themenTag', produktTag: 'wva.produktTag', laufend: 'wva.laufend', werbetexte: 'wva.werbetexte', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
 
 export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '', huggingface: '' },
@@ -50,6 +50,10 @@ export const ladeLaufend = () => lies(K.laufend, []);
 export const merkeLaufend = (art, an) => schreib(K.laufend, [...ladeLaufend().filter(x => x !== art), ...(an ? [art] : [])]);
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
+
+// Die letzten 10 Werbetexte, damit ein Text nicht zweimal geschrieben werden muss.
+export const ladeWerbetext = name => lies(K.werbetexte, []).find(t => t.thema === name) || null;
+export const speichereWerbetext = t => { try { schreib(K.werbetexte, [t, ...lies(K.werbetexte, []).filter(x => x.thema !== t.thema)].slice(0, 10)); } catch { /* Speicher voll: dann nur bis zum Schließen */ } };
 
 // Das letzte Drehbuch, damit nach einem Absturz nichts verloren ist.
 export const ladeEntwurf = () => lies(K.entwurf, null);

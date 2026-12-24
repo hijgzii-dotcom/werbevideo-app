@@ -1,5 +1,5 @@
 // Die Seite hinter „Video machen": Drehbuch schreiben, Video bauen, ansehen, teilen, Texte ändern.
-import { schreibeSkript } from './skript.js';
+import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
@@ -27,7 +27,7 @@ function oeffne(titel) {
   box.classList.remove('versteckt'); document.body.classList.add('fest'); box.scrollTop = 0;
 }
 function schliesse() {
-  if (lauf && !confirm('Das Video ist noch nicht fertig. Wirklich abbrechen?')) return;
+  if (lauf && !confirm('Der Bot ist noch nicht fertig. Wirklich abbrechen?')) return;
   lauf?.abort(); lauf = null; inhalt.querySelector('video')?.pause();
   box.classList.add('versteckt'); document.body.classList.remove('fest'); nachFertig();
 }
@@ -36,10 +36,10 @@ document.querySelector('#videoZu').addEventListener('click', schliesse);
 const dateiname = thema => `${thema.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'video'}.mp4`;
 
 // ---------- Ablauf
-async function arbeite(tun, nochmal) {
+async function arbeite(tun, nochmal, nurText = false) {
   if (lauf) return;
   const steuer = lauf = new AbortController(), schritte = el('ol', 'schritte'), karte = el('div', 'karte');
-  karte.append(schritte, el('p', 'klein-text abstand', `${inApp ? 'Du kannst die App verlassen oder den Bildschirm ausschalten, sie arbeitet weiter und meldet sich. Wisch sie nur nicht weg.' : 'Lass die App offen, bis das Video fertig ist.'} Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.`));
+  karte.append(schritte, el('p', 'klein-text abstand', `${inApp ? 'Du kannst die App verlassen oder den Bildschirm ausschalten, sie arbeitet weiter und meldet sich. Wisch sie nur nicht weg.' : `Lass die App offen, bis ${nurText ? 'der Text' : 'das Video'} fertig ist.`}${nurText ? ' Das dauert ungefähr 1 bis 3 Minuten.' : ' Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.'}`));
   inhalt.replaceChildren(karte);
   // Prozentangaben überschreiben ihre eigene Zeile, statt die Liste zu füllen.
   let art = '', sagHandy = () => {};
@@ -104,6 +104,49 @@ export function machVideo(thema, fertig) {
     return baue(entwurf);
   }, los);
   los();
+}
+
+// ---------- Werbetext für ein Produkt (noch ohne Video: TikTok Shop verlangt, dass das echte Produkt zu sehen ist)
+export function machWerbetext(produkt, fertig, neu = false) {
+  nachFertig = fertig || (() => {}); oeffne(produkt.name);
+  const da = !neu && S.ladeWerbetext(produkt.name); if (da) { zeigeWerbetext(da, produkt); return; }
+  const los = () => arbeite(async (melde, signal) => {
+    const text = await schreibeWerbetext(S.ladeEinstellungen(), produkt, melde);
+    if (signal.aborted) return;
+    S.speichereWerbetext(text); zeigeWerbetext(text, produkt); return 'Dein Werbetext ist fertig. Tippe hier, um ihn zu lesen.';
+  }, los, true);
+  los();
+}
+const ohneStern = t => t.replace(/\*/g, '');
+function kopierKnopf(text, hole) {
+  const b = knopf('gross zweit', text, async () => {
+    try { await navigator.clipboard.writeText(hole()); b.textContent = 'Kopiert ✓'; } catch { b.textContent = 'Kopieren ging nicht'; }
+    setTimeout(() => { b.textContent = text; }, 2000);
+  });
+  return b;
+}
+function zeigeWerbetext(t, produkt) {
+  const karte = el('div', 'karte'), offen = [...new Set(t.szenen.flatMap(s => s.warnung || []))];
+  karte.append(el('h2', null, 'Dein Werbetext'));
+  if (!t.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte den Text nicht prüfen. Vergleiche ihn mit der Produktseite.'));
+  if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${offen.join(', ')}. Prüfe oder lösche sie.`));
+  const text = el('textarea'), l = el('label', null, 'Gesprochener Text, eine Zeile pro Bild'), stand = el('p', 'klein-text abstand');
+  text.value = t.szenen.map(s => ohneStern(s.text)).join('\n'); text.rows = Math.min(20, t.szenen.length + 5); l.append(text);
+  const zaehle = () => { const n = text.value.split(/\s+/).filter(Boolean).length; stand.textContent = `${n} Wörter, gesprochen ungefähr ${Math.round(n / 2.6)} Sekunden.`; }; zaehle();
+  const merke = () => {
+    const zeilen = text.value.split('\n').map(z => z.trim()).filter(Boolean); zaehle();
+    // Bild und Betonung bleiben an unveränderten Zeilen, neue Zeilen bekommen ein einfaches Bild.
+    t.szenen = zeilen.map(z => t.szenen.find(s => ohneStern(s.text) === z) || { text: z, stimme: 'laut', bild: null, warnung: [] }); S.speichereWerbetext(t);
+  };
+  text.addEventListener('change', merke);
+  karte.append(l, stand, kopierKnopf('Text kopieren', () => text.value));
+  const post = el('div', 'karte'), pt = el('textarea'), pl = el('label', null, 'Text für den TikTok-Beitrag'); pt.rows = 4; pt.value = `${t.beschreibung}\n\n${t.hashtags.join(' ')}`.trim(); pl.append(pt);
+  post.append(pl, kopierKnopf('Beitragstext kopieren', () => pt.value), el('p', 'klein-text abstand', 'Lass das Wort am Anfang stehen, Werbung muss man erkennen. Schalte beim Posten auch „Werbeinhalt offenlegen“ und „KI-generierter Inhalt“ ein.'));
+  const hinweis = el('div', 'karte'); hinweis.append(el('p', null, 'Ein fertiges Werbevideo baut der Bot daraus noch nicht: TikTok Shop verlangt, dass man das echte Produkt sieht. Bis dahin kannst du den Text selbst sprechen oder in einer anderen App benutzen.'),
+    knopf('gross zweit', 'Anderen Text schreiben', () => machWerbetext(produkt, nachFertig, true)));
+  const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${t.quellen.length})`), ul);
+  for (const q of t.quellen) { const li = el('li'); li.append(/^https:\/\//.test(q.url) ? link('', q.titel || q.url, q.url) : q.titel); ul.append(li); }
+  inhalt.replaceChildren(karte, post, hinweis, quellen); box.scrollTop = 0;
 }
 
 export async function zeigeLetztes(fertig) {

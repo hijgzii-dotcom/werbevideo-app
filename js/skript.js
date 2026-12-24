@@ -1,10 +1,13 @@
 // Schreibt das Drehbuch für ein Erklärvideo: erst nachlesen, dann schreiben, dann von einer zweiten KI prüfen lassen.
-import { themenLand, videoSprache } from './laender.js';
+import { landVon, themenLand, videoSprache } from './laender.js';
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
+import { kommtVor } from './scout.js';
 import { saetzeVon } from './sprechtext.js';
 import { LEUTE_POSEN as POSEN } from './leute.js';
 import { ORT_NAMEN } from './orte.js';
+import { abgeschrieben } from './vorbild.js';
+import { schreibePower } from './schreiber.js';
 
 export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
@@ -27,7 +30,7 @@ async function sammleQuellen(einstellungen, thema, sprache, melde) {
   return quellen;
 }
 
-const SYSTEM = {
+export const SYSTEM = {
   de: `Du schreibst Drehbücher für kurze deutsche TikTok-Erklärvideos. Du antwortest nur mit JSON.
 Du schreibst fehlerfreies, einfaches, gesprochenes Deutsch mit kurzen Sätzen. Du duzt die Zuschauer.
 Jede Aussage muss in den Quellen stehen. Erfinde keine Fakten, keine Zahlen und keine Zitate. Lass weg, was unsicher ist.
@@ -39,7 +42,7 @@ Every claim must be in the sources. Do not invent facts, numbers or quotes. Leav
 No health, financial or legal advice, no real people, no brands.`,
 };
 
-const quellenText = (quellen, zeichen) => quellen.map((q, i) => `[${i}] ${q.titel}\n${wichtigsteStellen(q.inhalt, zeichen)}`).join('\n\n');
+export const quellenText = (quellen, zeichen) => quellen.map((q, i) => `[${i}] ${q.titel}\n${wichtigsteStellen(q.inhalt, zeichen)}`).join('\n\n');
 
 function skriptPrompt(thema, quellen, zeichen, sprache) {
   const en = sprache === 'en';
@@ -73,49 +76,28 @@ ${quellenText(quellen, zeichen)}`;
 
 // ---------- Stil „Power": viele kurze, laute Szenen
 const EFFEKTE = ['puls', 'stampft', 'waechst', 'klingelt', 'dreht', 'zeigt'], STIMMEN = ['laut', 'jammern', 'leise', 'staunt', 'frage'];
-const MIN_POWER = 9, MAX_POWER = 24;
+const MIN_POWER = 9;
 
-function powerPrompt(thema, quellen, zeichen, sprache) {
-  const en = sprache === 'en';
-  return `Schreib ein schnelles, mitreißendes TikTok-Video mit 40 bis 50 Sekunden zum Thema: ${thema.thema}
-Idee: ${thema.idee || '-'}
-Vorschlag für den Anfang: ${thema.hook || '-'}
-
-Ein Sprecher redet wie ein aufgeregter Freund, der dir etwas Verrücktes erzählt. Es klingt nie nach Werbung und nie nach Schulbuch. Kurze, starke Sätze, direkt an "${en ? 'you' : 'du'}". Jede Szene zeigt groß genau das, was er sagt.
-Schreib 16 bis 20 Szenen mit zusammen 85 bis 115 Wörtern. Pro Szene 2 bis 9 Wörter, ganz selten bis 12. Jeder Satz endet mit Punkt, Ausrufezeichen oder Fragezeichen.
-Setz in jeder Szene das wichtigste Wort zwischen Sternchen, zum Beispiel: "${en ? 'Your body gets *used* to it.' : 'Dein Körper *gewöhnt* sich daran.'}" Nur 1 Betonung pro Satz, höchstens 2 Wörter.
-Schreib für Leute, die noch nie von dem Thema gehört haben: nur einfache Alltagswörter, keine Fachwörter, keine Abkürzungen (nicht "CTA"), keine Klammern, keine Emojis im Text. Fang nicht mit ${en ? '"Hello" oder "Did you know"' : '"Hallo" oder "Wusstest du"'} an.
-
-Aufbau:
-1. Die ersten 3 Szenen sind ein Moment aus dem Alltag, den jeder kennt, zum Beispiel: "${en ? 'You know *this?* You walk into the kitchen. And then … *nothing!*' : 'Kennst du *das?* Du gehst in die Küche. Und dann … *nichts!*'}" Szene 1 hat höchstens 7 Wörter. Keine Werbesprüche wie "${en ? 'This door deletes your memory!' : 'Diese Tür löscht dein Gedächtnis!'}", kein "Willst du ...?". Danach kommt die verrückte Erklärung.
-   Jede Szene bringt etwas Neues und Genaues. Leere Sätze wie "Timing ist alles" oder "Es ist einfacher, als du denkst" sind verboten.
-2. Schritt für Schritt erklären, was passiert und warum. Dazwischen eine überraschende Wendung ("${en ? 'But here is the *catch.*' : 'Aber jetzt kommt der *Haken.*'}").
-3. Es ist ein Gespräch: 2 bis 3 Mal ruft der Zuschauer etwas dazwischen, als eigene Szene in Anführungszeichen, 2 bis 6 Wörter, mit "stimme":"frage" und "bild":{"art":"figur","pose":"wundert"}, zum Beispiel "${en ? '“Wait, what? The *door?*”' : '„Hä, was? Die *Tür?*“'}". Die nächste Szene antwortet ihm direkt: "${en ? 'Yes! The *door!* I know, it sounds crazy.' : 'Ja! Die *Tür!* Ich weiß, das klingt verrückt.'}"
-   Nach einer trockenen Tatsache kommt sofort eine Reaktion, die sie groß macht ("${en ? 'That is how *much* one door can do!' : 'So viel macht eine einzige *Tür* aus!'}").
-   Höchstens einmal ein typischer Gedanke als erfundenes Zitat in ${en ? '“…”' : '„…“'} mit "stimme":"jammern", danach eine laute Antwort. Niemals Zitate von echten Personen.
-4. Vorletzter Teil: ein Satz, der motiviert und zum Thema passt.
-5. Ganz am Ende: eine Frage, die man in die Kommentare schreibt, und die Bitte, das Video mit jemandem zu teilen, der das hören muss.
-
-"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal), "frage" (nur der Zuschauer) oder "jammern" (nur der Gedanke).
-Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Wechsle ständig ab, nie zweimal hintereinander das gleiche:
+export const bildKatalog = () => `"stimme" ist "laut" (normal), "staunt" (Fragen), "leise" (Geheimnis, höchstens einmal), "frage" (nur der Zuschauer) oder "jammern" (nur der Gedanke).
+Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Sieht man in der Zeile einen Menschen etwas tun, nimm die Person. Spricht sie von einem Ding, nimm das Symbol von genau diesem Ding. Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
 - Gezeichnete Person an einem Ort, für etwa die Hälfte der Szenen: {"art":"figur","pose":"geht","ort":"kueche"}   Sie tut genau das, was der Satz sagt.
   pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
   ort: ${ORT_NAMEN.map(o => `"${o}"`).join(', ')}   ("flur" hat eine Tür, die aufgeht, "kopf" ist das Innere vom Gehirn). Der Ort passt zum Satz und bleibt gleich, solange die Geschichte dort spielt. Passt keiner, lass "ort" weg.
 - Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
-- Verlauf: {"art":"kurve","form":"abflachend","icon":"💪"}   form: "abflachend", "steigend", "fallend"
+- Verlauf: {"art":"kurve","form":"steigend","icon":"📈"}, nur wenn der Satz sagt, dass etwas mehr oder weniger wird   form: "abflachend", "steigend", "fallend"
 - Farbtafeln, wenn die Szene aus genau 3 Sätzen mit je 1 bis 2 Wörtern besteht: {"art":"tafeln"}
 - Zettel für 3 kurze Tipps oder Punkte: {"art":"liste"}
-Benutze mindestens 3 verschiedene Arten und nimm Emojis, die Gegenstände zeigen.
+Benutze mindestens 3 verschiedene Arten und nimm Emojis, die Gegenstände zeigen. Dasselbe Emoji höchstens 2 Mal im ganzen Video.`;
 
-Antworte exakt so: {"szenen":[{"text":"${en ? 'Your brain *shuts* down!' : 'Dein Gehirn schaltet *ab!*'}","stimme":"laut","bild":{"art":"icon","icon":"🧠","icons":["💤"],"effekt":"klingelt"}}, ...],"beschreibung":"${en ? 'text for the TikTok post, 1 to 2 sentences' : 'Text für den TikTok-Beitrag, 1 bis 2 Sätze'}","hashtags":["${en ? '#facts' : '#wissen'}","#..."]}
+export const WERBE_REGELN = `Es ist Werbung und muss ehrlich sein:
+- Nur Eigenschaften, die in den Quellen stehen. Steht dort nichts zu Akku, Größe oder Material, sag nichts dazu.
+- Kein Preis, kein Rabatt, kein Zeitdruck ("nur heute"), keine Superlative, kein "perfekt", keine Heil- oder Gesundheitsversprechen.
+- Tu nie so, als hättest du es selbst gekauft oder benutzt. Keine erfundenen Kunden, Bewertungen oder Zahlen.
+- Keine Marken und keine echten Personen nennen.`;
 
-QUELLEN:
-${quellenText(quellen, zeichen)}`;
-}
-
-function pruefPrompt(szenen, quellen, zeichen, offen, maengel = null) {
+function pruefPrompt(szenen, quellen, zeichen, offen, maengel = null, werbung = false) {
   return `Prüfe dieses Drehbuch streng gegen die Quellen. Gib für jede Szene an, ob alles stimmt, was gesagt und gezeigt wird.
 Wenn etwas falsch ist, übertrieben ist oder nicht in den Quellen steht: ok = false und schreib in "neu" einen richtigen Satz mit ähnlicher Länge. Sonst neu = null.
 Verbessere auch Rechtschreibung und Grammatik über "neu". Fragen, Aufforderungen an die Zuschauer, Motivation und erfundene Gedanken in Anführungszeichen sind in Ordnung. Sternchen (*Wort*) markieren die Betonung, behalte sie.
@@ -123,7 +105,7 @@ grafik_ok = false, wenn Zahlen, Namen oder Reihenfolge in der Grafik falsch sind
 ${maengel ? `Prüfe außerdem streng, ob ein gelangweilter Zuschauer dranbleibt. ok = false und einen besseren, genauso kurzen Satz in "neu" (nur mit Fakten aus den Quellen) gibt es auch, wenn ein Satz nichts Genaues sagt, etwas wiederholt oder ein Fachwort enthält.
 "icon": Zeigt das Symbol nicht das Ding, von dem der Satz spricht, dann ein passenderes Emoji, sonst null.
 ${maengel.length ? `Diese Fehler habe ich schon gefunden, sie MÜSSEN in "neu" behoben sein:\n${maengel.map(m => `- Szene ${m.nr}: ${m.was}`).join('\n')}` : ''}` : ''}
-${offen.length ? `Diese Zahlen habe ich in den Quellen nicht gefunden, prüfe sie besonders: ${offen.join(', ')}.` : ''}
+${werbung ? `Es ist Werbung: Jede Eigenschaft des Produkts muss in den Quellen stehen, sonst ok = false.\n${WERBE_REGELN}\n` : ''}${offen.length ? `Diese Zahlen habe ich in den Quellen nicht gefunden, prüfe sie besonders: ${offen.join(', ')}.` : ''}
 Antworte exakt so: {"pruefung":[{"nr":0,"ok":true,"neu":null,"grafik_ok":true${maengel ? ',"icon":null' : ''}}]}
 
 DREHBUCH:
@@ -211,14 +193,34 @@ const LEERE_SAETZE = {
   en: /timing is everything|this (video )?will change your life|(easier|simpler) than you think|just the beginning|you won.t believe|it (all )?depends|stay tuned|watch (un)?till the end|level up|game.?changer|changes everything|that.s the key|take it to the next level/i,
 };
 const FLAUER_ANFANG = { de: /^(hallo|hey|hi|willst du|möchtest du|wusstest du|heute)(?![a-zäöüß])/i, en: /^(hello|hey|hi|want|do you want|did you know|today|introducing|in this video|welcome)\b/i };
-const BEKANNT = /^(USA?|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
-export function textMaengel(szenen, sprache) {
+const BEKANNT = /^(USA?|USB|LED|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
+// Wörter aus Schulbuch und Aufsatz. Am Küchentisch würde sie keiner sagen.
+const SCHULBUCH = {
+  de: /\b(phänomen\w*|kognitiv\w*|signifikant\w*|mechanism\w*|prozess\w*|optimier\w*|faktor\w*|regulier\w*|empathie|neuronal\w*|komplex\w*|effizien\w*|stimul\w*|soziale[nrs]? bindung\w*|fördert|ermöglicht|innovativ\w*|hochwertig\w*)/i,
+  en: /\b(phenomen\w*|cognitive\w*|significant\w*|mechanisms?|process(es)?|optimi[sz]\w*|factors?|regulat\w*|empath\w*|neur\w*|complex\w*|efficien\w*|stimul\w*|contagious|alertness|social (links?|bonds?|cues?)|facial expressions?|strengthens?|enhanc\w*|facilitat\w*|innovative|premium|high.quality|wired for)\b/i,
+};
+// Sagt nichts, was man sehen oder nachprüfen kann.
+const VAGE = {
+  de: /^(es|das) (ist|hat|sind) (ein(e[nr]?)? )?(sehr |ganz |echt |wirklich )?(cool\w*|toll\w*|spannend\w*|interessant\w*|besonder\w*|anders|wichtig\w*|faszinierend\w*|erstaunlich\w*|einfach\w*)( \w+){0,2}[.!]$/i,
+  en: /^(it|this|that)( i|')s (a |an |so |very |really |all |more )*(cool|great|amazing|interesting|special|different|important|fascinating|incredible|powerful|simple|awesome)( \w+){0,2}[.!]$/i,
+};
+// Was in Werbung verboten ist oder Ärger macht: Preise (ändern sich), Druck, erfundene Erfahrungen, Heilversprechen, Superlative.
+const WERBE_VERBOTEN = {
+  de: [[/[€$£]|\b(euro|dollar)\b/i, 'Kein Preis im Text, er ändert sich.'], [/nur (noch )?heute|letzte chance|fast ausverkauft|bevor es weg ist|solange der vorrat|beeil dich|schnell sein/i, 'Kein erfundener Zeitdruck.'], [/\bich (habe?|hab|nutze|benutze|liebe|teste|verwende)\b|\bmein (neuer|neues|neue)\b/i, 'Keine erfundene eigene Erfahrung, der Bot hat das Produkt nie benutzt.'], [/heilt|schmerz|gesünder|abnehm|entgift|medizin|arzt/i, 'Kein Gesundheitsversprechen.'], [/\b(das )?beste\w* (der welt|überhaupt|aller zeiten)|perfekt|garantiert|revolution|nie wieder|jeder braucht/i, 'Übertreibung, die niemand beweisen kann.']],
+  en: [[/[€$£]|\b(dollars?|euros?|bucks)\b/i, 'Kein Preis im Text, er ändert sich.'], [/only today|today only|last chance|almost sold out|before it.s gone|while supplies|hurry|limited time/i, 'Kein erfundener Zeitdruck.'], [/\bI( have|.ve)? (bought|tested|tried|used?|love|own|got)\b|\bmy (new|own)\b/i, 'Keine erfundene eigene Erfahrung, der Bot hat das Produkt nie benutzt.'], [/\b(heals?|cures?|pain|healthier|weight loss|detox|medical|doctors?)\b/i, 'Kein Gesundheitsversprechen.'], [/\bbest \w+ (ever|in the world)|\bperfect|guarantee|revolution|never again|everyone needs|must.have/i, 'Übertreibung, die niemand beweisen kann.']],
+};
+const verboten = (text, sprache) => WERBE_VERBOTEN[sprache].filter(([muster]) => muster.test(text)).map(([, was]) => was);
+export function textMaengel(szenen, sprache, werbung = false) {
   const liste = [], gesehen = new Map();
   szenen.forEach((s, nr) => {
     const text = ohneStern(s.text), n = woerterIn(text).length, sag = was => liste.push({ nr, was });
     if (nr === 0 && n > 8) sag(`Der erste Satz hat ${n} Wörter, erlaubt sind 7.`);
     if (nr === 0 && FLAUER_ANFANG[sprache].test(text.replace(/^[^\p{L}]+/u, ''))) sag('Der Anfang ist langweilig. Fang mit einer überraschenden Behauptung an.');
-    if (LEERE_SAETZE[sprache].test(text)) sag('Leerer Satz. Sag stattdessen etwas Genaues.');
+    if (LEERE_SAETZE[sprache].test(text) || VAGE[sprache].test(text)) sag('Leerer Satz. Sag stattdessen etwas Genaues, das man sehen kann.');
+    const schule = text.match(SCHULBUCH[sprache]); if (schule) sag(`"${schule[0]}" klingt nach Schulbuch. Sag es so, wie man es einem Freund am Küchentisch erzählt.`);
+    const lang = !schule && woerterIn(text).map(w => w.replace(/[^\p{L}-]/gu, '')).find(w => !w.includes('-') && w.length > (sprache === 'en' ? 10 : 15)); if (lang) sag(`"${lang}" ist ein schweres Wort. Nimm ein kurzes, einfaches.`);
+    if (werbung) verboten(text, sprache).forEach(sag);
+    if (abgeschrieben(text, sprache)) sag('Aus dem Beispiel abgeschrieben. Schreib einen eigenen Satz zum Thema.');
     const abk = (text.match(/(?<![\p{L}\p{N}])\p{Lu}{2,4}s?(?![\p{L}\p{N}])/gu) || []).filter(w => !BEKANNT.test(w));
     if (abk.length && /\p{Ll}{2}/u.test(text)) sag(`"${abk[0]}" versteht nicht jeder. Sag es mit einfachen Wörtern.`);
     if (n > 14 && !['tafeln', 'liste'].includes(s.bild?.art)) sag(`${n} Wörter sind zu viel, höchstens 12.`);
@@ -227,10 +229,29 @@ export function textMaengel(szenen, sprache) {
   });
   return liste;
 }
+// Fehler, die man nur am ganzen Text sieht. Dafür reicht es nicht, einzelne Sätze zu tauschen, die KI schreibt ihn neu.
+export function gesamtMaengel(szenen, sprache, werbung = false) {
+  const liste = [], alles = szenen.map(s => ohneStern(s.text)), zahlWoerter = alles.reduce((n, t) => n + woerterIn(t).length, 0);
+  const [min, max] = werbung ? [55, 115] : [75, 130];
+  if (zahlWoerter < min || zahlWoerter > max) liste.push(`Der Text hat ${zahlWoerter} Wörter, er soll ${min} bis ${max} haben.`);
+  const anfang = alles.slice(0, 3).join(' ');
+  if (!{ de: /(^|[^\p{L}])(du|dir|dich|dein\p{L}*)(?!\p{L})/iu, en: /\byou(r|'re)?\b/i }[sprache].test(anfang)) liste.push('Die ersten 3 Szenen sind kein Moment aus dem Alltag des Zuschauers. Erzähl genau, was er gerade tut.');
+  if (szenen.filter(s => s.stimme === 'frage').length < 2) liste.push('Der Zuschauer ruft zu selten dazwischen. Es müssen 2 bis 3 Zwischenrufe mit "stimme":"frage" sein, und die nächste Szene antwortet ihm direkt.');
+  const erstes = alles.map(t => woerterIn(t.toLowerCase())[0]); if (erstes.some((w, i) => i > 2 && [1, 2, 3].every(k => w === erstes[i - k]))) liste.push('4 Sätze hintereinander fangen gleich an.');
+  return liste;
+}
+
 // Was die KI trotzdem stehen lässt: leere und doppelte Sätze fallen weg, gleiche Bilder hintereinander werden getauscht.
 export function strenger(szenen, sprache) {
   const doppelt = new Set(textMaengel(szenen, sprache).filter(m => m.was.startsWith('Wiederholt')).map(m => m.nr)); let uebrig = szenen.length;
-  const gut = szenen.filter((s, i) => !(i > 0 && uebrig > MIN_POWER && ((doppelt.has(i) && s.stimme !== 'frage') || (LEERE_SAETZE[sprache].test(ohneStern(s.text)) && saetzeVon(s.text).length === 1)) && uebrig--));
+  const gut = szenen.filter((s, i) => !(i > 0 && uebrig > MIN_POWER && ((doppelt.has(i) && s.stimme !== 'frage') || ((LEERE_SAETZE[sprache].test(ohneStern(s.text)) || VAGE[sprache].test(ohneStern(s.text))) && saetzeVon(s.text).length === 1)) && uebrig--));
+  // Dasselbe Symbol zum dritten Mal: Dort steht lieber eine Person, sonst sieht jede Szene gleich aus.
+  const mal = {};
+  gut.forEach((s, i) => {
+    if (s.bild?.art !== 'icon' || (mal[s.bild.icon] = (mal[s.bild.icon] || 0) + 1) <= 2) return;
+    const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), ort = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.ort).find(Boolean);
+    s.bild = { art: 'figur', pose: (/[!]$/.test(s.text) ? ['jubelt', 'zeigt', 'erschrickt'] : ['zeigt', 'denkt', 'steht']).find(p => !daneben.includes(p)), staerke: 2, ...(ort ? { ort } : {}) };
+  });
   const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
@@ -242,12 +263,17 @@ export function strenger(szenen, sprache) {
 
 // Ohne Aufruf am Ende fehlt das Wichtigste für Kommentare und geteilte Videos.
 const AUFRUF = {
-  de: { kommentar: /kommentar/, teilen: /teil|schick/, frage: 'Was denkst *du?* Schreib es in die *Kommentare!*', bitte: 'Und *teile* das mit jemandem, der das hören *muss!*' },
-  en: { kommentar: /comment/, teilen: /share|send/, frage: 'What do *you* think? Write it in the *comments!*', bitte: 'And *share* this with someone who *needs* to hear it!' },
+  de: { kommentar: /kommentar/, teilen: /teil|schick/, dazu: 'Schreib es in die *Kommentare!*', frage: 'Was denkst *du?* Schreib es in die *Kommentare!*', bitte: 'Und *teile* das mit jemandem, der das hören *muss!*' },
+  en: { kommentar: /comment/, teilen: /share|send/, dazu: 'Write it in the *comments!*', frage: 'What do *you* think? Write it in the *comments!*', bitte: 'And *share* this with someone who *needs* to hear it!' },
 };
-function mitAufruf(szenen, sprache) {
+const LINK = { de: { da: /link|korb|unten/, bitte: 'Den *Link* findest du hier im Video.' }, en: { da: /link|cart|basket/, bitte: 'The *link* is right here in the video.' } };
+function mitAufruf(szenen, sprache, werbung) {
+  if (werbung) { if (!LINK[sprache].da.test(szenen.slice(-3).map(s => s.text.toLowerCase()).join(' '))) szenen.push(saubererBeat({ text: LINK[sprache].bitte, bild: { art: 'icon', icon: '👇', icons: [], effekt: 'zeigt' } })); return szenen; }
   const ende = szenen.slice(-3).map(s => s.text.toLowerCase()).join(' '), a = AUFRUF[sprache];
-  if (!a.kommentar.test(ende)) szenen.push(saubererBeat({ text: a.frage, bild: { art: 'icon', icon: '💬', icons: ['👇'], effekt: 'puls' } }));
+  // Steht am Ende schon eine Frage, bekommt sie nur den Hinweis auf die Kommentare. Zwei Fragen hintereinander wirken wie ein Formular.
+  const frage = szenen.slice(-3).findLast(s => s.stimme !== 'frage' && /\?$/.test(ohneStern(s.text)));
+  if (!a.kommentar.test(ende) && frage) frage.text += ` ${a.dazu}`;
+  else if (!a.kommentar.test(ende)) szenen.push(saubererBeat({ text: a.frage, bild: { art: 'icon', icon: '💬', icons: ['👇'], effekt: 'puls' } }));
   if (!a.teilen.test(ende)) szenen.push(saubererBeat({ text: a.bitte, bild: { art: 'icon', icon: '📲', icons: ['❤️'], effekt: 'zeigt' } }));
   return szenen;
 }
@@ -283,26 +309,30 @@ TOPIC: ${JSON.stringify({ thema: thema.thema, hook: thema.hook || '', idee: them
   return { ...thema, sprache, thema: kurz(d.thema, 160), suchbegriff: kurz(d.suchbegriff, 60), hook: kurz(d.hook, 200), idee: kurz(d.idee, 300) };
 }
 
-export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
-  const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), unbelegt = (s, text) => unbelegteZahlen(s, text, sprache);
-  const quellen = await sammleQuellen(einstellungen, thema, sprache, melde);
-  const zeichen = einstellungen.schluessel.groq ? 1800 : 5000;
-  const quelltext = `${thema.thema} ${quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ')}`; // Zahlen aus dem Thema selbst sind gewollt
+// Kleine KIs liefern oft alle Hashtags in einem einzigen Text, zum Beispiel "#yawn #facts".
+const sauberHashtags = h => [...new Set([h].flat().flatMap(x => String(x ?? '').split(/[#,;\s]+/)).map(x => x.replace(/[^\p{L}\p{N}_]/gu, '')).filter(Boolean))].slice(0, 5).map(x => `#${x}`);
 
-  melde('KI schreibt das Drehbuch …');
-  const power = einstellungen.videoStil !== 'ruhig', saeubern = power ? saubererBeat : saubereSzene, mindestens = power ? MIN_POWER : MIN_SZENEN;
+// Schreiben, Fakten prüfen, aufräumen. Der Power-Stil entsteht in schreiber.js, der ruhige Stil mit einem einzigen Auftrag.
+async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, quellen, quelltext, zeichen, sprache, power, werbung = false }, melde) {
+  const unbelegt = (s, text) => unbelegteZahlen(s, text, sprache), system = { role: 'system', content: SYSTEM[sprache] };
+  const saeubern = power ? saubererBeat : saubereSzene, mindestens = power ? MIN_POWER : MIN_SZENEN;
   let szenen = [], r = null;
-  for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
-    r = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM[sprache] }, { role: 'user', content: (power ? powerPrompt : skriptPrompt)(thema, quellen, zeichen, sprache) }], { temperatur: power ? 0.8 : 0.6, start: versuch });
-    szenen = (Array.isArray(r.daten?.szenen) ? r.daten.szenen : []).map(saeubern).filter(Boolean).slice(0, power ? MAX_POWER : MAX_SZENEN);
+  if (power) ({ szenen, ...r } = await schreibePower(einstellungen, { thema, idee, hook, quellen, zeichen, sprache, werbung, mindestens }, melde));
+  else {
+    melde('KI schreibt das Drehbuch …');
+    for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
+      const a = await frageKI(einstellungen, [system, { role: 'user', content: auftrag }], { temperatur: 0.6, start: versuch });
+      szenen = (Array.isArray(a.daten?.szenen) ? a.daten.szenen : []).map(saeubern).filter(Boolean).slice(0, MAX_SZENEN);
+      r = { anbieter: a.anbieter, modell: a.modell, beschreibung: a.daten?.beschreibung, hashtags: a.daten?.hashtags };
+    }
+    if (szenen.length < mindestens) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
   }
-  if (szenen.length < mindestens) throw new Error('Die KI hat kein brauchbares Drehbuch geliefert. Bitte noch einmal versuchen.');
 
   melde(power ? 'Zweite KI prüft Fakten und langweilige Sätze …' : 'Zweite KI prüft die Fakten …');
   const offen = [...new Set(szenen.flatMap(s => unbelegt(s, quelltext)))];
   let geprueft = false;
   try {
-    const p = await frageKI(einstellungen, [{ role: 'system', content: SYSTEM[sprache] }, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen, power ? textMaengel(szenen, sprache) : null) }], { temperatur: 0, lieberNicht: r.anbieter, nichtModell: r.modell });
+    const p = await frageKI(einstellungen, [system, { role: 'user', content: pruefPrompt(szenen, quellen, zeichen, offen, power ? textMaengel(szenen, sprache, werbung) : null, werbung) }], { temperatur: 0, lieberNicht: r.anbieter, nichtModell: r.modell });
     const urteile = Array.isArray(p.daten?.pruefung) ? p.daten.pruefung : [];
     geprueft = urteile.length > 0;
     szenen = szenen.map((s, nr) => {
@@ -313,18 +343,42 @@ export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
     });
   } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
 
+  // Verbotene Werbesätze und erfundene Zahlen fliegen raus, auch wenn beide KIs sie stehen lassen.
+  if (werbung) szenen = szenen.filter(s => !verboten(ohneStern(s.text), sprache).length && !unbelegt(s, quelltext).length);
   // Grafiken mit Zahlen, die nirgends belegt sind, werden zu einem einfachen Bild. Im Text bleiben sie als Warnung sichtbar.
-  if (power) szenen = ohneLeere(mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache));
+  if (power) szenen = ohneLeere(mitAufruf(szenen.map(s => (s.bild?.art === 'zahl' && unbelegt({ ...s, text: '' }, quelltext).length ? ohneZahl(s) : s)), sprache, werbung));
   if (power) szenen = mitZwischenruf(strenger(szenen, sprache), sprache);
   else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegt({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
-    thema: thema.thema, sprache, szenen, geprueft, ...(power ? { stil: 'power' } : {}),
-    beschreibung: kurz(r.daten.beschreibung, 300) || thema.thema,
-    hashtags: (Array.isArray(r.daten.hashtags) ? r.daten.hashtags : []).map(h => `#${String(h).replace(/[^\p{L}\p{N}_]/gu, '')}`).filter(h => h.length > 1).slice(0, 5),
+    thema, sprache, szenen, geprueft, ...(power ? { stil: 'power' } : {}),
+    beschreibung: kurz(r.beschreibung, 300) || thema,
+    hashtags: sauberHashtags(r.hashtags),
     quellen: quellen.map(q => ({ titel: q.titel, url: q.url })),
     woerter: szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL,
   };
+}
+
+export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
+  const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), power = einstellungen.videoStil !== 'ruhig';
+  const quellen = await sammleQuellen(einstellungen, thema, sprache, melde), zeichen = einstellungen.schluessel.groq ? 1100 : 5000; // Groq erlaubt nur 8.000 Token pro Minute
+  const quelltext = `${thema.thema} ${quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ')}`; // Zahlen aus dem Thema selbst sind gewollt
+  return schreibeUndPruefe(einstellungen, { auftrag: power ? '' : skriptPrompt(thema, quellen, zeichen, sprache), thema: thema.thema, idee: thema.idee, hook: thema.hook, quellen, quelltext, zeichen, sprache, power }, melde);
+}
+
+// Werbetext für ein Produkt aus der Produktsuche. Die Kennzeichnung kommt von der App, nicht von der KI, damit sie nie fehlt.
+const KENNZEICHEN = land => (['DE', 'AT', 'CH'].includes(land) ? 'Werbung' : '#ad');
+export async function schreibeWerbetext(einstellungen, p, melde = () => {}) {
+  const sprache = videoSprache(einstellungen), land = p.land || landVon(einstellungen), zeichen = einstellungen.schluessel.groq ? 1100 : 4000;
+  melde('Lese nach, was das Produkt wirklich kann …');
+  const quellen = p.us ? [{ titel: `TikTok Shop USA: ${p.us.titel}`, url: p.us.url, inhalt: p.us.titel }] : [];
+  let gefunden = [], problem = null;
+  try { gefunden = (await suche(einstellungen, `${p.shopbegriff || p.name} ${sprache === 'en' ? 'review features how it works' : 'Test Funktionen Erfahrungen'}`, { max: 4, land: sprache === 'en' ? 'US' : land })).filter(q => (q.inhalt || '').length > 300 && kommtVor(p.name, `${q.titel} ${q.inhalt}`)); } catch (e) { problem = e; }
+  if (!gefunden.length) throw problem || new Error('Zu diesem Produkt habe ich keine genaue Beschreibung gefunden. Ohne Quelle würde die KI Eigenschaften erfinden, darum schreibe ich nichts.');
+  quellen.push(...gefunden);
+  const text = await schreibeUndPruefe(einstellungen, { thema: p.name, hook: p.hook, quellen, quelltext: `${p.name} ${quellen.map(q => `${q.titel} ${q.inhalt}`).join(' ')}`, zeichen, sprache, power: true, werbung: true }, melde);
+  const sauber = verboten(text.beschreibung, sprache).length ? p.name : text.beschreibung;
+  return { ...text, werbung: true, beschreibung: `${KENNZEICHEN(land)} | ${sauber}` };
 }
 
 // Für die Stimme: Abkürzungen und Zeichen so schreiben, wie man sie spricht. Die Untertitel behalten den Originaltext.

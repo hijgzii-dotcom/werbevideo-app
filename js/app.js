@@ -2,7 +2,7 @@ import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
-import { machVideo, zeigeLetztes } from './videoseite.js';
+import { machVideo, zeigeLetztes, machWerbetext } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
@@ -256,9 +256,9 @@ function zeigeErgebnis(erg) {
   if (!erg.top.length) { box.append(el('div', 'karte', 'Keine passenden Produkte gefunden. Versuch es später noch einmal oder ändere die Kategorien.')); return; }
   box.append(el('h2', 'abschnitt', 'Deine Top 3'));
   erg.top.forEach((p, i) => box.append(produktKarte(p, i, erg)));
-  const rest = erg.alle.filter(p => !erg.top.includes(p));
+  const oben = new Set(erg.top.map(p => p.name)), rest = erg.alle.filter(p => !oben.has(p.name));
   if (rest.length) {
-    const d = el('details', 'karte'); d.append(el('summary', null, `Weitere ${rest.length} Produkte`));
+    const d = el('details', 'karte'); d.append(el('summary', null, rest.length === 1 ? 'Ein weiteres Produkt' : `Weitere ${rest.length} Produkte`));
     const ul = el('ul', 'liste');
     rest.forEach(p => ul.append(el('li', null, `${p.punkte} P · ${p.name}${p.us ? ` (USA: ${ganz(p.us.verkauft)} verkauft)` : ''}${p.ausgeschlossen.length ? ' (raus: ' + p.ausgeschlossen.join(', ') + ')' : ''}`)));
     d.append(ul); box.append(d);
@@ -328,6 +328,8 @@ function produktKarte(p, i, erg) {
   const ql = k.querySelector('.quellen');
   (p.quellenUrls || []).slice(0, 3).forEach((u, j) => { ql.append(sichererLink(u, `Quelle ${j + 1}`), document.createTextNode(' ')); });
   const angebot = p.imLand || p.deutschland; if (angebot?.url) ql.append(sichererLink(angebot.url, `Angebot ${LAENDER[p.land || 'DE'].wo}`));
+  const schreiben = k.querySelector('.werbetext'), beschrifte = () => { schreiben.textContent = S.ladeWerbetext(p.name) ? 'Werbetext ansehen' : 'Werbetext schreiben'; };
+  beschrifte(); schreiben.addEventListener('click', () => machWerbetext(p, beschrifte));
   k.querySelector('.nehmen').addEventListener('click', () => {
     const ziel = S.ladeEinstellungen().plan.werbung;
     if (S.heuteGenommen() >= ziel && !confirm(`Du hast heute schon ${ziel} Produkte genommen (dein Tagesplan). Trotzdem nehmen?`)) return;
