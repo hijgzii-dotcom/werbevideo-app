@@ -3,7 +3,8 @@
 import { frageKI } from './ki.js';
 import { VORBILD } from './vorbild.js';
 import { besteStellen, belegt, stichworte, suchworte } from './stellen.js';
-import { WERBE_REGELN, bildKatalog, saubererBeat, textMaengel, gesamtMaengel, schlauereBilder } from './skript.js';
+import { feinschliff } from './witz.js';
+import { WERBE_REGELN, bildKatalog, saubererBeat, textMaengel, gesamtMaengel, schlauereBilder, mitDingen } from './skript.js';
 
 // Kurz und ohne Liste von Feldnamen: Sonst füllen kleine KIs irgendwelche Felder aus, statt den Text zu schreiben.
 const SYSTEM = {
@@ -34,7 +35,7 @@ Achte auf jedes Wort der Frage. Eine Antwort auf eine ähnliche Frage ist falsch
 Was löst es aus, und was passiert da genau? Keine Definition, sondern die Ursache. 1 bis 2 Sätze, die ein Zehnjähriger versteht. Sind die Forscher unsicher, schreib "Forscher vermuten".`}
 ${bisher ? `Bisherige Antwort: "${bisher}" Beantwortet sie genau die Frage? Dann übernimm sie. Sonst such eine bessere.\n` : ''}"beleg" ist der Satz aus den Quellen, der das beweist, Wort für Wort kopiert. Steht dort nichts dazu, lass beides leer.
 ${werbung ? 'Antworte exakt so: {"text":"...","beleg":"..."}' : `Nenn nur EINEN Grund, den am besten belegten. Alles Weitere gehört genau zu diesem Grund:
-kurz: der Grund, wie man ihn einem Freund zuruft, 3 bis 6 einfache Wörter, kein Fachwort (${sprache === 'en' ? '"The *door* did that"' : '"Das war die *Tür*"'}).
+kurz: der Grund, wie man ihn einem Freund zuruft, 3 bis 6 einfache Wörter, kein Fachwort, kein Gefühlswort. Nenn das Ding oder den Menschen, der schuld ist (${sprache === 'en' ? '"The *door* did that"' : '"Das war die *Tür*"'}).
 fakten: 2 bis 3 Versuche oder Beobachtungen aus den Quellen, die genau diesen Grund zeigen, mit Beleg.
 vergleich: erklärt genau diesen Grund mit etwas, das jeder kennt.
 Antworte exakt so: {"text":"...","beleg":"...","kurz":"...","fakten":[{"text":"...","beleg":"..."}, ...],"vergleich":"..."}`}
@@ -70,6 +71,7 @@ Zusammen 17 bis 20 Zeilen.`);
 
 const regeln = (sprache, werbung) => `So wird geschrieben:
 - 2 bis 9 Wörter pro Zeile. Wörter, die ein Zehnjähriger kennt.
+- Nie von Gefühlen, Nähe, Verbindung, Signalen oder Reaktionen reden. Zeig, was jemand tut.
 - In jeder Zeile tut jemand etwas, oder man sieht ein Ding. Schlecht: "${sprache === 'en' ? 'It shows we care about others.' : 'Es zeigt, dass uns andere wichtig sind.'}" Gut: "${sprache === 'en' ? 'Your best friend yawns. Now *you* yawn.' : 'Deine beste Freundin gähnt. Jetzt gähnst *du.*'}"
 - Das wichtigste Wort steht zwischen Sternchen, höchstens eins pro Satz.
 - S = Sprecher, ein aufgeregter Freund. Z = der Zuschauer ruft dazwischen (2 bis 3 Mal, 2 bis 6 Wörter). G = sein Gedanke (höchstens 1 Mal).
@@ -143,8 +145,9 @@ ${werbung ? '' : 'Erklären mehrere Zeilen das Warum, zeig es dort einmal als "k
 TEXT:
 ${szenen.map((s, nr) => `${nr}. ${ART[s.stimme] || 'S'}: ${s.text.replace(/\*/g, '')}`).join('\n')}
 
+Zu jeder Zeile gehört noch "ding": genau 1 Emoji für das Ding, Tier oder Essen, an das man bei dieser Zeile zuerst denkt. Kein Gesicht, keine Person.
 Schreib außerdem "beschreibung" (Text für den TikTok-Beitrag, 1 bis 2 Sätze${sprache === 'en' ? ', auf Englisch' : ''}, macht neugierig und verrät nicht alles${werbung ? ', kein Preis' : ''}) und 4 "hashtags", die zum Thema passen.
-Antworte exakt so, für jede Nummer: {"bilder":[{"nr":0,"stimme":"laut","bild":{"art":"figur","pose":"sitzt","ort":"wohnzimmer"}},{"nr":1,"stimme":"laut","bild":{"art":"icon","icon":"🚪","icons":[],"effekt":"stampft"}}, ...],"beschreibung":"...","hashtags":["#...","#..."]}`;
+Antworte exakt so, für jede Nummer: {"bilder":[{"nr":0,"stimme":"laut","bild":{"art":"figur","pose":"sitzt","ort":"wohnzimmer"},"ding":"🛋️"},{"nr":1,"stimme":"laut","bild":{"art":"icon","icon":"🚪","icons":[],"effekt":"stampft"},"ding":"🚪"}, ...],"beschreibung":"...","hashtags":["#...","#..."]}`;
 
 // KIs setzen die Kurve gern irgendwo ein. Sie passt nur, wenn der Satz von mehr oder weniger spricht.
 const VERLAUF = /\b(more|less|fewer|grows?|growing|rises?|falls?|drops?|faster|slower|stronger|weaker|better|worse|increas\w*|higher|lower|mehr|weniger|wächst|steigt|sinkt|fällt|schneller|langsamer|stärker|schwächer|besser|schlechter|höher|niedriger)(?!\p{L})/iu;
@@ -284,6 +287,11 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const falsch = zweiteGruende(szenen, stoff, thema);
     szenen = szenen.flatMap((s, nr) => (!falsch.includes(nr) ? [s] : nr === falsch[0] && stoff.kurz && !szenen.slice(0, -3).some(x => verwandt(stoff.kurz, x.text) >= stichworte(stoff.kurz).length) ? [saubererBeat({ text: `${stoff.kurz.replace(/[.!]*$/, '')}!`, bild: null })] : [])).filter(Boolean);
   }
+  // Jetzt stimmt der Inhalt. Erst danach wird der Text lustig, sonst schleifen die Prüfungen die Pointen wieder ab.
+  try {
+    const f = await feinschliff({ szenen, stoff, thema, sprache, werbung, modell: r.modell, frage, baue: (text, stimme) => alsSzenen({ zeilen: [{ wer: ART[stimme] || 'S', text }] }, sprache)[0], fehler: x => maengelVon(x, sprache, werbung, stoff, thema).length }, melde);
+    if (f.szenen.length >= mindestens) szenen = f.szenen;
+  } catch (e) { melde(`Feinschliff übersprungen: ${e.message}`); }
   // Zwei Zwischenrufe direkt hintereinander: Es bleibt der mit dem „warum“.
   szenen = szenen.filter((s, i, a) => { const nah = [a[i - 1], a[i + 1]].map(x => x?.stimme === 'frage'), w = x => FRAGT.grund.test(x.text); return s.stimme !== 'frage' || !(nah[0] && !(w(s) && !w(a[i - 1])) || nah[1] && w(a[i + 1]) && !w(s)); });
 
@@ -294,5 +302,5 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b]));
     szenen = szenen.map((s, nr) => { const b = je.get(nr); return b?.bild && s.stimme !== 'frage' ? saubererBeat({ text: s.text, stimme: s.stimme === 'jammern' || b.stimme === 'frage' || b.stimme === 'jammern' ? s.stimme : b.stimme, bild: b.bild.art === 'kurve' && !VERLAUF.test(s.text) ? { art: 'figur', pose: 'zeigt' } : b.bild }) : s; });
   } catch (e) { melde(`Bildauswahl übersprungen: ${e.message}`); }
-  return { szenen: schlauereBilder(szenen, sprache), beschreibung: extra.beschreibung, hashtags: extra.hashtags, anbieter: r.anbieter, modell: r.modell, ohneGrund };
+  return { szenen: mitDingen(schlauereBilder(szenen, sprache), new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b?.ding]))), beschreibung: extra.beschreibung, hashtags: extra.hashtags, anbieter: r.anbieter, modell: r.modell, ohneGrund };
 }

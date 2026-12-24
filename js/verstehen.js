@@ -89,6 +89,7 @@ const TIER = tabelle(`🐕|dog dogs puppy puppies|hund hunde welpe hunden
 🦊|fox foxes|fuchs füchse
 🐸|frog frogs|frosch frösche
 🐝|bee bees|biene bienen
+🦟|mosquito mosquitoes mosquitos|mücke mücken stechmücke moskito moskitos
 🐜|ant ants|ameise ameisen
 🕷️|spider spiders|spinne spinnen
 🦟|mosquito mosquitoes mosquitos|mücke mücken
@@ -117,8 +118,8 @@ const TIER = tabelle(`🐕|dog dogs puppy puppies|hund hunde welpe hunden
 🦠|bacteria germs virus viruses|bakterien keime virus viren`);
 export const TIER_ORT = { '🦈': 'unterwasser', '🐋': 'unterwasser', '🐬': 'unterwasser', '🐙': 'unterwasser', '🐟': 'unterwasser', '🪼': 'unterwasser', '🦀': 'strand', '🐧': 'winter', '🐪': 'wueste', '🐄': 'bauernhof', '🐖': 'bauernhof', '🐑': 'bauernhof', '🐓': 'bauernhof', '🐐': 'bauernhof', '🐎': 'bauernhof', '🦓': 'wueste', '🦁': 'wueste', '🐘': 'wueste', '🦒': 'wueste', '🦉': 'nacht', '🦇': 'nacht', '🐺': 'wald', '🦊': 'wald', '🐻': 'wald', '🦔': 'garten', '🐌': 'garten', '🐝': 'garten', '🦋': 'garten', '🐜': 'garten', '🐿️': 'wald', '🦌': 'wald', '🐒': 'wald', '🐸': 'garten' };
 const TIER_TUT = {
-  en: [[/\b(sleep\w*|asleep|nap|hibernat\w*|rest)\b/, 'schlaeft'], [/\b(swim\w*|dive\w*|float\w*)\b/, 'schwimmt'], [/\b(fly|flies|flying|flew|glide\w*)\b/, 'fliegt'], [/\b(falls?|fell|drops?|lands?)\b/, 'faellt'], [/\b(jump\w*|leap\w*|hop\w*|bounc\w*)\b/, 'springt'], [/\b(run\w*|chase\w*|hunt\w*|walk\w*|crawl\w*|race\w*|escape\w*)\b/, 'laeuft'], [/\b(eat\w*|ate|bit\w*|chew\w*|feed\w*|drink\w*|lick\w*)\b/, 'frisst'], [/\b(bark\w*|roar\w*|howl\w*|meow\w*|purr\w*|sing\w*|scream\w*|growl\w*|shak\w*|vibrat\w*|buzz\w*)\b/, 'laut'], [/\b(hid\w*|squeez\w*|sneak\w*)\b/, 'versteckt'], [/\b(scared|afraid|panic\w*|hurt|die\w*|dead|sad)\b/, 'zittert'], [/\b(grow\w*|big\w*|huge|giant)\b/, 'waechst']],
-  de: [[/\b(schläft|schlafen|ruht|winterschlaf)\b/, 'schlaeft'], [/\b(schwimm\w*|taucht\w*)\b/, 'schwimmt'], [/\b(fliegt|fliegen|flattert)\b/, 'fliegt'], [/\b(fällt|fallen|landet|stürzt)\b/, 'faellt'], [/\b(springt|springen|hüpft|wacht)\b/, 'springt'], [/\b(rennt|rennen|läuft|laufen|jagt|jagen|krabbelt|geht|flieht)\b/, 'laeuft'], [/\b(frisst|fressen|isst|beißt|trinkt|leckt|sticht)\b/, 'frisst'], [/(bellt|brüllt|heult|miaut|schnurr\w*|singt|schreit|knurrt|summt|zittert)/, 'laut'], [/(versteckt|schleicht|quetscht)/, 'versteckt'], [/\b(angst|tot|stirbt|verletzt|traurig)\b/, 'zittert'], [/\b(wächst|riesig\w*|groß)\b/, 'waechst']],
+  en: [[/\b(sleep\w*|asleep|tired|nap|hibernat\w*|rest)\b/, 'schlaeft'], [/\b(swim\w*|dive\w*|float\w*)\b/, 'schwimmt'], [/\b(fly|flies|flying|flew|glide\w*)\b/, 'fliegt'], [/\b(falls?|fell|drops?|lands?)\b/, 'faellt'], [/\b(jump\w*|leap\w*|hop\w*|bounc\w*)\b/, 'springt'], [/\b(run\w*|chase\w*|hunt\w*|walk\w*|crawl\w*|race\w*|escape\w*)\b/, 'laeuft'], [/\b(eat\w*|ate|bit\w*|chew\w*|feed\w*|drink\w*|lick\w*)\b/, 'frisst'], [/\b(bark\w*|roar\w*|howl\w*|meow\w*|purr\w*|sing\w*|scream\w*|growl\w*|shak\w*|vibrat\w*|buzz\w*)\b/, 'laut'], [/\b(hid\w*|squeez\w*|sneak\w*)\b/, 'versteckt'], [/\b(scared|afraid|panic\w*|hurt|die\w*|dead|sad)\b/, 'zittert'], [/\b(grow\w*|big\w*|huge|giant)\b/, 'waechst']],
+  de: [[/\b(schläft|schlafen|müde|ruht|winterschlaf)\b/, 'schlaeft'], [/\b(schwimm\w*|taucht\w*)\b/, 'schwimmt'], [/\b(fliegt|fliegen|flattert)\b/, 'fliegt'], [/\b(fällt|fallen|landet|stürzt|plumpst)\b/, 'faellt'], [/\b(springt|springen|hüpft|wacht)\b/, 'springt'], [/\b(rennt|rennen|läuft|laufen|jagt|jagen|krabbelt|geht|flieht)\b/, 'laeuft'], [/\b(frisst|fressen|isst|beißt|trinkt|leckt|sticht)\b/, 'frisst'], [/(bellt|brüllt|heult|miaut|schnurr\w*|singt|schreit|knurrt|summt|zittert)/, 'laut'], [/(versteckt|schleicht|quetscht)/, 'versteckt'], [/\b(angst|tot|stirbt|verletzt|traurig)\b/, 'zittert'], [/\b(wächst|riesig\w*|groß)\b/, 'waechst']],
 };
 
 const STIMMUNG = {
@@ -169,10 +170,10 @@ export function bildAusSatz(v, bild, nr) {
   if (s?.art === 'rolle') return { art: 'figur', rolle: s.rolle, pose: v.tut || (v.du && !v.stimmung ? 'zeigt' : poseZu(v, nr)), staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...ort };
   if (v.denkt && icons.length && !v.nein && !v.tut?.match(/^(isst|trinkt)$/)) return { art: 'gedanke', icon: icons[0], icons: icons.slice(1, 3), ...ort };
   if (v.tut === 'kauft' && icons.some(e => GROSS.has(e))) return { art: 'icon', icon: icons.find(e => GROSS.has(e)), pose: 'jubelt', ...ort }; // ein Haus passt nicht in den Einkaufswagen
-  if (v.tut && (s?.art === 'du')) return { art: 'figur', pose: v.tut, staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...(v.zweite?.rolle && ['umarmt', 'streitet', 'gibt', 'kaempft'].includes(v.tut) ? { mit: v.zweite.rolle } : {}), ...ort };
+  if (v.tut && (s?.art === 'du' || !s && !icons.length)) return { art: 'figur', pose: v.tut, staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...(v.zweite?.rolle && ['umarmt', 'streitet', 'gibt', 'kaempft'].includes(v.tut) ? { mit: v.zweite.rolle } : {}), ...ort };
   if (!icons.length && v.dauer && !v.tut) return { art: 'uhr', tempo: v.schnell ? 1 : 3 };
   return null;
 }
 const GROSS = new Set(['🏠', '🏡', '🚗', '✈️', '⛵', '🚢', '🏰', '🚲', '🛏️', '🛋️', '🏨', '🏢', '🐕', '🐈']);
 const KOPF = { '🐶': '🐕', '🐱': '🐈', '🐭': '🐁', '🐴': '🐎', '🐮': '🐄', '🐵': '🐒' };
-const gleichesTier = (a, b) => a === b || KOPF[a] === b;
+const gleichesTier = (a, b) => a === b || KOPF[a] === b || a === '🐀' && b === '🐁' || a === '🐁' && b === '🐀';

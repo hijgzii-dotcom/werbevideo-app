@@ -236,12 +236,15 @@ const NICHTSSAGEND = new Set(['💡', '❓', '❗', '✨', '⭐', '🤔', '😮'
 const VERGLEICHT = /\b(than|versus|vs|not|but|instead|like|same|or|beats?|als|statt|wie|gleich|aber|oder|gegen)\b/i;
 export function schlauereBilder(szenen, sprache) {
   const warum = szenen.findLastIndex(s => s.stimme === 'frage' && /why|how come|warum|wieso|weshalb/i.test(s.text));
-  let kette = szenen.some(s => s.bild?.art === 'kette'), vorher = null; const erklaert = [];
+  let kette = szenen.some(s => s.bild?.art === 'kette'), vorher = null, sache = null, mal = 0; const erklaert = [];
   return szenen.map((s, nr) => {
     if (s.stimme === 'frage') return s;
     const v = verstehe(s.text, sprache, vorher); // Wer kam zuletzt vor? Darauf beziehen sich „it“ und „er“.
     const lebt = [v.subjekt, v.zweite].find(x => x && x.art !== 'du'); if (lebt) vorher = lebt; else if (!v.subjekt && v.dinge.length && !/\b(its|their|seine?|ihre?)\b/i.test(s.text)) vorher = null;
     const da = dinge(s.text, sprache); let b = s.bild;
+    // „It just cannot get out.“ meint das Ding aus dem Satz davor. Nach drei Sätzen ist es vergessen.
+    if (da.length) { sache = da[0].icon; mal = 0; } else if (lebt || v.du || ++mal > 3) sache = null;
+    const gemeint = !da.length && !lebt && sache && !v.tut && !v.dauer && MEINT[sprache].test(ohneStern(s.text)) ? sache : null;
 // In der Erklärung sammelt der Bot die Dinge der letzten Zeilen und zeigt sie einmal als Ablauf mit Pfeilen.
     if (warum >= 0 && nr > warum && nr <= warum + 4 && nr < szenen.length - 2 && !da.some(d => verneint(s.text, d.wort, sprache))) {
       erklaert.push(...[...da].sort((x, y) => s.text.toLowerCase().indexOf(x.wort) - s.text.toLowerCase().indexOf(y.wort)).map(d => d.icon).filter(e => !erklaert.includes(e)));
@@ -260,11 +263,22 @@ export function schlauereBilder(szenen, sprache) {
     if (b?.art === 'icon' && !b.nein && /\b(gone|disappears?|disappeared|vanish\w*|weg|verschwunden|verschwindet)\W*$/i.test(s.text)) b = { ...b, nein: true }; // Die Krone ist weg
     if (s.stimme !== 'jammern' && !b?.nein) {
       const klar = bildAusSatz(v, b, nr), leer = !b || b.art === 'icon' && NICHTSSAGEND.has(b.icon) || b.art === 'figur' && ALLGEMEIN.has(b.pose);
-      if (klar) b = klar; else if (leer && !v.dinge.length && (!b || v.stimmung || v.nein)) b = { art: 'figur', pose: poseZu(v, nr, /\?/.test(s.text)), staerke: 2, ...(b?.ort ? { ort: b.ort } : {}) };
+      if (klar) b = klar; else if (gemeint && leer) b = { art: 'icon', icon: gemeint, icons: [], effekt: ['waechst', 'stampft', 'klingelt'][nr % 3], ...(v.nein ? { nein: true } : {}), ...(b?.ort ? { ort: b.ort } : {}) }; else if (leer && !v.dinge.length && (!b || v.stimmung || v.nein)) b = { art: 'figur', pose: poseZu(v, nr, /\?/.test(s.text)), staerke: 2, ...(b?.ort ? { ort: b.ort } : {}) };
     }
     return b === s.bild ? s : { ...s, bild: b };
   });
 }
+// Sagt der Satz selbst nichts Sichtbares („Only the females bite.“), hilft das Ding, das die KI dazu genannt hat. Steht daneben schon ein Symbol, hält die Person es in der Hand.
+const KEIN_DING = /[\u{1F600}-\u{1F64F}\u{1F910}-\u{1F92F}\u{1F970}-\u{1F97A}\u{1F440}-\u{1F450}❤💡❓❗✅❌⭐✨]/u;
+export function mitDingen(szenen, dingZu) {
+  let letztes = '';
+  return szenen.map((s, nr) => {
+    const b = s.bild, e = istEmoji(String(dingZu.get(nr) ?? '')) ? emoji(dingZu.get(nr)) : null; if (!e || s.stimme === 'frage' || s.stimme === 'jammern' || KEIN_DING.test(e) || e === letztes) return s;
+    if (b && !(b.art === 'figur' && ALLGEMEIN.has(b.pose) && !b.haelt && !b.rolle) && !(b.art === 'icon' && NICHTSSAGEND.has(b.icon))) return s;
+    letztes = e; return { ...s, bild: szenen[nr - 1]?.bild?.art === 'icon' ? { art: 'figur', pose: 'haelt', haelt: e, staerke: 2, ...(b?.ort ? { ort: b.ort } : {}) } : { art: 'icon', icon: e, icons: [], effekt: 'puls', ...(b?.ort ? { ort: b.ort } : {}) } };
+  });
+}
+const MEINT = { en: /^(and |but |so |then |now )?(it|they|this|that|these|its)\b(?!('s| is| was) (about|why|how|because|not just|true|fine|okay|normal|like (when|if)))/i, de: /^(und |aber |also |dann |jetzt )?(er|sie|es|das|die|der|davon|damit|daraus)(?!\p{L})(?! (geht|liegt|gibt|heißt|ist (normal|wahr|okay|warum|weil)))/iu };
 const ALLGEMEIN = new Set(['steht', 'zeigt', 'denkt', 'erklaert', 'zuckt']); // sagt noch nichts über den Satz
 // Szenen ganz ohne Bild wirken leer. Ab 4 Wörtern spricht dort eine Figur, nie zweimal hintereinander in derselben Haltung.
 function ohneLeere(szenen) {
@@ -289,7 +303,7 @@ const LEERE_SAETZE = {
   en: /timing is everything|this (video )?will change your life|(easier|simpler) than you think|just the beginning|you won.t believe|it (all )?depends|stay tuned|watch (un)?till the end|level up|game.?changer|changes everything|that.s the key|take it to the next level|want to know (why|how|what)/i,
 };
 const FLAUER_ANFANG = { de: /^(hallo|hey|hi|willst du|möchtest du|wusstest du|heute|versuch|stell dir vor)(?![a-zäöüß])/i, en: /^(hello|hey|hi|want|do you want|did you know|today|try|imagine|introducing|in this video|welcome)\b/i };
-const BEKANNT = /^(USA?|USB|LED|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
+const BEKANNT = /^(USA?|USB|LED|UK|EU|TV|DNA|OK|AM|PM|UV|3D|KI|AI|NASA|NOT|NO|YES|ALL|YOU|NOW|STOP|NIE|JA|NEIN|DU|WOW|DJ|VIP|OMG|FBI|GPS|PC|ID|CEO|KFC|BFF|HA|OH|NAH|HEY|BOOM)$/, ohneStern = t => t.replace(/\*/g, ''), woerterIn = t => ohneStern(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
 // Wörter aus Schulbuch und Aufsatz. Am Küchentisch würde sie keiner sagen.
 const SCHULBUCH = {
   de: /\b(phänomen\w*|kognitiv\w*|signifikant\w*|mechanism\w*|prozess\w*|optimier\w*|faktor\w*|regulier\w*|empathie|neuronal\w*|komplex\w*|effizien\w*|stimul\w*|soziale[nrs]? bindung\w*|fördert|ermöglicht|innovativ\w*|hochwertig\w*)/i,
@@ -361,6 +375,7 @@ export function strenger(szenen, sprache) {
   const mal = {};
   gut.forEach((s, i) => {
     if (s.bild?.art !== 'icon' || (mal[s.bild.icon] = (mal[s.bild.icon] || 0) + 1) <= 2) return;
+    const anderes = dinge(s.text, sprache).find(d => (mal[d.icon] || 0) < 2); if (anderes) { mal[anderes.icon] = (mal[anderes.icon] || 0) + 1; s.bild = { ...s.bild, icon: anderes.icon, icons: [] }; return; }
     const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), ort = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.ort).find(Boolean);
     s.bild = { art: 'figur', pose: (/[!]$/.test(s.text) ? ['jubelt', 'zeigt', 'erschrickt'] : ['zeigt', 'denkt', 'steht']).find(p => !daneben.includes(p)), staerke: 2, ...(ort ? { ort } : {}) };
   });
@@ -384,8 +399,8 @@ export function strenger(szenen, sprache) {
 
 // Ohne Aufruf am Ende fehlt das Wichtigste für Kommentare und geteilte Videos.
 const AUFRUF = {
-  de: { kommentar: /kommentar/, teilen: /teil|schick/, dazu: 'Schreib es in die *Kommentare!*', frage: 'Was denkst *du?* Schreib es in die *Kommentare!*', bitte: 'Und *teile* das mit jemandem, der das hören *muss!*' },
-  en: { kommentar: /comment/, teilen: /share|send/, dazu: 'Write it in the *comments!*', frage: 'What do *you* think? Write it in the *comments!*', bitte: 'And *share* this with someone who *needs* to hear it!' },
+  de: { kommentar: /kommentar/, teilen: /teil|schick|markier/, dazu: 'Schreib es in die *Kommentare!*', frage: 'Was denkst *du?* Schreib es in die *Kommentare!*', bitte: 'Und *teile* das mit jemandem, der das hören *muss!*' },
+  en: { kommentar: /comment/, teilen: /share|send|\btag\b/, dazu: 'Write it in the *comments!*', frage: 'What do *you* think? Write it in the *comments!*', bitte: 'And *share* this with someone who *needs* to hear it!' },
 };
 const LINK = { de: { da: /link|korb|unten/, bitte: 'Den *Link* findest du hier im Video.' }, en: { da: /link|cart|basket/, bitte: 'The *link* is right here in the video.' } };
 function mitAufruf(szenen, sprache, werbung) {

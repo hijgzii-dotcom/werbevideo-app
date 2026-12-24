@@ -17,5 +17,6 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | Stimme de_DE-thorsten_emotional-medium | CC0 (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
 | Stimme en_US-bryce-medium | gemeinfrei (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
 | Fluent Emoji 3D und farbig flach | MIT | https://github.com/microsoft/fluentui-emoji |
+| Wörterliste in `js/woerterbuch.js` (Auswahl aus emojibase-data 18, © Miles Johnson; Wörter aus Unicode CLDR, © Unicode, Inc.) | MIT, Unicode License v3 | https://github.com/milesj/emojibase, https://www.unicode.org/license.txt |
 
 Einzige Änderung: Der Import in `mediabunny-aac-encoder.min.mjs` zeigt auf die Datei in diesem Ordner.

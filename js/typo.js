@@ -201,20 +201,25 @@ function flug(g, art, a, b, e, sa, sb) {
   const k = Math.exp(TIEF * q); g.save(); lege(g, gross, fx * (1 - q) - fx * k, fy * (1 - q) - fy * k, k); g.beginPath(); g.arc(fx * (1 - q), fy * (1 - q), Math.max(1, 1330 * Math.exp(-TIEF * (1 - q))), 0, 7); g.clip(); lege(g, klein, fx * (1 - q), fy * (1 - q), Math.exp(-TIEF * (1 - q))); g.restore();
 }
 
-let A = null, B = null, C = null; const F = 0.75, STUFEN = 7; // Während des Flugs reicht eine etwas kleinere Vorlage
-const vorlage = (c, plan, s, t, bilder) => { const k = c.getContext('2d'); k.setTransform(F, 0, 0, F, BB * F / 2, BH * F / 2); k.globalAlpha = 1; plakat(k, plan, s, t, bilder); };
+// Bei voller Fahrt ist sowieso alles verwischt, dafür reichen halb so große Vorlagen. Das macht den Bau am Handy schneller.
+const vorrat = F => ({ F, A: null, B: null, C: null, D: null }), FEIN = vorrat(0.75), GROB = vorrat(0.5), STUFEN = 7;
+const vorlage = (c, F, plan, s, t, bilder) => { const k = c.getContext('2d'); k.setTransform(F, 0, 0, F, BB * F / 2, BH * F / 2); k.globalAlpha = 1; plakat(k, plan, s, t, bilder); };
 export function zeichneTypo(g, t, plan, bilder) {
   const sz = plan.szenen; let nr = sz.findIndex(s => t < s.ende); if (nr < 0) nr = sz.length - 1;
   const neu = nr + 1 < sz.length && sz[nr].ende - t < FLUG_VOR ? nr + 1 : nr && t - sz[nr].start < FLUG_NACH ? nr : 0; g.globalAlpha = 1;
   g.save(); g.translate(W / 2, H / 2);
   if (!neu) { plakat(g, plan, sz[nr], t, bilder); }
   else {
-    const [a, b] = [sz[neu - 1], sz[neu]]; A ||= flaeche(BB * F, BH * F); B ||= flaeche(BB * F, BH * F); vorlage(A, plan, a, t, bilder); vorlage(B, plan, b, t, bilder);
-    // Mehrere fertige Zwischenbilder werden gemittelt, das ergibt die Bewegungsunschärfe
-    C ||= flaeche(W * F, H * F); const c = C.getContext('2d');
-    for (let i = 0; i < STUFEN; i++) {
-      const e = beide((t - i / STUFEN / 34 - b.start + FLUG_VOR) / (FLUG_VOR + FLUG_NACH)); c.setTransform(F, 0, 0, F, W * F / 2, H * F / 2); c.fillStyle = b.farbe.grund; c.fillRect(-W / 2, -H / 2, W, H); flug(c, b.flug, A, B, e, a, b);
-      g.globalAlpha = 1 / (i + 1); g.drawImage(C, -W / 2, -H / 2, W, H);
+    const [a, b] = [sz[neu - 1], sz[neu]], wo = x => beide((x - b.start + FLUG_VOR) / (FLUG_VOR + FLUG_NACH)), weg = Math.abs(wo(t) - wo(t - 1 / 34)) * BH; // so viele Pixel legt die Kamera in diesem Bild zurück
+    const v = weg > 30 ? GROB : FEIN, { F } = v; v.A ||= flaeche(BB * F, BH * F); v.B ||= flaeche(BB * F, BH * F); vorlage(v.A, F, plan, a, t, bilder); vorlage(v.B, F, plan, b, t, bilder);
+    if (v === FEIN) { g.fillStyle = b.farbe.grund; g.fillRect(-W / 2, -H / 2, W, H); flug(g, b.flug, v.A, v.B, wo(t), a, b); }
+    else { // Mehrere fertige Zwischenbilder werden im Kleinen gemittelt, das ergibt die Bewegungsunschärfe. Erst das Ergebnis wird groß gezogen.
+      v.C ||= flaeche(W * F, H * F); v.D ||= flaeche(W * F, H * F); const c = v.C.getContext('2d'), d = v.D.getContext('2d');
+      for (let i = 0; i < STUFEN; i++) {
+        c.setTransform(F, 0, 0, F, W * F / 2, H * F / 2); c.fillStyle = b.farbe.grund; c.fillRect(-W / 2, -H / 2, W, H); flug(c, b.flug, v.A, v.B, wo(t - i / STUFEN / 34), a, b);
+        d.globalAlpha = 1 / (i + 1); d.drawImage(v.C, 0, 0);
+      }
+      g.drawImage(v.D, -W / 2, -H / 2, W, H);
     }
     g.globalAlpha = 1;
   }
