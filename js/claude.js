@@ -22,7 +22,7 @@ SO KLINGT DER TEXT:
 - Genau ein Grund, erklärt mit einem Bild aus dem Alltag, und der stärkste Beleg dazu.
 - 1 bis 2 echte Witze: überraschend, aus der Szene heraus, nie erklärt.
 - Zum Schluss nur eine einzige Bitte (Kommentar oder Weiterschicken). Die letzte Zeile führt so zum ersten Satz zurück, dass das Video von vorn weiterlaufen kann.
-- 16 bis 22 Zeilen, zusammen 85 bis 130 Wörter, höchstens 12 Wörter je Zeile. Keine Marken, keine echten Personen.
+- 15 bis 18 Zeilen, zusammen 85 bis 110 Wörter (zähl nach, mehr wird zu lang), höchstens 12 Wörter je Zeile. Keine Marken, keine echten Personen.
 - Die App lost aus, ob die Hauptfigur eine Frau oder ein Mann ist. Nenn sie darum nie er, sie, Typ oder Mädchen.
 - Das wichtigste Wort jeder Zeile steht zwischen *Sternchen*.
 
