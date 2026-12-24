@@ -3,6 +3,7 @@
 import { ORT_NAMEN, ortAus } from './orte.js';
 import { wer } from './leute.js';
 import { haltung } from './bildwoerter.js';
+import { BREIT } from './taten.js';
 
 // Dinge, die im Körper sitzen: Dafür öffnet sich ein Blick nach innen mit Beschriftung.
 const INNEN = {
@@ -13,11 +14,25 @@ const INNEN = {
 const IN_DIE_HAND = new Set(['📱', '🔑', '☕', '🍎', '🍌', '🍕', '🍔', '🍫', '🍪', '🥛', '🥤', '🍿', '🍦', '✏️', '🖊️', '📖', '🪥', '🔦', '💊', '🪙', '✂️', '🔨', '🎁', '👓', '🧦', '🍋', '🧅', '🥕', '🌶️', '🧊', '📝', '🎈']);
 // Symbole mit voller, ruhiger Fläche bekommen Augen und Mund und spielen mit.
 export const LEBT = new Set(['🧠', '🫀', '❤️', '🦠', '🍋', '🍎', '🍅', '🥔', '🌞', '🌕', '🎈', '🦷', '🍊', '🥚', '🍞', '☁️', '🩸']);
-const NAH = new Set(['erschrickt', 'denkt', 'muede', 'steht', 'zeigt']), START = ['wohnzimmer', 'kueche', 'strasse', 'park'];
+// Diese Handlungen gehören fest an einen Ort, wenn der Text keinen nennt.
+const HEIM = { kocht: 'kueche', putzt: 'bad' };
+const ESSEN = /[🍎🍏🍌🍕🍔🍟🌭🍫🍪🍿🍦🍋🧅🥕🍇🍓🍒🍉🍊🍍🥭🍑🥑🌶🌽🥔🍞🥐🧀🥚🍳🍗🍝🍜🍰🎂🍩🍬🥜🍅🌮🥪]/u, GETRAENK = /[☕🥛🥤🧃🍵🍺🍷🧋🍼💧]/u;
+// Das Symbol zeigt dasselbe wie die Handlung, dann reicht die Handlung.
+const DOPPELT = { gaehnt: '🥱', niest: '🤧', lacht: '😂', putzt: '🪥', liest: '📖', telefoniert: '📞', friert: '🥶', schwitzt: '🥵', weint: '😢', sucht: '🔍', handy: '💬' };
+const TAUSCH = { zeigt: ['erklaert', 'steht'], steht: ['erklaert', 'zuckt'], jubelt: ['daumen', 'erklaert'], denkt: ['zuckt', 'steht'], erklaert: ['zeigt', 'steht'] };
+const NAH = new Set(['erschrickt', 'denkt', 'muede', 'steht', 'zeigt', 'gaehnt', 'weint', 'lacht', 'lauscht']), START = ['wohnzimmer', 'kueche', 'strasse', 'park'];
 
 export function fuehreRegie(plan) {
   const sz = plan.szenen, saat = plan.saat, satz = s => s.woerter.map(w => w.wort).join(' '), sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', de = +(sprache === 'de');
   const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : o));
+  sz.forEach((s, i) => { // Sagt der Satz, was die Person tut, dann tut sie es auch
+    const b = s.bild; if (!b || !['figur', 'icon'].includes(b.art) || b.nein || s.stimme === 'frage') return;
+    const tut = b.art === 'icon' ? haltung(satz(s), sprache) : b.pose;
+    if (b.art === 'icon' && (BREIT.has(tut) || DOPPELT[tut] === b.icon)) s.bild = { art: 'figur', pose: tut, staerke: 2, ort: b.ort, ...(tut === 'isst' && ESSEN.test(b.icon) || tut === 'trinkt' && GETRAENK.test(b.icon) ? { haelt: b.icon } : {}) };
+    if (s.bild.pose === 'isst' && !s.bild.haelt) s.bild = { ...s.bild, haelt: ESSEN.test(b.icon || '') ? b.icon : '🍪' };
+    if (s.stimme === 'leise' && ['zeigt', 'steht', 'schreit'].includes(s.bild.pose)) s.bild = { ...s.bild, pose: 'fluestert' };
+    if (HEIM[s.bild.pose] && !echte[i]) echte[i] = HEIM[s.bild.pose];
+  });
   let ort = echte.find(Boolean) || START[saat % START.length], letzteNah = -9, reihe = 0;
   sz.forEach((s, i) => {
     if (echte[i]) ort = echte[i];
@@ -39,5 +54,13 @@ export function fuehreRegie(plan) {
     const ruft = /!\W*$/.test(satz(s));
     s.bild = { ...b, art: 'mit', person, ort, pose: pose && !['schlaeft', 'rennt', 'geht'].includes(pose) ? pose : ruft ? ['jubelt', 'erschrickt'][reihe % 2] : ['zeigt', 'denkt', 'steht', 'erschrickt'][reihe % 4], staerke: 2 };
   });
-  for (const s of sz) if (s.bild?.ort === 'auto' && ['sitzt', 'geht', 'rennt', 'schlaeft'].includes(s.bild.pose)) s.bild.pose = s.bild.pose === 'schlaeft' ? 'muede' : 'steht'; // im Auto sitzt sie ohnehin
+  for (const s of sz) if (s.bild?.ort === 'auto' && ['sitzt', 'geht', 'rennt', 'schlaeft', 'tippt', 'wischt', 'kocht', 'oeffnet', 'traegt'].includes(s.bild.pose)) s.bild.pose = s.bild.pose === 'schlaeft' ? 'muede' : 'steht'; // im Auto sitzt sie ohnehin
+  // Dieselbe Geste höchstens zweimal im Video. Echte Handlungen bleiben, sie gehören zum Satz.
+  const mal = {};
+  sz.forEach((s, i) => {
+    const b = s.bild, wahl = TAUSCH[b?.pose]; if (!wahl || s.stimme === 'frage' || b.art === 'innen' || b.pose === 'zeigt' && b.haelt) return;
+    const daneben = [sz[i - 1], sz[i + 1]].map(x => x?.bild?.pose), n = p => mal[p] || 0;
+    if (n(b.pose) >= 2 || daneben[0] === b.pose) b.pose = [...wahl, b.pose].filter(p => p !== daneben[0] && !(p === 'zuckt' && /!\W*$/.test(satz(s)))).sort((x, y) => n(x) - n(y))[0] || b.pose;
+    mal[b.pose] = n(b.pose) + 1;
+  });
 }

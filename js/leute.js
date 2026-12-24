@@ -1,6 +1,7 @@
 // Gezeichnete Personen für den Stil „Power": Gesicht, Haare, Kleidung, Mund bewegt sich mit der Stimme.
 // Jede Pose besteht aus Gelenkpunkten, Ursprung = Boden unter der Figur, Höhe ca. 660. Alles hängt nur von der Zeit ab.
 import { klemm, mische, ROT } from './bewegung.js';
+import { TATEN } from './taten.js';
 
 const KONTUR = '#17131a', WEISS = '#ffffff', ARM = 118, BEIN = 122, KOPF = 88;
 // In jedem Video spielen zwei verschiedene Personen: die Hauptfigur und der Zuschauer, der dazwischenruft.
@@ -35,6 +36,7 @@ const POSEN = {
   rennt: t => { const w = t * 13; return { hoch: Math.abs(Math.sin(w)) * 26, hals: [58, -436], huefte: [0, -245], haende: [[62 + 150 * Math.sin(w), -310 - 40 * Math.cos(w)], [62 - 150 * Math.sin(w), -310 + 40 * Math.cos(w)]], fuesse: [[-150 * Math.sin(w), -70 + 70 * Math.cos(w)], [150 * Math.sin(w), -70 - 70 * Math.cos(w)]], gesicht: 'schock', blick: 1, auge: [0.9, 0], kopf: 0.1, lauf: true }; },
   schreit: t => ({ hals: [18 + 5 * Math.sin(t * 40), -442], huefte: [0, -240], haende: [[-130, -300], [245, -480 + 8 * Math.sin(t * 30)]], fuesse: [[-90, 0], [85, 0]], gesicht: 'wut', blick: 0.6, auge: [0.6, 0], finger: true }),
   sitzt: t => ({ hals: [-22, -352 + 5 * Math.sin(t * 2)], huefte: [-50, -158], haende: [[86, -204], [108, -192]], fuesse: [[92, 0], [138, 0]], gesicht: 'muede', blick: 0.5, stuhl: true, kopf: 0.08 }),
+  ...TATEN,
 };
 export const LEUTE_POSEN = [...Object.keys(POSEN), 'schlaeft', 'liegestuetz', 'zittert'];
 export const liegt = pose => pose === 'liegestuetz' || pose === 'zittert' || pose === 'schlaeft';
@@ -74,7 +76,7 @@ function kopf(m, x, y, dreh, p, art, t, laut, blick, auge, teil) {
   else m.form(p.haar, weg([-r * 1.0, 4], [-r * 1.12, -r * 1.12, 0, -r * 1.12], [r * 1.12, -r * 1.12, r * 1.0, 4], [r * 0.92, -r * 0.42, r * 0.34 + v, -r * 0.78], [-r * 0.35 + v, -r * 0.46, -r * 1.0, 4]));
   m.innen(g => {
     g.translate(x, y); g.rotate(dreh); g.translate(v, 7); g.lineCap = g.lineJoin = 'round';
-    const zu = art === 'schlaf' || (t % 2.7) < 0.1, weit = art === 'schock' ? 1.3 : art === 'staunt' ? 1.16 : 1, [ax, ay] = auge || [0, 0];
+    const zu = ['schlaf', 'gaehnt', 'presst', 'schluckt'].includes(art) || (t % 2.7) < 0.1, weit = art === 'schock' ? 1.3 : art === 'staunt' ? 1.16 : 1, [ax, ay] = auge || [0, 0];
     g.fillStyle = p.wange; g.globalAlpha *= 0.6; for (const q of [-1, 1]) { g.beginPath(); g.ellipse(q * 50, 27, 15, 10, 0, 0, 7); g.fill(); } g.globalAlpha /= 0.6;
     g.strokeStyle = g.fillStyle = KONTUR; g.lineWidth = 7;
     for (const q of [-1, 1]) {
@@ -87,13 +89,18 @@ function kopf(m, x, y, dreh, p, art, t, laut, blick, auge, teil) {
       if (art === 'muede') { g.fillStyle = p.haut; g.beginPath(); g.rect(ex - 24, ey - 30, 48, 27); g.fill(); g.lineWidth = 6; g.beginPath(); g.moveTo(ex - 18, ey - 3); g.lineTo(ex + 18, ey - 3); g.stroke(); }
     }
     // Augenbrauen zeigen das Gefühl
-    const br = { wut: [-34, -22], muede: [-30, -36], staunt: [-46, -46], schock: [-50, -44], freude: [-36, -40], denkt: [-34, -34] }[art] || [-38, -38];
+    const br = { wut: [-34, -22], muede: [-30, -36], staunt: [-46, -46], schock: [-50, -44], freude: [-36, -40], denkt: [-34, -34], traurig: [-32, -48], gaehnt: [-36, -46], presst: [-32, -22], klappert: [-34, -44], streng: [-38, -26] }[art] || [-38, -38];
     g.lineWidth = 8; for (const q of [-1, 1]) { const heb = art === 'denkt' && q > 0 ? -14 : 0; g.beginPath(); g.moveTo(q * 50, br[0] + (art === 'wut' ? -8 : 0) + heb); g.lineTo(q * 18, br[1] + heb); g.stroke(); }
     g.strokeStyle = KONTUR; g.lineWidth = 5; g.beginPath(); g.arc(2, 18, 6, 0.3, Math.PI - 0.5); g.stroke(); // Nase
     // Mund
     const mund = (b, h, oben = 0) => { g.beginPath(); g.moveTo(-b, 42); g.quadraticCurveTo(0, 42 - oben, b, 42); g.quadraticCurveTo(b * 0.8, 42 + h * 1.5, 0, 42 + h * 1.5); g.quadraticCurveTo(-b * 0.8, 42 + h * 1.5, -b, 42); g.closePath(); g.fillStyle = '#6d1626'; g.fill(); if (h > 9) { g.save(); g.clip(); g.fillStyle = '#f2687a'; g.beginPath(); g.ellipse(0, 42 + h * 1.45, b * 0.62, h * 0.55, 0, 0, 7); g.fill(); g.fillStyle = WEISS; g.fillRect(-b, 40 - oben, b * 2, 7 + oben / 2); g.restore(); } g.lineWidth = 5; g.stroke(); };
     g.lineWidth = 7;
-    if (art === 'freude') mund(31, 18 + 8 * laut); else if (art === 'wut') mund(24 + 6 * laut, 10 + 17 * laut, 12);
+    if (art === 'kaut') { g.beginPath(); g.ellipse(6 * Math.sin(t * 9), 49, 15 + 3 * Math.sin(t * 18), 5 + 3 * Math.cos(t * 18), 0, 0, 7); g.stroke(); }
+    else if (art === 'gaehnt') { g.fillStyle = '#6d1626'; g.beginPath(); g.ellipse(0, 54, 21, 31, 0, 0, 7); g.fill(); g.lineWidth = 5; g.stroke(); g.fillStyle = '#f2687a'; g.beginPath(); g.ellipse(0, 73, 13, 9, 0, 0, 7); g.fill(); }
+    else if (art === 'zaehne' || art === 'klappert' || art === 'presst') { const h = art === 'klappert' ? 14 + 5 * Math.sin(t * 60) : 15; g.fillStyle = WEISS; g.beginPath(); g.roundRect(-25, 38, 50, h, 6); g.fill(); g.lineWidth = 5; g.stroke(); g.lineWidth = 3; for (const x of [-10, 6]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 36 + h); g.stroke(); } }
+    else if (art === 'schluckt') { g.beginPath(); g.ellipse(0, 48, 9, 7, 0, 0, 7); g.fillStyle = '#6d1626'; g.fill(); g.stroke(); }
+    else if (art === 'beisst') mund(24, 17); else if (art === 'traurig') { if (laut > 0.25) mund(17, 4 + 12 * laut, 12); else { g.beginPath(); g.arc(0, 66, 20, Math.PI + 0.4, -0.4); g.stroke(); } }
+    else if (art === 'freude') mund(31, 18 + 8 * laut); else if (art === 'wut') mund(24 + 6 * laut, 10 + 17 * laut, 12);
     else if (art === 'staunt' || art === 'schock') { g.fillStyle = '#6d1626'; g.beginPath(); g.ellipse(0, 51, 11 + 5 * laut, (art === 'schock' ? 17 : 9) + 11 * laut, 0, 0, 7); g.fill(); g.lineWidth = 5; g.stroke(); }
     else if (art === 'schlaf') { g.beginPath(); g.ellipse(0, 48, 8, 6 + 3 * Math.sin(t * 2), 0, 0, 7); g.stroke(); }
     else if (laut > 0.22 && art !== 'muede') mund(20, 5 + 16 * laut);
@@ -109,24 +116,24 @@ function schuh(m, p, f, dreh, seite) {
 function hand(m, p, h, finger, nach) { m.form(p.haut, kreis(h[0], h[1], 24)); if (finger) { const d = Math.hypot(nach[0], nach[1]) || 1; m.linie(p.haut, 15, [h[0] + nach[0] / d * 10, h[1] + nach[1] / d * 10], [h[0] + nach[0] / d * 48, h[1] + nach[1] / d * 48]); } }
 
 // ding(x, y, gr) malt den Gegenstand in der Hand
-export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke = 2, ding = null, bunt = ROT } = {}) {
+export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke = 2, ding = null, bunt = ROT, u = 2 } = {}) {
   const p = person, k = klemm(staerke / 10), m = mappe(g);
   g.save(); g.translate(x, y); g.scale(zoom, zoom);
   const schatten = (mx, b) => { g.save(); g.globalAlpha *= 0.22; g.fillStyle = '#000'; g.beginPath(); g.ellipse(mx, 12, b, 22, 0, 0, 7); g.fill(); g.restore(); };
   if (pose === 'schlaeft') schlaeft(g, m, p, t, schatten, bunt);
   else if (liegt(pose)) stuetzt(m, p, t, pose, k, laut, schatten);
   else {
-    const q = (POSEN[pose] || POSEN.steht)(t), hoch = q.hoch || 0, blick = q.blick || 0, H = q.hals, U = q.huefte;
-    schatten(0, 175 - hoch * 0.8); g.translate(0, -hoch);
+    const q = (POSEN[pose] || POSEN.steht)(t, u), hoch = q.hoch || 0, blick = q.blick || 0, H = q.hals, U = q.huefte;
+    if (q.dx) g.translate(q.dx, 0); schatten(0, 175 - hoch * 0.8); g.translate(0, -hoch); q.hinten?.(m);
     if (q.stuhl) { m.linie(bunt, 30, [-150, -350], [-140, -118], [58, -118]); m.linie(bunt, 22, [-128, -118], [-142, 0]); m.linie(bunt, 22, [44, -118], [54, 0]); }
     const seitlich = q.lauf || q.stuhl, dicke = 48 + 30 * k;
     const arm = i => {
       const s = [H[0] + (i ? 1 : -1) * (seitlich ? 16 : 56 + 12 * k), H[1] + 32], h = reicht(s, q.haende[i], ARM * 2 - 4), e = seitlich ? knick(s, h, ARM, ARM, 1) : ellbogen(s, h, i ? 1 : -1);
-      if (ding && i) ding(h[0] + 34, h[1] - 60, 190); // hinter der Hand, damit sie ihn greift
+      if (ding && i && !q.vorArm) ding(h[0] + 34, h[1] - 60, 190); // hinter der Hand, damit sie ihn greift
       hand(m, p, h, q.finger && i, [h[0] - e[0], h[1] - e[1]]); m.linie(p.oben, dicke, s, e, [mische(e[0], h[0], 0.8), mische(e[1], h[1], 0.8)]);
       m.innen(g => { g.strokeStyle = p.oben2; g.lineWidth = 9; const w = Math.atan2(h[1] - e[1], h[0] - e[0]) + Math.PI / 2, cx = mische(e[0], h[0], 0.8), cy = mische(e[1], h[1], 0.8), b = dicke / 2 - 7; g.beginPath(); g.moveTo(cx - Math.cos(w) * b, cy - Math.sin(w) * b); g.lineTo(cx + Math.cos(w) * b, cy + Math.sin(w) * b); g.stroke(); }); // Bündchen
     };
-    const dreh = (q.kopf || 0) + 0.03 * Math.sin(t * 9) * laut, vorn = ['erschrickt', 'denkt', 'handy'].includes(pose);
+    const dreh = (q.kopf || 0) + 0.03 * Math.sin(t * 9) * laut, vorn = q.vorn ?? ['erschrickt', 'denkt', 'handy', 'fluestert'].includes(pose);
     const male = teil => kopf(m, H[0] + 100 * Math.sin(dreh) + blick * 6, H[1] - 14 - 86 * Math.cos(dreh) - 6 * laut, dreh, p, q.gesicht === 'redet' ? 'neutral' : q.gesicht, t, laut, blick, q.auge, teil);
     male('hinten');
     if (seitlich) arm(0);
@@ -135,18 +142,20 @@ export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke =
       schuh(m, p, f, klemm(schritt, -0.2, f0[1] > -12 ? 0.3 : 1.1), seitlich || i ? 1 : -1); m.linie(p.hose, 54, hu, kn, [mische(kn[0], f[0], 0.82), mische(kn[1], f[1], 0.82)]);
     });
     // Rumpf: Kapuzenpulli
-    const b = (seitlich ? 46 : 62) + 16 * k, u = seitlich ? 40 : 50;
+    const b = (seitlich ? 46 : 62) + 16 * k, ub = seitlich ? 40 : 50;
     m.linie(p.haut, 40, [H[0], H[1] - 30], [H[0], H[1] + 6]);
-    m.form(p.oben, g => { g.moveTo(H[0] - b + 14, H[1] + 14); g.quadraticCurveTo(H[0], H[1] - 6, H[0] + b - 14, H[1] + 14); g.lineTo(U[0] + u - 10, U[1] + 8); g.lineTo(U[0] - u + 10, U[1] + 8); g.closePath(); }, 26);
+    m.form(p.oben, g => { g.moveTo(H[0] - b + 14, H[1] + 14); g.quadraticCurveTo(H[0], H[1] - 6, H[0] + b - 14, H[1] + 14); g.lineTo(U[0] + ub - 10, U[1] + 8); g.lineTo(U[0] - ub + 10, U[1] + 8); g.closePath(); }, 26);
     m.innen(g => {
-      g.strokeStyle = p.oben2; g.lineCap = 'round'; g.lineWidth = 12; g.beginPath(); g.moveTo(U[0] - u + 8, U[1] + 8); g.lineTo(U[0] + u - 8, U[1] + 8); g.stroke(); // Bund
+      g.strokeStyle = p.oben2; g.lineCap = 'round'; g.lineWidth = 12; g.beginPath(); g.moveTo(U[0] - ub + 8, U[1] + 8); g.lineTo(U[0] + ub - 8, U[1] + 8); g.stroke(); // Bund
       const v = blick * 14; g.lineWidth = 7; g.beginPath(); g.moveTo(mische(H[0], U[0], 0.95) - 32 + v, U[1] - 14); g.lineTo(mische(H[0], U[0], 0.7) - 22 + v, U[1] - 62); g.lineTo(mische(H[0], U[0], 0.7) + 22 + v, U[1] - 62); g.lineTo(mische(H[0], U[0], 0.95) + 32 + v, U[1] - 14); g.stroke(); // Tasche
       g.lineWidth = 14; g.beginPath(); g.ellipse(H[0] + v * 0.5, H[1] + 4, 40, 20, 0, 0.1, Math.PI - 0.1); g.stroke(); // Kapuze
       g.strokeStyle = WEISS; g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(H[0] + s * 15 + v, H[1] + 24); g.lineTo(H[0] + s * 17 + v, H[1] + 62 + 3 * Math.sin(t * 6 + s)); g.stroke(); }
     });
     if (vorn) male();
+    q.vorArm?.(m, ding, p);
     if (q.telefon) { if (!seitlich) arm(0); m.form('#22242c', g => g.roundRect(66, -462, 62, 108, 12)); m.innen(g => { g.fillStyle = '#7fd4ff'; g.beginPath(); g.roundRect(73, -454, 48, 92, 6); g.fill(); g.fillStyle = WEISS; for (let i = 0; i < 3; i++) g.fillRect(80, -442 + ((i * 28 + t * 60) % 78), 32, 10); }); arm(1); } else { if (!seitlich) arm(0); arm(1); }
     if (!vorn) male();
+    q.nachArm?.(m, ding);
   }
   m.fertig(); g.restore();
 }

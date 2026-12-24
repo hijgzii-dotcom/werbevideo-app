@@ -2,6 +2,7 @@
 // zeichnePower(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, DUNKEL, HELL, ROT, BLAU, klemm, aus, beide, feder, flaeche, mische, streu, muster, MUSTER, wortBand, maleUebergang, UEBERGAENGE, splitter, konfetti, tempolinien, stoerung } from './bewegung.js';
 import { maleMensch, liegt } from './leute.js';
+import { ZEIGT_TAT } from './taten.js';
 import { maleOrt, maleVorn, IMMER_DUNKEL } from './orte.js';
 import { fuehreRegie, LEBT } from './regie.js';
 const istEmoji = s => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
@@ -166,7 +167,7 @@ const BILDER = {
     if (pose === 'zittert') for (let i = 0; i < 3; i++) aufkleber(g, b, '🔥', x - 330 * z + i * 118 * z, y - (20 + 24 * Math.sin(t * 13 + i * 2)) * z, (190 + 46 * Math.sin(t * 17 + i * 3)) * z * p, 0.12 * Math.sin(t * 11 + i));
     // Wer geht, kommt von links ins Bild und bleibt in der Mitte stehen. Wer rennt, schießt herein. Alle anderen springen auf.
     const lauf = s.pose === 'geht' || s.pose === 'rennt', herein = s.pose === 'geht' ? -430 * z * Math.max(0, ankunft - u) : lauf ? -760 * (1 - aus(u / 0.5)) : 0;
-    maleMensch(g, s.person, t, x - (flach ? 20 : 0) * z + herein, y + fussTiefe(s) * z, (flach ? 0.9 : 1.06) * z * (lauf ? 1 : mische(0.6, 1, p)), pose, { laut, staerke: s.staerke, bunt: l.akzent, ding: s.haelt && ((dx, dy, gr) => aufkleber(g, b, s.haelt, dx + (s.gross ? 40 : 0), dy - (s.gross ? 40 : 0), (s.gross ? 1.6 : 1) * gr * feder((u - 0.15) / 0.25), 0.1 * Math.sin(t * 5))) }); vorn(g, s, l, t, z, true);
+    maleMensch(g, s.person, t, x - (flach ? 20 : 0) * z + herein, y + fussTiefe(s) * z, (flach ? 0.9 : 1.06) * z * (lauf ? 1 : mische(0.6, 1, p)), pose, { laut, staerke: s.staerke, bunt: l.akzent, u, ding: s.haelt && ((dx, dy, gr, dreh) => dreh != null ? aufkleber(g, b, s.haelt, dx, dy, gr, dreh) : aufkleber(g, b, s.haelt, dx + (s.gross ? 40 : 0), dy - (s.gross ? 40 : 0), (s.gross ? 1.6 : 1) * gr * feder((u - 0.15) / 0.25), 0.1 * Math.sin(t * 5))) }); vorn(g, s, l, t, z, true);
     if (pose === 'wundert' || pose === 'denkt') for (const [i, dx, dy, gr] of [[0, -250, -400, 130], [1, 235, -450, 170], [2, 340, -250, 100]]) aufkleber(g, b, '❓', x + dx * z, y + dy * 0.55 * z + 12 * Math.sin(t * 6 + i * 2), gr * z * feder((u - 0.12 - i * 0.1) / 0.25), 0.2 * Math.sin(t * 5 + i));
     if (pose === 'schreit') for (let i = 0; i < 3; i++) { const q = (t * 1.8 + i / 3) % 1; g.save(); g.globalAlpha *= (1 - q) * (0.4 + laut); g.strokeStyle = l.akzent; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.arc(x + 80 * z, y - 215 * z, (120 + 230 * q) * z, -0.5, 0.5); g.stroke(); g.restore(); }
   },
@@ -174,8 +175,8 @@ const BILDER = {
   mit(g, s, l, u, d, b, t, laut, x, y, z) {
     const boden = y + fussTiefe(s) * z, tisch = boden - (s.ort === 'auto' ? 235 * z : 0), gr = 350 * z, p = klemm((u - 0.08) / 0.3), auf = u - 0.38, platt = auf > 0 ? 0.24 * Math.exp(-7 * auf) * Math.cos(auf * 26) : 0, ox = x + 212 * z, e = s.effekt;
     const oy = tisch - gr * 0.62 - (1 - p * p) * 900, dreh = e === 'klingelt' ? 0.14 * Math.sin(t * 38) * (0.4 + laut) : e === 'dreht' ? (1 - aus(auf / 0.6)) * -4 * (auf > 0 ? 1 : 0) : 0.05 * Math.sin(t * 5), hops = auf > 0.5 ? 26 * z * laut : 0;
-    const wach = auf > 0 || ['muede', 'sitzt', 'handy'].includes(s.pose); // erst wenn das Ding landet, reagiert sie
-    maleMensch(g, s.person, t, x - 205 * z, boden, 1.02 * z, wach ? s.pose : 'steht', { laut, staerke: 2, bunt: l.akzent }); vorn(g, s, l, t, z, false);
+    const wach = auf > 0 || ['muede', 'sitzt', 'handy'].includes(s.pose) || ZEIGT_TAT.has(s.pose); // erst wenn das Ding landet, reagiert sie
+    maleMensch(g, s.person, t, x - 205 * z, boden, 1.02 * z, wach ? s.pose : 'steht', { laut, staerke: 2, bunt: l.akzent, u }); vorn(g, s, l, t, z, false);
     g.save(); g.globalAlpha *= 0.22 * p; g.fillStyle = '#000'; g.beginPath(); g.ellipse(ox, tisch + 10, gr * 0.42 * p, 20 * z, 0, 0, 7); g.fill(); g.restore();
     stosslinien(g, ox, tisch - gr * 0.4, gr * 0.5, auf / 0.4, l.akzent);
     g.save(); g.translate(ox, oy + gr * 0.5 - hops); g.scale(1 + platt, 1 - platt); g.translate(0, -gr * 0.5); aufkleber(g, b, s.icon, 0, 0, gr, dreh); if (LEBT.has(s.icon)) gesicht(g, 0, 0, gr, t, laut * 0.6, dreh); g.restore();

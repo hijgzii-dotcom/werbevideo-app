@@ -4,7 +4,7 @@ import { VORBILD } from './vorbild.js';
 import { ORT_NAMEN } from './orte.js';
 import { saubererBeat, istEmoji } from './skript.js';
 
-const POSEN = 'steht, geht, rennt, sitzt, schlaeft, denkt, zeigt, handy, erschrickt, muede, jubelt, schreit, wundert';
+const POSEN = 'steht, geht, rennt, sitzt, schlaeft, denkt, zeigt, handy, erschrickt, muede, jubelt, schreit, wundert, erklaert, zuckt, fluestert, daumen, tippt, wischt, kocht, putzt (Zähne), oeffnet (Tür), liest, traegt, sucht, lauscht, telefoniert, friert, schwitzt, weint, lacht, niest, gaehnt';
 const MINDESTENS = 9;
 
 export function auftrag(thema, sprache) {
@@ -30,13 +30,13 @@ JEDE ZEILE: stimme | bild | text
 stimme: laut (normal), staunt, leise (Geheimnis, höchstens einmal), frage (Zuschauer ruft dazwischen), jammern (Gedanke der Hauptfigur)
 bild, genau so geschrieben:
 - Person geht, kueche   (Haltung: ${POSEN}; danach der Ort: ${ORT_NAMEN.join(', ')})
-- Person haelt 🔑, kueche   (genau 1 Emoji in der Hand)
+- Person haelt 🔑, kueche   (genau 1 Emoji in der Hand, genauso: isst 🍕 und trinkt ☕)
 - Symbol 🚪   (genau das Ding aus dem Satz; "Symbol nein 🚪" streicht es durch)
 - Ablauf 👀 🧠 🗑️   (2 bis 3 Emojis, erst das eine, dann das andere)
 - Gegen 🐘 > 🐜   (Zeichen: < > = ≠ vs)
 - Zahl 70 %   (nur wenn der Satz diese Zahl sagt)
 - Farbtafeln   (nur bei genau 3 ganz kurzen Sätzen)
-Die Person ist in mehr als der Hälfte der Zeilen zu sehen und tut, was der Satz sagt. Der Ort bleibt gleich, solange die Szene dort spielt. Nie zweimal hintereinander das gleiche Bild.
+Die Person ist in mehr als der Hälfte der Zeilen zu sehen und tut, was der Satz sagt, am besten eine echte Handlung statt nur zeigen. Der Ort bleibt gleich, solange die Szene dort spielt. Nie zweimal hintereinander das gleiche Bild.
 
 BEISPIEL FÜR TON UND FORMAT (nicht abschreiben):
 ${VORBILD.thema[sprache].split('\n').slice(0, 11).join('\n')}

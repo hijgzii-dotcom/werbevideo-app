@@ -8,6 +8,7 @@ import { dinge, verneint, haltung } from './bildwoerter.js';
 import { kommtVor } from './scout.js';
 import { saetzeVon } from './sprechtext.js';
 import { LEUTE_POSEN as POSEN } from './leute.js';
+import { ZEIGT_TAT } from './taten.js';
 import { ORT_NAMEN } from './orte.js';
 import { abgeschrieben } from './vorbild.js';
 import { schreibePower } from './schreiber.js';
@@ -102,7 +103,7 @@ export const bildKatalog = () => `"stimme" ist "laut" (normal), "staunt" (Fragen
 Zu jeder Szene gehört ein "bild". Es zeigt genau das Ding oder die Handlung, von der der Satz spricht (Tippen = ⌨️, nicht 📌). Sieht man in der Zeile einen Menschen etwas tun, nimm die Person. Spricht sie von einem Ding, nimm das Symbol von genau diesem Ding. Wechsle ständig ab, nie zweimal hintereinander das gleiche:
 - Symbol, 1 Emoji groß, bis zu 2 klein: {"art":"icon","icon":"🧠","icons":["⚡"],"effekt":"puls"}   Sagt der Satz, dass etwas NICHT da ist oder NICHT schuld ist, dazu "nein":true, dann wird es durchgestrichen.   effekt: ${EFFEKTE.map(e => `"${e}"`).join(', ')}
 - Gezeichnete Person an einem Ort, für etwa die Hälfte der Szenen: {"art":"figur","pose":"geht","ort":"kueche"}   Sie tut genau das, was der Satz sagt.
-  pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
+  pose: "steht", "geht", "rennt", "sitzt", "schlaeft", "denkt", "zeigt", "haelt" (dazu "haelt":"🔑", genau 1 Emoji in der Hand), "handy", "erschrickt", "muede", "jubelt", "schreit", "wundert", "erklaert", "zuckt" (weiß es nicht), "fluestert", "daumen", "isst" und "trinkt" (dazu "haelt" mit dem Essen oder Getränk), "tippt" (am Laptop), "wischt", "kocht", "putzt" (Zähne), "oeffnet" (eine Tür), "liest", "traegt", "sucht", "lauscht", "telefoniert", "friert", "schwitzt", "weint", "lacht", "niest", "gaehnt"; nimm wenn möglich eine echte Handlung statt "zeigt"; nur bei Training auch "liegestuetz", "zittert" (mit "staerke" 0 bis 10 für die Muskeln)
   ort: ${ORT_NAMEN.map(o => `"${o}"`).join(', ')}   ("flur" hat eine Tür, die aufgeht, "kopf" ist das Innere vom Gehirn). Der Ort passt zum Satz und bleibt gleich, solange die Geschichte dort spielt. Passt keiner, lass "ort" weg.
 - Zahl aus den Quellen, die im selben Satz gesagt wird, größer als 3: {"art":"zahl","wert":70,"einheit":"%"}
 - Kalender, der Tage hochzählt: {"art":"kalender","tage":30}
@@ -203,7 +204,7 @@ export function saubererBeat(s) {
   if (b.art === 'figur') {
     const haelt = istEmoji(String(b.haelt ?? '')) ? emoji(b.haelt) : null, pose = POSEN.includes(b.pose) ? b.pose : 'steht';
     bild = { art: 'figur', pose: haelt && pose === 'steht' ? 'haelt' : pose === 'haelt' && !haelt ? 'zeigt' : pose, staerke: Math.max(0, Math.min(10, zahl(b.staerke) ?? 2)) };
-    if (ORT_NAMEN.includes(b.ort)) bild.ort = b.ort; if (haelt && bild.pose === 'haelt') bild.haelt = haelt;
+    if (ORT_NAMEN.includes(b.ort)) bild.ort = b.ort; if (haelt && ['haelt', 'isst', 'trinkt'].includes(bild.pose)) bild.haelt = haelt;
   }
   else if (b.art === 'zahl') bild = !zahlGesagt(zahl(b.wert), text) ? null : { art: 'zahl', wert: zahl(b.wert), einheit: kurz(b.einheit, 10) };
   else if (b.art === 'kalender') bild = { art: 'kalender', tage: Math.max(1, Math.min(9999, Math.round(zahl(b.tage) ?? 30))) };
@@ -239,7 +240,7 @@ export function schlauereBilder(szenen, sprache) {
       if (da.length && !da.some(d => d.icon === b.icon) && (da[0].betont || NICHTSSAGEND.has(b.icon))) b = { ...b, icon: da[0].icon, icons: b.icons.filter(x => x !== da[0].icon) };
       const ding = da.find(d => d.icon === b.icon); if (ding) { const { nein, ...rest } = b; b = verneint(s.text, ding.wort, sprache) ? { ...rest, nein: true } : rest; }
     }
-    if (b?.art === 'figur' && ['steht', 'zeigt', 'denkt', 'sitzt'].includes(b.pose)) { const p = haltung(s.text, sprache); if (p && s.stimme !== 'jammern') b = { ...b, pose: p }; }
+    if (b?.art === 'figur' && ['steht', 'zeigt', 'denkt', 'sitzt', 'erklaert', 'muede', 'jubelt'].includes(b.pose)) { const p = haltung(s.text, sprache); if (p && s.stimme !== 'jammern' && (b.pose !== 'jubelt' || ZEIGT_TAT.has(p))) b = { ...b, pose: p }; }
     return b === s.bild ? s : { ...s, bild: b };
   });
 }
@@ -248,7 +249,7 @@ function ohneLeere(szenen) {
   szenen.forEach((s, i) => {
     if (s.bild || s.text.split(/\s+/).length < 4) return;
     const daneben = [szenen[i - 1], szenen[i + 1]].map(x => x?.bild?.pose);
-    s.bild = { art: 'figur', pose: (s.stimme === 'staunt' ? ['steht', 'zeigt', 'erschrickt'] : ['zeigt', 'steht', 'schreit']).find(p => !daneben.includes(p)), staerke: 2 };
+    s.bild = { art: 'figur', pose: (s.stimme === 'staunt' ? ['zuckt', 'denkt', 'erschrickt'] : ['erklaert', 'zeigt', 'steht']).find(p => !daneben.includes(p)), staerke: 2 };
   });
   return szenen;
 }
@@ -345,13 +346,13 @@ export function strenger(szenen, sprache) {
   const posen = {};
   gut.forEach((s, i) => {
     if (s.bild?.art !== 'figur' || s.stimme === 'frage' || (posen[s.bild.pose] = (posen[s.bild.pose] || 0) + 1) <= 2) return;
-    const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), neu = ['steht', 'jubelt', 'schreit', 'denkt', 'zeigt'].filter(p => p !== s.bild.pose && !daneben.includes(p) && (p !== 'jubelt' || /!/.test(s.text))).sort((a, b) => (posen[a] || 0) - (posen[b] || 0))[0];
+    const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), neu = ['erklaert', 'steht', 'jubelt', 'zuckt', 'denkt', 'daumen', 'zeigt'].filter(p => p !== s.bild.pose && !daneben.includes(p) && (!['jubelt', 'daumen'].includes(p) || /!/.test(s.text)) && (p !== 'zuckt' || !/!/.test(s.text))).sort((a, b) => (posen[a] || 0) - (posen[b] || 0))[0];
     if (['zeigt', 'steht', 'denkt'].includes(s.bild.pose) && neu) { posen[neu] = (posen[neu] || 0) + 1; s.bild = { ...s.bild, pose: neu }; }
   });
   const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
-    const pose = ['zeigt', 'steht', 'denkt', 'schreit'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
+    const pose = ['erklaert', 'zeigt', 'steht', 'denkt'].find(p => p !== s.bild.pose && p !== bildName(gut[i + 1]));
     s.bild = { art: 'figur', pose, staerke: s.bild.staerke ?? 2, ...(s.bild.ort ? { ort: s.bild.ort } : {}) };
   });
   return gut;
