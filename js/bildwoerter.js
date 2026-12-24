@@ -173,7 +173,8 @@ const LISTE = `🚪|door doors|tür türen
 💬|comments|kommentare
 🫙|jar jars|glas marmeladenglas
 🧺|laundry washing|wäsche waschmaschine
-🛡️|shield|schild
+🪧|sign|schild plakat
+🛡️|shield|schutzschild
 🗡️|sword swords|schwert schwerter
 🧭|compass needle north|kompass nadel norden
 🪢|rope ropes knot|seil seile knoten

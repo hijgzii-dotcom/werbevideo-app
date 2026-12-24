@@ -100,7 +100,7 @@ let probeUrl = null;
 async function sprichProbe({ sprich, key, id, name, knopf, status, ton, danach }) {
   knopf.disabled = true; const seit = Date.now(), zeig = () => { status.textContent = `${name} wird aufgenommen … ${Math.round((Date.now() - seit) / 1000)} Sekunden`; }, uhr = setInterval(zeig, 1000); zeig();
   try {
-    const stil = $('#videoStil').value, sprache = $('#videoSprache').value, probe = PROBE[sprache], { ton: teile, rate } = await sprich(probe, { key, stimme: id, art: stil, sprache, geduld: 60000, stimmen: probe.map(() => (stil === 'power' ? 'laut' : 'ruhig')) });
+    const stil = $('#videoStil').value === 'ruhig' ? 'ruhig' : 'power', sprache = $('#videoSprache').value, probe = PROBE[sprache], { ton: teile, rate } = await sprich(probe, { key, stimme: id, art: stil, sprache, geduld: 60000, stimmen: probe.map(() => (stil === 'power' ? 'laut' : 'ruhig')) });
     clearInterval(uhr); if (probeUrl) URL.revokeObjectURL(probeUrl);
     ton.src = probeUrl = URL.createObjectURL(alsWav(teile, rate)); ton.classList.remove('versteckt'); status.textContent = `Das ist ${name}. ${danach}`;
     ton.play().catch(() => {}); // sonst tippt man selbst auf Abspielen

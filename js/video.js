@@ -6,11 +6,13 @@ import { sprichHauptstimme } from './hauptstimmen.js';
 import { tonAusDatei } from './eigenerton.js';
 import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
+import { gestalteTypo, zeichneTypo, ladeSchriftTypo } from './typo.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { legeAuf } from './takt.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
+export const imTakt = stil => stil === 'power' || stil === 'typo'; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
 // ---------- Zeitplan
@@ -53,7 +55,7 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   if (takt.drop > plan.dauer - 2) takt.drop = null;
   const puls = new Float32Array(plan.huelle.length); let j = -1;
   for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
-  return gestalte({ stil: 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  return (skript.stil === 'typo' ? gestalteTypo : gestalte)({ stil: skript.stil === 'typo' ? 'typo' : 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
 function aufTakt(t, { schlaege }) {
@@ -149,7 +151,7 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
-  const male = plan.stil === 'power' ? zeichnePower : zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
+  const male = { power: zeichnePower, typo: zeichneTypo }[plan.stil] || zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
   try {
     for (let i = 0; i < gesamt; i++) {
       if (abbruch?.aborted) throw new Error('Abgebrochen.');
@@ -167,7 +169,7 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
 const mitBetonung = text => { const s = []; for (const w of zerlege(text)) (s[w.satz] ||= []).push(w.betont && /\p{L}{4}/u.test(w.wort) && !/\d/.test(w.wort) ? w.wort.toUpperCase() : w.wort); return s.filter(Boolean).map(x => x.join(' ')); };
 
 // Die Sätze, wie sie gesprochen werden, je Szene
-const saetzeJe = skript => skript.szenen.map(s => (skript.stil === 'power' ? saetzeVon(s.text) : saetzeAus(s.text)));
+const saetzeJe = skript => skript.szenen.map(s => (imTakt(skript.stil) ? saetzeVon(s.text) : saetzeAus(s.text)));
 export const sprechtext = skript => saetzeJe(skript).flat().map(s => sprechbar(s, skript.sprache)).join('\n');
 
 // datei: fertige Aufnahme aus einer anderen App.
@@ -187,16 +189,16 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
 const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {
-  const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
+  const power = imTakt(skript.stil), typo = skript.stil === 'typo', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
   if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
   melde('Stimme wird vorbereitet …');
   const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
   gestoppt.catch(() => {});
   const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
   const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
-  if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
+  if (power) await (typo ? ladeSchriftTypo() : ladeSchriftPower()); // Zeilenumbruch braucht die echte Schrift
   const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde('Bilder und Musik werden vorbereitet …');
-  const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
+  const [bilder, puffer] = await Promise.all(power ? [ladePower(typo ? plan.szenen.map(s => ({ bild: { icons: s.zeichen } })) : plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
   return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von } : {}), ...wer };
 }

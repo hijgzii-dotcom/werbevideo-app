@@ -7,7 +7,7 @@ export const STANDARD = {
   zweiteKIandererAnbieter: true,
   land: 'DE', // Wohnland: Produktsuche, Preise, Google Trends (siehe laender.js)
   videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
-  videoStil: 'power',
+  videoStil: 'wechsel', // 'power', 'typo', 'wechsel' (beide abwechselnd) oder 'ruhig'
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
   hauptstimmen: [], // bis zu 8: { dienst, id, name, sprache }, siehe hauptstimmen.js
   googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md
@@ -27,6 +27,11 @@ export const googleZugang = () => { const e = ladeEinstellungen(); return e.goog
 // Wann hat welche Hauptstimme zuletzt gesprochen? So wechseln sie sich ab.
 export const ladeStimmenZeit = () => lies(K.stimmen, {});
 export const merkeStimmenZeit = kennung => schreib(K.stimmen, { ...ladeStimmenZeit(), [kennung]: Date.now() });
+// Welcher Stil ist jetzt dran? Bei „abwechselnd“ immer der andere als beim letzten Video.
+export const naechsterStil = () => {
+  const { videoStil } = ladeEinstellungen(); if (videoStil !== 'wechsel') return videoStil === 'typo' ? 'typo' : 'power';
+  const neu = localStorage.getItem('wva.letzterStil') === 'power' ? 'typo' : 'power'; localStorage.setItem('wva.letzterStil', neu); return neu;
+};
 export const schonBenutzt = () => localStorage.getItem(K.einst) != null;
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);

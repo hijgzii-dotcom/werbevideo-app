@@ -7,6 +7,7 @@
 | piper_phonemize | Text in Laute | MIT, enthält espeak-ng (GPL-3.0-or-later) | https://github.com/rhasspy/piper-phonemize, https://github.com/espeak-ng/espeak-ng |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
+| Anton (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/googlefonts/AntonFont |
 | DM Serif Display Italic | Schrift | OFL-1.1 | https://github.com/googlefonts/dm-fonts |
 
 Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
