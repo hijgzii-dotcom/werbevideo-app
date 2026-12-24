@@ -41,6 +41,44 @@ laut | Person jubelt, kopf | Dein Kopf ist nicht *kaputt.* Er räumt nur auf.
 laut | Symbol 💬 | Was hast *du* zuletzt vergessen? Schreib es in die *Kommentare!*
 laut | Person handy, strasse | Und *schick* das jemandem, der immer alles vergisst!`,
   },
+  mitmachen: {
+    en: `laut | Person zeigt | Look *down* for a second.
+laut | Symbol 👃 | See that? That is your *nose.*
+laut | Person erschrickt | It was there the *whole* time.
+jammern | Person wundert | “Why did I *never* notice?”
+laut | Symbol 🧠 | Your brain *deletes* it.
+frage | Person wundert | “It does *what?*”
+laut | Person zeigt, kopf | It cuts your nose *out* of the picture. All day.
+laut | Symbol 👕 | Same with your *shirt.* Can you feel it now?
+laut | Person denkt | A second ago you *couldn't.*
+frage | Person wundert | “Okay … but *why* hide it?”
+laut | Ablauf 👀 🧠 🗑️ | Your eyes see *way* too much.
+laut | Person zeigt, kopf | So your brain throws out what never *changes.*
+laut | Person sitzt, buero | Like the *mess* on your desk.
+laut | Symbol 🔁 | See it every day … and it is *gone.*
+laut | Person rennt, strasse | But a ball flying at you? *That* gets through!
+leise | Person jubelt | Sorry … now you see your nose *again.*
+laut | Symbol 💬 | What else do you *never* notice? Write it in the *comments!*
+laut | Person handy, strasse | And *send* this to someone to ruin their day!`,
+    de: `laut | Person zeigt | Schau mal kurz nach *unten.*
+laut | Symbol 👃 | Siehst du das? Das ist deine *Nase.*
+laut | Person erschrickt | Die war die *ganze* Zeit da.
+jammern | Person wundert | „Warum hab ich die *nie* bemerkt?“
+laut | Symbol 🧠 | Dein Gehirn *löscht* sie.
+frage | Person wundert | „Es macht *was?*“
+laut | Person zeigt, kopf | Es schneidet deine Nase aus dem *Bild.* Den ganzen Tag.
+laut | Symbol 👕 | Genau wie dein *Shirt.* Spürst du es jetzt?
+laut | Person denkt | Vor einer Sekunde *nicht.*
+frage | Person wundert | „Okay … aber *warum* macht es das?“
+laut | Ablauf 👀 🧠 🗑️ | Deine Augen sehen viel zu *viel.*
+laut | Person zeigt, kopf | Also wirft dein Gehirn weg, was immer *gleich* bleibt.
+laut | Person sitzt, buero | Wie das *Chaos* auf deinem Tisch.
+laut | Symbol 🔁 | Du siehst es jeden Tag … und dann ist es *weg.*
+laut | Person rennt, strasse | Aber ein Ball, der auf dich *zufliegt?* Der kommt durch!
+leise | Person jubelt | Sorry … jetzt siehst du deine Nase *wieder.*
+laut | Symbol 💬 | Was bemerkst *du* sonst nie? Schreib es in die *Kommentare!*
+laut | Person handy, strasse | Und *schick* das jemandem, um ihm den Tag zu verderben!`,
+  },
   werbung: {
     en: `laut | Person sitzt, buero | You eat lunch at your *desk.*
 laut | Person zeigt, buero | You wipe the crumbs *away.*

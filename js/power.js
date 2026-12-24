@@ -102,7 +102,7 @@ export function ladeSchriftPower() {
   return schrift ||= Promise.all([['WvaBreit', 'archivo-breit-900.woff2'], ['WvaZitat', 'dm-serif-italic.woff2']].map(async ([name, datei]) => { document.fonts.add(await new FontFace(name, `url(${lib(datei)})`).load()); })).catch(e => { schrift = null; throw e; });
 }
 export async function ladePower(szenen) {
-  const alle = [...new Set(['🔥', '❓', ...szenen.flatMap(s => [s.bild?.icon, s.bild?.haelt, ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
+  const alle = [...new Set(['🔥', '❓', ...szenen.flatMap(s => [s.bild?.icon, s.bild?.icon2, s.bild?.haelt, ...(s.bild?.icons || [])])].filter(e => e && istEmoji(e)))], bilder = new Map();
   await Promise.all(alle.map(async e => {
     const c = flaeche(640, 640), g = c.getContext('2d'), b = await holeSymbol(e);
     if (b) g.drawImage(b, 0, 0, 640, 640); else { g.font = '480px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 320, 340); }
@@ -165,7 +165,31 @@ const BILDER = {
     if (!s.icons?.length && zwei > 0) for (const v of [-1, 1]) { g.save(); g.globalAlpha *= 0.6; aufkleber(g, b, s.icon, x + v * 330 * z * zwei, y + 60 * z + 20 * Math.sin(t * 7 + v), gr * 0.62 * zwei, v * 0.22); g.restore(); }
     symbol(g, b, s.icon, l.akzent, x + dx + 20 * z, y + dy + 20 * z, gr * sk, dreh); // Schatten wie bei einem Aufkleber
     aufkleber(g, b, s.icon, x + dx, y + dy, gr * sk, dreh);
+    if (s.nein) { // durchgestrichen: Der Satz sagt, dass es das nicht ist
+      const p = beide((u - 0.32) / 0.16), r = gr * 0.56;
+      if (p > 0) for (const [farbe, dicke] of [['#ffffff', 74], [ROT, 50]]) { g.save(); g.translate(x, y); g.strokeStyle = farbe; g.lineCap = 'round'; g.lineWidth = dicke * z; g.beginPath(); g.arc(0, 0, r, -0.78, -0.78 + 2 * Math.PI * p); g.stroke(); if (p > 0.5) strich(g, dicke * z, [-r * 0.7, -r * 0.7], [-r * 0.7 + 1.4 * r * (2 * p - 1), -r * 0.7 + 1.4 * r * (2 * p - 1)]); g.restore(); }
+      return;
+    }
     (s.icons || []).forEach((k, i) => { const p = feder((u - 0.3 - i * 0.18) / 0.25), w = -2.35 + i * 1.55; aufkleber(g, b, k, x + Math.cos(w) * 345 * z, y + Math.sin(w) * 315 * z + 12 * Math.sin(t * 7 + i), 215 * z * p, 0.14 * Math.sin(t * 9 + i * 2)); });
+  },
+  // Erst das eine, dann das andere: Die Symbole kommen nacheinander, dazwischen wächst ein Pfeil.
+  kette(g, s, l, u, d, b, t, laut, x, y, z) {
+    const n = s.icons.length, gr = (n === 2 ? 350 : 290) * z, schritt = (n === 2 ? 250 : 312) * z, takt = Math.min(0.55, d * 0.7 / n), hoch = n === 2 ? 0 : 135 * z, ort = i => [x + (i - (n - 1) / 2) * schritt * (n === 2 ? 2 : 1), y + (i % 2 ? hoch : -hoch)];
+    g.save(); g.strokeStyle = g.fillStyle = l.akzent; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < n - 1; i++) {
+      const p = aus((u - (i + 0.55) * takt) / 0.2); if (p <= 0) continue;
+      const [ax, ay] = ort(i), [bx, by] = ort(i + 1), w = Math.atan2(by - ay, bx - ax), lang = Math.hypot(bx - ax, by - ay), von = gr * (n === 2 ? 0.52 : 0.5), bis = von + (lang - 2 * von) * p, weit = Math.max(bis, von + 1);
+      g.save(); g.translate(ax, ay); g.rotate(w); strich(g, 24, [von, 0], [weit, 0]); strich(g, 24, [weit - 34, -34], [weit, 0], [weit - 34, 34]); g.restore();
+    }
+    g.restore();
+    s.icons.forEach((e, i) => { const [ex, ey] = ort(i), v = u - i * takt, p = feder(v / 0.26); stosslinien(g, ex, ey, gr * 0.5, v / 0.4, l.akzent, 10); aufkleber(g, b, e, ex, ey + 8 * Math.sin(t * 6 + i * 2), gr * p * (1 + 0.06 * laut), 0.05 * Math.sin(t * 5 + i * 2)); });
+  },
+  // Zwei Dinge gegeneinander. Bei < und > ist eins davon deutlich größer.
+  gegen(g, s, l, u, d, b, t, laut, x, y, z) {
+    const gross = { '>': [1.1, 0.68], '<': [0.68, 1.1] }[s.zeichen] || [1, 1];
+    [[s.icon, -1, 0], [s.icon2, 1, 0.22]].forEach(([e, v, spaet], i) => { const p = feder((u - spaet) / 0.28); aufkleber(g, b, e, x + v * (262 * z + 420 * (1 - p)), y + 10 * Math.sin(t * 6 + i * 3), 360 * z * gross[i] * Math.min(1.1, 0.5 + 0.5 * p), v * 0.07 + 0.04 * Math.sin(t * 5 + i)); });
+    const p = feder((u - 0.42) / 0.24); if (p <= 0) return;
+    g.save(); g.translate(x, y); g.scale(p, p); g.rotate(-0.06); g.fillStyle = l.kasten; g.beginPath(); g.arc(0, 0, 92 * z, 0, 7); g.fill(); g.fillStyle = l.kastenText; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${(s.zeichen === 'vs' ? 78 : 118) * z}px ${SCHRIFT}`; g.fillText(s.zeichen === 'vs' ? 'VS' : s.zeichen, 0, 6 * z); g.restore();
   },
   zahl(g, s, l, u, d, b, t, laut, x, y, z) { // fertig gezählt, wenn die Zahl ausgesprochen wird
     const lang = Math.max(0.5, s.bis || Math.min(1.1, d * 0.6)), p = beide(u / lang) ** 0.8, voll = nf(s.wert, s) + prozent(s), gr = Math.min(400 * z, 940 / breite(voll, 1)), ende = klemm((u - lang) / 0.25);
@@ -251,7 +275,7 @@ function maleSzene(g, plan, nr, t, bilder, l) {
     const zitat = istZitat(s), bunt = [DUNKEL, HELL, ROT, plan.flaechen[1].grund].filter(f => f !== l.grund && f !== l.tinte); // nie in Schriftfarbe, sonst sehen Splitter wie Satzzeichen aus
     if (!zitat && knall >= 0) splitter(g, W / 2, s.knallY, knall, bunt, nr, 26, 1.25); // hinter der Grafik, damit nichts vor dem Gesicht fliegt
     if (s.bild) { // Die Grafik tanzt: Bei jedem Schlag hüpft sie und kippt abwechselnd nach links und rechts. In langen Szenen springt sie zusätzlich näher heran.
-      const kraft = s.bild.ort ? 0.3 : ['zahl', 'kurve'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
+      const kraft = s.bild.ort ? 0.3 : ['zahl', 'kurve', 'kette', 'gegen'].includes(s.bild.art) ? 0.4 : 1, p = puls * kraft, nah = feder((u - (s.bild.sprung ?? 1e9)) / 0.28);
       g.save(); g.translate(W / 2 + seite * 20 * p, s.bildY - 34 * p); g.rotate(seite * 0.065 * p + 0.05 * nah * kraft * (nr % 2 ? 1 : -1)); g.scale((1 + 0.12 * p) * (1 + 0.12 * nah), (1 + 0.05 * p) * (1 + 0.12 * nah));
       BILDER[s.bild.art](g, s.bild, l, u, d, bilder, t, laut, 0, 0, s.bildZoom); g.restore();
       if (s.bild.sprung != null) splitter(g, W / 2, s.bildY, u - s.bild.sprung, bunt, nr + 70, 18, 1.2);
@@ -286,7 +310,7 @@ export function gestalte(plan) {
       const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? 560 : 1000, zitat);
       const oben = !zitat && s.bild && !s.bild.ort && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
-      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : 740, icon: 730, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: liegt(s.bild?.pose) ? 1.1 : 1.3 }[s.bild?.art] || 1.12);
+      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : 740, icon: s.bild?.nein ? 800 : 730, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: liegt(s.bild?.pose) ? 1.1 : 1.3, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
       let y = s.textY; for (const z of te.zeilen) { const h = z.gr * (z.betont ? 1.16 : 1.1); if (z.betont) { s.knallY = y + h / 2; break; } y += h; } // hier platzen die Splitter
     }
     if (s.bild?.art === 'zahl' && s.stoesse[0]) s.bild = { ...s.bild, bis: s.stoesse[0] - s.start };

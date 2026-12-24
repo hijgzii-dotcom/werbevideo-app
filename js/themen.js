@@ -99,9 +99,10 @@ teilen 0 bis 10: 10 = man schickt es sofort einem Freund ("das bist du!"), 0 = k
 passend 0 bis 10: wie gut sich die Antwort mit einfachen Grafiken zeigen lässt.
 wissen 0 bis 10: 10 = klare Wissensfrage mit eindeutiger Antwort, 0 = Unterhaltung, Anleitung oder Meinung.
 suchbegriff: 2 bis 4 Wörter, so wie jemand auf TikTok danach sucht.
+wiki: Titel des Wikipedia-Artikels, in dem die Antwort steht (zum Beispiel ${en ? '"Earworm" für "Why songs get stuck in your head"' : '"Ohrwurm" für "Warum bleiben Lieder im Kopf"'}).
 herkunft: "A", "B", "C", "D" oder "E".
 nr_a: die Nummer aus Liste A, wenn die Idee genau dieses Thema behandelt, sonst null.
-Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","stil":"${stile[0]}","herkunft":"A","nr_a":3,"viral":7,"alltag":8,"staunen":7,"teilen":6,"passend":8,"wissen":9,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"${HOOK}"}]}
+Antworte exakt so: {"ideen":[{"thema":"...","suchbegriff":"...","wiki":"...","stil":"${stile[0]}","herkunft":"A","nr_a":3,"viral":7,"alltag":8,"staunen":7,"teilen":6,"passend":8,"wissen":9,"heikel":false,"idee":"was man im Video sieht, 1 bis 2 Sätze","hook":"${HOOK}"}]}
 heikel = true, wenn das Thema unter die Verbote fällt.
 
 LISTE A, Creator Search Insights von TikTok:

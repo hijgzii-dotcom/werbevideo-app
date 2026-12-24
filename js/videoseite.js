@@ -200,6 +200,7 @@ function zeigeFertig(entwurf, blob) {
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
+  if (skript.ohneGrund) karte.append(el('p', 'achtung', 'In den Quellen steht kein sicherer Grund. Das Video sagt das ehrlich, aber ein anderes Thema wäre stärker.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));
 
   const kannTeilen = inApp || (() => { try { return !!navigator.canShare?.({ files: [datei] }); } catch { return false; } })();
