@@ -15,6 +15,7 @@ teste('suche', async () => {
   // Beide Suchen antippen, App verlassen, Bildschirm aus, Tiefschlaf.
   await antworten(); await klick('#themenStart'); await tab('scout'); await klick('#start'); await warte(1500); bild('s2-beide-laufen');
   adb('shell', 'input', 'keyevent', 'KEYCODE_HOME'); const los = Date.now(); await warte(4000); await zeigeMeldungen('s3-meldung-laeuft'); await schlafe();
+  pruefe('Dienst läuft im Hintergrund', dienstLaeuft());
   const stand = () => js(`JSON.stringify({p:document.querySelector('#schritte').lastElementChild.textContent,t:document.querySelector('#themenSchritte').lastElementChild.textContent,netz:test.netz,seiten:test.seiten,sicht:document.visibilityState,laeuft:localStorage['wva.laufend']})`).then(JSON.parse);
   let s;
   for (let i = 0; i < 20; i++) { await warte(40000); s = await stand(); sag(`${Math.round((Date.now() - los) / 1000)} s · ${s.sicht} · Themen: ${s.t} · Produkte: ${s.p}`); if (s.laeuft === '[]') break; } // selten nachsehen, damit das Nachsehen die App nicht wach hält

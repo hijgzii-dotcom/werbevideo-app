@@ -35,7 +35,8 @@ export async function schlafe() {
 export async function wecke() { adb('shell', 'dumpsys', 'deviceidle', 'unforce'); adb('shell', 'dumpsys', 'battery', 'reset'); adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'); adb('shell', 'wm', 'dismiss-keyguard'); await warte(2000); }
 export async function zeigeMeldungen(name) { adb('shell', 'cmd', 'statusbar', 'expand-notifications'); await warte(3000); bild(name); adb('shell', 'cmd', 'statusbar', 'collapse'); await warte(1000); }
 export async function teste(name, tun) {
-  sag(`--- ${name}`);
+  sag(`--- ${name}`); adb('logcat', '-G', '16M');
   try { await tun(); } catch (e) { sag('FEHLER ' + e.stack); gut = false; try { bild(`fehler-${name}`); } catch { /* egal */ } }
-  fs.writeFileSync(`${AUS}/log-${name}.txt`, adb('logcat', '-d', '-t', '3000')); sag(gut ? 'ALLES OK' : 'NICHT BESTANDEN'); process.exit(gut ? 0 : 1);
+  const wichtig = /werbevideo|webview|chromium|AndroidRuntime|ActivityManager|deviceidle|\bam_/i;
+  fs.writeFileSync(`${AUS}/log-${name}.txt`, adb('shell', 'dumpsys', 'activity', 'exit-info', PAKET) + '\n' + adb('logcat', '-b', 'main,system,crash,events', '-d').split('\n').filter(z => wichtig.test(z)).slice(-6000).join('\n')); sag(gut ? 'ALLES OK' : 'NICHT BESTANDEN'); process.exit(gut ? 0 : 1);
 }
