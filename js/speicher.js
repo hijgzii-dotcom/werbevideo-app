@@ -1,5 +1,5 @@
 // Alles bleibt auf dem Gerät (localStorage). Kein Server, kein Konto.
-const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', themenTag: 'wva.themenTag', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
+const K = { einst: 'wva.einstellungen', log: 'wva.logbuch', letzter: 'wva.letzterScout', prov: 'wva.provisionen', insights: 'wva.insights', themen: 'wva.letzteThemen', usshop: 'wva.usshop', autoInsights: 'wva.autoInsights', themenTag: 'wva.themenTag', produktTag: 'wva.produktTag', laufend: 'wva.laufend', entwurf: 'wva.videoEntwurf', stimmen: 'wva.stimmenZeit' };
 
 export const STANDARD = {
   schluessel: { firecrawl: '', groq: '', openrouter: '', mistral: '', jina: '', apify: '', google: '', elevenlabs: '', huggingface: '' },
@@ -42,6 +42,12 @@ export const speichereAutoInsights = d => schreib(K.autoInsights, d);
 // Suchergebnisse von heute, damit eine zweite Suche am selben Tag kaum Punkte kostet. tag = Datum, Land und Sprache
 export const ladeThemenTag = tag => { const d = lies(K.themenTag, {}), leer = { tag, fragen: [], gesucht: [], quellen: [], luecken: {}, ideen: [] }; return d.tag === tag ? { ...leer, ...d } : leer; };
 export const speichereThemenTag = d => { try { schreib(K.themenTag, d); } catch { /* Speicher voll: dann wird beim nächsten Mal neu gesucht */ } };
+// Dasselbe für die Produktsuche: Die Webseiten von heute müssen nach einem Abbruch nicht noch einmal bezahlt werden.
+export const ladeProduktTag = tag => { const d = lies(K.produktTag, {}); return d.tag === tag ? d : { tag, seiten: {} }; };
+export const speichereProduktTag = d => { try { schreib(K.produktTag, d); } catch { /* Speicher voll: dann wird neu gesucht */ } };
+// Welche Suchen laufen gerade? Steht beim Öffnen noch etwas hier, hat das Handy die App mittendrin beendet.
+export const ladeLaufend = () => lies(K.laufend, []);
+export const merkeLaufend = (art, an) => schreib(K.laufend, [...ladeLaufend().filter(x => x !== art), ...(an ? [art] : [])]);
 export const ladeLetzteThemen = () => lies(K.themen, null);
 export const speichereLetzteThemen = t => schreib(K.themen, t);
 

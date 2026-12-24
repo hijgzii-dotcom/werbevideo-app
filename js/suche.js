@@ -3,22 +3,20 @@
 // 2. Jina als Reserve: einmaliges Startguthaben. r.jina.ai liest einzelne Seiten auch ohne Schlüssel.
 
 import { LAENDER } from './laender.js';
+import { hole, warte } from './netz.js';
 
 // Beide Dienste erlauben im Gratis-Tarif etwa 10 Suchen pro Minute.
 // Darum starten Suchen mit Abstand, und bei "zu schnell" (429) wird gewartet und wiederholt.
 const ABSTAND_MS = 6500;
 const WARTEN_429_MS = [20000, 40000];
 let naechsterStart = 0;
-const warte = ms => new Promise(r => setTimeout(r, ms));
 
 async function holeMitTempo(url, optionen) {
   for (let versuch = 0; ; versuch++) {
     const jetzt = Date.now(), start = Math.max(jetzt, naechsterStart);
     naechsterStart = start + ABSTAND_MS;
     if (start > jetzt) await warte(start - jetzt);
-    let r;
-    try { r = await fetch(url, optionen); }
-    catch { if (versuch >= 2) throw new Error('keine Verbindung'); await warte(3000 * (versuch + 1)); continue; } // Handynetz kurz weg
+    const r = await hole(url, optionen);
     if (r.status !== 429 || versuch >= WARTEN_429_MS.length) return r;
     await warte(WARTEN_429_MS[versuch]);
   }
@@ -97,7 +95,7 @@ export async function restPunkte(einstellungen) {
   const key = einstellungen.schluessel.firecrawl;
   if (!key) return null;
   try {
-    const r = await fetch('https://api.firecrawl.dev/v2/team/credit-usage', { headers: { Authorization: `Bearer ${key}` } });
+    const r = await fetch('https://api.firecrawl.dev/v2/team/credit-usage', { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20000) });
     const n = r.ok ? (await r.json()).data?.remainingCredits : null;
     return Number.isFinite(n) ? n : null;
   } catch { return null; }
@@ -105,7 +103,9 @@ export async function restPunkte(einstellungen) {
 
 // Liest eine einzelne Seite ohne Schlüssel (kostet kein Guthaben).
 export async function leseSeite(url, max = 8000) {
-  const r = await fetch(`https://r.jina.ai/${url}`, { headers: { Accept: 'text/plain', 'X-Retain-Images': 'none' } });
+  const lies = () => hole(`https://r.jina.ai/${url}`, { headers: { Accept: 'text/plain', 'X-Retain-Images': 'none' } }, 60000);
+  let r = await lies();
+  if (r.status === 429) { await warte(30000); r = await lies(); } // ohne Schlüssel sind etwa 20 Seiten pro Minute erlaubt
   if (!r.ok) throw new Error(`Seite nicht lesbar (${r.status})`);
   return (await r.text()).slice(0, max);
 }

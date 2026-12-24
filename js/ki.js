@@ -1,6 +1,8 @@
 // KI-Anbieter: Schlüssel bringt der Nutzer selbst mit.
 // Groq und OpenRouter erlauben Aufrufe direkt aus dem Browser (geprüft 2026-12-22).
 
+import { hole, warte } from './netz.js';
+
 export const ANBIETER = {
   // Nur nach dem eigenen Link (…/#google-ki): In Apps für andere Leute in der EU erlaubt Google nur bezahlte Schlüssel.
   // Gratis laut Berichten vom Okt. 2026: Flash ca. 20, Flash-Lite ca. 500 Anfragen am Tag. Jedes Modell hat sein eigenes Limit.
@@ -59,21 +61,6 @@ async function modelle(id, key, bilder) {
   if (!liste.length && ids.length) liste.push(ids[0]);
   if (!liste.length) throw new Error(`${a.name}: kein Modell verfügbar`);
   return (modellCache[merker] = liste);
-}
-
-const warte = ms => new Promise(r => setTimeout(r, ms));
-const GEDULD_MS = 120000;
-
-// fetch mit Zeitgrenze. Bricht das Handynetz kurz ab, wird es noch einmal versucht.
-async function hole(url, optionen = {}) {
-  for (let versuch = 0; ; versuch++) {
-    try { return await fetch(url, { ...optionen, signal: AbortSignal.timeout(GEDULD_MS) }); }
-    catch (e) {
-      if (e.name === 'TimeoutError') throw new Error('hat zu lange nicht geantwortet');
-      if (versuch >= 2) throw new Error('keine Verbindung');
-      await warte(3000 * (versuch + 1));
-    }
-  }
 }
 
 function anfrageText(id, gruppe, nachrichten, json, temperatur) {
@@ -148,7 +135,7 @@ export async function frageKI(einstellungen, nachrichten, { json = true, tempera
       }
     } catch (e) { fehler.push(e.message); }
   }
-  if (fehler.length && fehler.every(f => /keine Verbindung|Verbindung abgebrochen/.test(f))) throw new Error('Dein Handy hatte keine Verbindung zur KI. Prüfe dein Internet, lass die App offen und versuch es noch einmal.');
+  if (fehler.length && fehler.every(f => /keine Verbindung|Verbindung abgebrochen/.test(f))) throw new Error('Dein Handy hatte keine Verbindung zur KI. Prüfe dein Internet und versuch es noch einmal.');
   throw new Error('Keine KI hat geantwortet. ' + [...new Set(fehler)].join(' | '));
 }
 

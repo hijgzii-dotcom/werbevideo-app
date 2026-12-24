@@ -10,7 +10,7 @@ import { DIENSTE, HOECHSTENS, kennung } from './hauptstimmen.js';
 import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
 import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
-import { langeArbeit, inApp, APK, akkuEinstellung } from './handyapp.js';
+import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -189,8 +189,8 @@ function pruefeSchluessel() {
   if (!s.firecrawl && !s.jina) fehlt.push('Firecrawl (Suche)');
   if (!s.groq && !s.openrouter && !s.mistral && !S.googleZugang()) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
-  $('#start').disabled = fehlt.length > 0;
-  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#themenStart').disabled = $('#eigenesStart').disabled = fehlt.length > 0;
+  $('#start').disabled = fehlt.length > 0 || laufend.has('produkte');
+  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = fehlt.length > 0; $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
 }
 async function zeigeGuthaben() {
   const n = await restPunkte(S.ladeEinstellungen());
@@ -203,23 +203,53 @@ function zeigeZaehler() {
 }
 
 
-// ---------- Scout
-$('#start').addEventListener('click', async () => {
-  const knopf = $('#start'); knopf.disabled = true; knopf.textContent = 'Sucht …';
-  $('#fortschritt').classList.remove('versteckt'); $('#schritte').replaceChildren(); $('#ergebnis').replaceChildren();
-  const melde = t => { $('#schritte').append(el('li', null, t)); };
+// ---------- Eine Suche starten: läuft in der Android-App auch im Hintergrund und meldet sich mit dem Ergebnis.
+const suchen = {
+  produkte: { titel: 'Produkte suchen', knopf: '#start', kasten: '#fortschritt', schritte: '#schritte', ergebnis: '#ergebnis' },
+  themen: { titel: 'Themen suchen', knopf: '#themenStart', kasten: '#themenFortschritt', schritte: '#themenSchritte', ergebnis: '#themenErgebnis' },
+};
+const laufend = new Set();
+const melder = art => t => $(suchen[art].schritte).append(el('li', null, t));
+
+// tun(melde) sucht und speichert, zeige(ergebnis) baut die Liste, meldung(ergebnis) ist der Text für die Benachrichtigung, altes() das letzte gespeicherte Ergebnis.
+async function starteSuche(art, { tun, zeige, meldung, altes }) {
+  if (laufend.has(art)) return;
+  const { titel, knopf, kasten, schritte, ergebnis } = suchen[art], melde = melder(art);
+  const wartet = laufend.size > 0; laufend.add(art); S.merkeLaufend(art, true); pruefeSchluessel();
+  $(knopf).textContent = 'Sucht …'; $(kasten).classList.remove('versteckt'); $(schritte).replaceChildren(); $(ergebnis).replaceChildren();
+  if (inApp) melde('Du kannst die App verlassen oder den Bildschirm ausschalten, die Suche läuft weiter und meldet sich. Wisch die App nur nicht weg.');
+  if (wartet) melde('Wartet, bis die andere Suche fertig ist …');
   try {
-    const erg = await langeArbeit('Produkte suchen', sag => starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), t => { melde(t); sag(t); }, leseInsights(S.ladeInsights())));
+    zeige(await nacheinander(titel, sag => tun(t => { melde(t); sag(t); }), meldung));
+  } catch (e) {
+    melde('Fehler: ' + e.message);
+    const alt = altes(); if (alt) { melde('Unten steht das letzte Ergebnis.'); zeige(alt); }
+  } finally { laufend.delete(art); S.merkeLaufend(art, false); $(knopf).textContent = titel; pruefeSchluessel(); zeigeGuthaben(); }
+}
+
+// Hat das Handy die App mitten in der Suche beendet, sagt die App das beim nächsten Öffnen, statt still nichts zu zeigen.
+function zeigeAbbruch() {
+  for (const art of S.ladeLaufend()) {
+    S.merkeLaufend(art, false); if (!suchen[art]) continue;
+    $(suchen[art].kasten).classList.remove('versteckt');
+    melder(art)(`Die letzte Suche wurde unterbrochen, weil die App geschlossen wurde. Tippe noch einmal auf „${suchen[art].titel}“. Webseiten, die heute schon gelesen wurden, kosten nicht noch einmal Punkte.${inApp ? ' Passiert das öfter, stell unter Einstellungen den Akku auf „Keine Beschränkungen“.' : ''}`);
+  }
+}
+
+// ---------- Scout
+$('#start').addEventListener('click', () => starteSuche('produkte', {
+  tun: async melde => {
+    const erg = await starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), melde, leseInsights(S.ladeInsights()));
     const gemerkt = S.ladeProvisionen();
     erg.alle = erg.alle.map(p => gemerkt[p.name.toLowerCase()] != null ? bewerte({ ...p, provisionBestaetigt: gemerkt[p.name.toLowerCase()] }) : p).sort((a, b) => b.punkte - a.punkte);
     erg.top = erg.alle.filter(x => !x.ausgeschlossen.length).slice(0, 3);
     S.speichereLetztenScout(erg);
     melde(`Fertig: ${erg.alle.length} Produkte bewertet.`);
-    zeigeErgebnis(erg);
-  } catch (e) {
-    melde('Fehler: ' + e.message);
-  } finally { knopf.textContent = 'Produkte suchen'; pruefeSchluessel(); zeigeGuthaben(); }
-});
+    return erg;
+  },
+  zeige: zeigeErgebnis, altes: S.ladeLetztenScout,
+  meldung: ({ alle, top }) => (top.length ? `${top.length === 1 ? 'Ein gutes Produkt' : `${top.length} gute Produkte`} gefunden: ${top.map(p => p.name).join(', ')}` : `Kein Produkt war gut genug (${alle.length} geprüft).`),
+}));
 
 function zeigeErgebnis(erg) {
   const box = $('#ergebnis'); box.replaceChildren();
@@ -332,18 +362,16 @@ $('#insightsBilder').addEventListener('change', async ev => {
   ev.target.disabled = false; ev.target.value = '';
 });
 
-$('#themenStart').addEventListener('click', async () => {
-  const knopf = $('#themenStart'); knopf.disabled = true; knopf.textContent = 'Sucht …';
-  $('#themenFortschritt').classList.remove('versteckt'); $('#themenSchritte').replaceChildren(); $('#themenErgebnis').replaceChildren();
-  const melde = t => { $('#themenSchritte').append(el('li', null, t)); };
-  try {
-    const erg = await langeArbeit('Themen suchen', sag => starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), t => { melde(t); sag(t); }));
+$('#themenStart').addEventListener('click', () => starteSuche('themen', {
+  tun: async melde => {
+    const erg = await starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde);
     S.speichereLetzteThemen(erg);
     melde(`Fertig: ${erg.ideen.length} Ideen bewertet.`);
-    zeigeThemen(erg);
-  } catch (e) { melde('Fehler: ' + e.message); }
-  finally { knopf.textContent = 'Themen suchen'; pruefeSchluessel(); zeigeGuthaben(); }
-});
+    return erg;
+  },
+  zeige: zeigeThemen, altes: S.ladeLetzteThemen,
+  meldung: ({ ideen }) => (ideen.length ? `${ideen.length === 1 ? 'Ein Thema' : `${Math.min(8, ideen.length)} Themen`} gefunden. Ganz oben: ${ideen[0].thema}` : 'Heute keine neuen Themen mehr gefunden.'),
+}));
 
 // Echte Zahl oder nur geschätzt? Das steht immer dabei.
 function gefragtText(t) {
@@ -405,7 +433,7 @@ function zeigeLogbuch() {
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
-nachLink();
+zeigeAbbruch(); nachLink();
 if (inApp) { $('#akkuKarte').classList.remove('versteckt'); $('#akkuAuf').addEventListener('click', akkuEinstellung); }
 if (!inApp && /Android/.test(navigator.userAgent)) { $('#apkKarte').classList.remove('versteckt'); $('#apkLink').href = APK; }
 starteEinrichtung(() => { ladeFormular(); pruefeSchluessel(); zeigeGuthaben(); });

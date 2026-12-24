@@ -42,6 +42,7 @@ jobs:
             python3 -m http.server 8000 > /dev/null 2>&1 &
             adb reverse tcp:8000 tcp:8000
             adb install android/app/build/outputs/apk/debug/app-debug.apk
+            timeout 1200 node android/test/suche.mjs
             timeout 1500 node android/test/hintergrund.mjs
       - name: Ergebnis in den Branch android-ergebnis legen
         if: always()

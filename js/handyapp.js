@@ -2,18 +2,27 @@
 const H = window.Handy;
 export const inApp = !!H;
 export const APK = './Werbevideo.apk';
-let tiefe = 0;
+let tiefe = 0, titelJetzt = '', texte = new Set(), reihe = Promise.resolve();
 
 // Führt eine lange Arbeit so aus, dass das Handy sie nicht abbricht. tun bekommt sag(text) für den Fortschritt.
 // In der Android-App läuft sie auch im Hintergrund, im Browser bleibt nur der Bildschirm an.
 // Gibt tun einen Text zurück, steht er am Ende in der Benachrichtigung.
 export async function langeArbeit(titel, tun) {
-  let wach = null, ende = 'Fertig'; if (!H) try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
-  if (H && !tiefe++) H.start(titel);
+  let wach = null, ende = ''; if (!H) try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
+  if (H && !tiefe++) { texte = new Set(); H.start(titelJetzt = titel); }
   const sag = text => { if (H) { const p = /(\d+) ?%/.exec(text), s = /(\d+) von (\d+)/.exec(text); H.fortschritt(text, p ? +p[1] : s ? Math.round(100 * s[1] / s[2]) : -1); } };
   try { const r = await tun(sag); if (typeof r === 'string') ende = r; return r; }
-  catch (e) { ende = `Hat nicht geklappt: ${e.message}`; throw e; }
-  finally { if (H && !--tiefe) H.ende(ende); try { await wach?.release(); } catch { /* egal */ } }
+  catch (e) { ende = `${titel} hat nicht geklappt: ${e.message}`; throw e; }
+  finally { if (ende) texte.add(ende); if (H && !--tiefe) H.ende([...texte].join('\n') || 'Fertig'); try { await wach?.release(); } catch { /* egal */ } }
+}
+
+// Suchen laufen nacheinander, weil sie sich die Gratis-Limits teilen. So kann man beide antippen und das Handy weglegen.
+// tun gibt das Ergebnis zurück, meldung macht daraus den Text für die Benachrichtigung.
+export async function nacheinander(titel, tun, meldung) {
+  const vorher = reihe; let frei; reihe = new Promise(ok => { frei = ok; });
+  if (H && tiefe) H.start(titelJetzt += ` + ${titel}`); // geht nur direkt nach dem Antippen, im Hintergrund darf kein Dienst starten
+  try { let erg; await langeArbeit(titel, async sag => { await vorher; erg = await tun(sag); return meldung(erg); }); return erg; }
+  finally { frei(); }
 }
 
 export const akkuEinstellung = () => H.akku();

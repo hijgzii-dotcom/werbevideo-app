@@ -2,6 +2,7 @@
 import { frageKI } from './ki.js';
 import { suche, wichtigsteStellen } from './suche.js';
 import { holeUsVerkaeufe, beliebtheitAusVerkauf } from './usshop.js';
+import { ladeProduktTag, speichereProduktTag } from './speicher.js';
 import { messeLuecke, inInsights, MONATE_EN } from './themen.js';
 import { LAENDER, landVon, themenLand, videoSprache, geld } from './laender.js';
 
@@ -207,11 +208,15 @@ export async function starteScout(einstellungen, logbuch, melde = () => {}, insi
   const anfragen = suchanfragen(kategorien, new Date(), land);
   // Läuft neben der Internetsuche her, weil das Lesen der Shop-Seiten gut eine Minute dauert.
   const usaLaeuft = usProdukte(einstellungen, kategorien, melde, z).catch(e => { melde(`US-Verkaufszahlen übersprungen: ${e.message}`); return []; });
-  const quellen = [];
+  const quellen = [], tag = ladeProduktTag(`${new Date().toISOString().slice(0, 10)} ${land}`);
   for (const [i, a] of anfragen.entries()) {
     melde(`Suche ${i + 1}/${anfragen.length}: ${a}`);
     try {
-      for (const [rang, q] of (await suche(einstellungen, a, { max: 3, land })).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
+      if (!tag.seiten[a]) {
+        const treffer = (await suche(einstellungen, a, { max: 3, land })).map(q => ({ ...q, inhalt: wichtigsteStellen(q.inhalt || '', 2 * ZEICHEN_SONST) }));
+        if (treffer.length) { tag.seiten[a] = treffer; speichereProduktTag(tag); }
+      }
+      for (const [rang, q] of (tag.seiten[a] || []).entries()) if (!quellen.some(x => x.url === q.url)) quellen.push({ ...q, rang });
     } catch (e) { melde(`Suche übersprungen: ${e.message}`); }
   }
   const ausUsa = await usaLaeuft;
