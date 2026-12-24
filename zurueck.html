@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Zurück zur App</title><link rel="stylesheet" href="styles.css"></head>
+<body><main><div class="karte"><h1>Verbunden</h1><p>Du kommst gleich zurück in die Werbevideo-App. Passiert nichts, tippe auf den Knopf.</p><a id="auf" class="gross" href="#">Zur App</a></div></main>
+<script>
+const code = new URLSearchParams(location.search).get('code') || '', ziel = `intent://zurueck?code=${encodeURIComponent(code)}#Intent;scheme=werbevideo;package=app.werbevideo.bot;end`;
+history.replaceState(null, '', location.pathname); document.getElementById('auf').href = ziel; location.href = ziel;
+</script></body></html>

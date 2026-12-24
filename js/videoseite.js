@@ -3,6 +3,7 @@ import { schreibeSkript } from './skript.js';
 import { baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
+import { langeArbeit, inApp, inGalerie, teile } from './handyapp.js';
 import { holeMusik, merkeSong, vergissSong, songInfo, songDatei } from './musik.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -38,19 +39,19 @@ const dateiname = thema => `${thema.toLowerCase().replace(/ä/g, 'ae').replace(/
 async function arbeite(tun, nochmal) {
   if (lauf) return;
   const steuer = lauf = new AbortController(), schritte = el('ol', 'schritte'), karte = el('div', 'karte');
-  karte.append(schritte, el('p', 'klein-text abstand', 'Lass die App offen, bis das Video fertig ist. Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.'));
+  karte.append(schritte, el('p', 'klein-text abstand', `${inApp ? 'Du kannst die App verlassen oder den Bildschirm ausschalten, sie arbeitet weiter und meldet sich. Wisch sie nur nicht weg.' : 'Lass die App offen, bis das Video fertig ist.'} Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.`));
   inhalt.replaceChildren(karte);
   // Prozentangaben überschreiben ihre eigene Zeile, statt die Liste zu füllen.
-  let art = '';
+  let art = '', sagHandy = () => {};
   const melde = t => {
-    if (steuer.signal.aborted) return;
+    if (steuer.signal.aborted) return; sagHandy(t);
     const neu = t.replace(/\d+/g, '#');
     if (neu === art) schritte.lastElementChild.textContent = t; else schritte.append(el('li', null, t));
     art = neu;
   };
-  try { await tun(melde, steuer.signal); } catch (e) {
+  try { return await langeArbeit(document.querySelector('#videoTitel').textContent, sag => { sagHandy = sag; return tun(melde, steuer.signal); }); } catch (e) {
     if (steuer.signal.aborted) return;
-    melde('Fehler: ' + (/fetch|network/i.test(e.message) ? 'Keine Verbindung. Prüfe dein Internet.' : e.message)); karte.append(knopf('gross', 'Noch einmal versuchen', nochmal));
+    melde('Fehler: ' + (/fetch|network/i.test(e.message) ? 'Keine Verbindung. Prüfe dein Internet.' : e.message)); karte.append(knopf('gross', 'Noch einmal versuchen', nochmal)); return `Hat nicht geklappt: ${e.message}`;
   } finally { if (lauf === steuer) lauf = null; }
 }
 
@@ -66,7 +67,7 @@ const baue = entwurf => arbeite(async (melde, signal) => {
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', idee: t.idee, hook: t.hook, punkte: t.punkte });
     entwurf.imLogbuch = true;
   }
-  S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob);
+  S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob); return 'Dein Video ist fertig. Tippe hier, um es anzusehen.';
 }, () => (entwurf.tonText ? frageNachTon(entwurf) : baue(entwurf)));
 
 // ---------- Stimme aus einer anderen App
@@ -99,7 +100,8 @@ export function machVideo(thema, fertig) {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
     if (signal.aborted) return;
     const entwurf = { thema: { thema: thema.thema, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
-    S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) frageNachTon(entwurf); else await baue(entwurf);
+    S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
+    return baue(entwurf);
   }, los);
   los();
 }
@@ -145,6 +147,7 @@ function zeigeFertig(entwurf, blob) {
   if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
   const video = el('video'); video.src = url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
+  if (inApp) speichern.addEventListener('click', async ev => { ev.preventDefault(); status.textContent = 'Wird gespeichert …'; try { await inGalerie(datei); status.textContent = 'Gespeichert ✓ Du findest es in der Galerie im Ordner „Werbevideo“.'; } catch (e) { status.textContent = e.message; } });
   const karte = el('div', 'karte'); karte.append(video); const nurTakt = entwurf.musik && !entwurf.musik.einbauen; if (nurTakt) songDazu(video);
   if (nurTakt) karte.append(el('p', 'achtung', `Im gespeicherten Video ist keine Musik, du hörst sie nur hier dazu. Füge in TikTok „${entwurf.musik.name}“ hinzu, von Anfang an und leiser als die Stimme.`));
 
@@ -156,9 +159,9 @@ function zeigeFertig(entwurf, blob) {
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));
 
-  const kannTeilen = (() => { try { return !!navigator.canShare?.({ files: [datei] }); } catch { return false; } })();
+  const kannTeilen = inApp || (() => { try { return !!navigator.canShare?.({ files: [datei] }); } catch { return false; } })();
   if (kannTeilen) karte.append(knopf('gross', 'Teilen (TikTok wählen)', async () => {
-    try { await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') status.textContent = 'Teilen ging nicht. Speichere das Video und lade es in TikTok hoch.'; }
+    try { if (inApp) await teile(datei); else await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') status.textContent = 'Teilen ging nicht. Speichere das Video und lade es in TikTok hoch.'; }
   }));
   karte.append(speichern, status);
 

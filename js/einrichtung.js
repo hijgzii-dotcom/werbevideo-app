@@ -3,6 +3,7 @@
 import { LAENDER, shopHinweis, landVon, vermutetesLand, videoSprache } from './laender.js';
 import { pruefeAlle } from './pruefung.js';
 import * as S from './speicher.js';
+import { inApp, leseZwischenablage } from './handyapp.js';
 
 const $ = s => document.querySelector(s);
 const MERKER = 'wva.openrouterAnmeldung', GUELTIG_MS = 10 * 60000; // so lange gilt der Code von OpenRouter
@@ -19,12 +20,13 @@ function merkeSchluessel(id, key) {
   const e = S.ladeEinstellungen(); e.schluessel[id] = key; S.speichereEinstellungen(e); nachAenderung(); zeigeStand();
 }
 
+// In der Android-App öffnet sich die Anmeldung im Browser (Google sperrt sie in Apps), zurueck.html springt danach in die App.
 // ---------- OpenRouter mit einem Tipp. Der Merker liegt in localStorage, weil die Rückkehr auf dem Handy in einem anderen Tab landen kann.
 async function verbindeOpenRouter() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   localStorage.setItem(MERKER, JSON.stringify({ verifier, zeit: Date.now() }));
-  location.href = `https://openrouter.ai/auth?${new URLSearchParams({ callback_url: location.origin + location.pathname, code_challenge: challenge, code_challenge_method: 'S256' })}`;
+  location.href = `https://openrouter.ai/auth?${new URLSearchParams({ callback_url: inApp ? new URL('zurueck.html', location.href).href : location.origin + location.pathname, code_challenge: challenge, code_challenge_method: 'S256' })}`;
 }
 
 // Kommt der Nutzer von OpenRouter zurück, steht ein Code in der Adresse. Er wird einmal gegen den Schlüssel getauscht.
@@ -81,7 +83,7 @@ export async function starteEinrichtung(geaendert) {
   for (const id of Object.keys(DIENSTE)) {
     $(`#s-${id}-feld`).addEventListener('input', ev => { if (DIENSTE[id].muster.test(ev.target.value)) nimmSchluessel(id, ev.target.value); });
     $(`#s-${id}-einfuegen`).addEventListener('click', async () => {
-      try { await nimmSchluessel(id, await navigator.clipboard.readText()); }
+      try { await nimmSchluessel(id, await leseZwischenablage()); }
       catch { status(id, 'Dein Browser erlaubt das nicht. Halte den Finger auf das Feld und tippe auf „Einfügen“.'); $(`#s-${id}-feld`).focus(); }
     });
   }

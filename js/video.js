@@ -187,19 +187,16 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
 const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {
-  let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
-  try {
-    const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
-    if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
-    melde('Stimme wird vorbereitet …');
-    const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
-    gestoppt.catch(() => {});
-    const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
-    const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
-    if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
-    const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
-    melde('Bilder und Musik werden vorbereitet …');
-    const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-    return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von } : {}), ...wer };
-  } finally { try { await wach?.release(); } catch { /* egal */ } }
+  const power = skript.stil === 'power', saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
+  if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
+  melde('Stimme wird vorbereitet …');
+  const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
+  gestoppt.catch(() => {});
+  const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
+  const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
+  if (power) await ladeSchriftPower(); // Zeilenumbruch braucht die echte Schrift
+  const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
+  melde('Bilder und Musik werden vorbereitet …');
+  const [bilder, puffer] = await Promise.all(power ? [ladePower(plan.szenen), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
+  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von } : {}), ...wer };
 }

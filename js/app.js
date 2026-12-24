@@ -10,6 +10,7 @@ import { DIENSTE, HOECHSTENS, kennung } from './hauptstimmen.js';
 import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
 import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
+import { langeArbeit, inApp, APK } from './handyapp.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -201,11 +202,6 @@ function zeigeZaehler() {
   $('#themenZaehler').textContent = `Heute genommen: ${S.heuteGenommen('thema')} von ${S.ladeEinstellungen().plan.normal} normalen Videos`;
 }
 
-// Bildschirm anlassen, solange gesucht wird. Sonst kappt das Handy die Verbindung.
-async function mitWachemBildschirm(tun) {
-  let wach = null; try { wach = await navigator.wakeLock?.request('screen'); } catch { /* geht auch ohne */ }
-  try { return await tun(); } finally { try { await wach?.release(); } catch { /* egal */ } }
-}
 
 // ---------- Scout
 $('#start').addEventListener('click', async () => {
@@ -213,7 +209,7 @@ $('#start').addEventListener('click', async () => {
   $('#fortschritt').classList.remove('versteckt'); $('#schritte').replaceChildren(); $('#ergebnis').replaceChildren();
   const melde = t => { $('#schritte').append(el('li', null, t)); };
   try {
-    const erg = await mitWachemBildschirm(() => starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), melde, leseInsights(S.ladeInsights())));
+    const erg = await langeArbeit('Produkte suchen', sag => starteScout(S.ladeEinstellungen(), S.ladeLogbuch().filter(l => (l.art || 'produkt') === 'produkt'), t => { melde(t); sag(t); }, leseInsights(S.ladeInsights())));
     const gemerkt = S.ladeProvisionen();
     erg.alle = erg.alle.map(p => gemerkt[p.name.toLowerCase()] != null ? bewerte({ ...p, provisionBestaetigt: gemerkt[p.name.toLowerCase()] }) : p).sort((a, b) => b.punkte - a.punkte);
     erg.top = erg.alle.filter(x => !x.ausgeschlossen.length).slice(0, 3);
@@ -341,7 +337,7 @@ $('#themenStart').addEventListener('click', async () => {
   $('#themenFortschritt').classList.remove('versteckt'); $('#themenSchritte').replaceChildren(); $('#themenErgebnis').replaceChildren();
   const melde = t => { $('#themenSchritte').append(el('li', null, t)); };
   try {
-    const erg = await mitWachemBildschirm(() => starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde));
+    const erg = await langeArbeit('Themen suchen', sag => starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), t => { melde(t); sag(t); }));
     S.speichereLetzteThemen(erg);
     melde(`Fertig: ${erg.ideen.length} Ideen bewertet.`);
     zeigeThemen(erg);
@@ -410,5 +406,6 @@ ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGutha
 const letzter = S.ladeLetztenScout(); if (letzter) zeigeErgebnis(letzter);
 const letzteThemen = S.ladeLetzteThemen(); if (letzteThemen) zeigeThemen(letzteThemen);
 nachLink();
+if (!inApp && /Android/.test(navigator.userAgent)) { $('#apkKarte').classList.remove('versteckt'); $('#apkLink').href = APK; }
 starteEinrichtung(() => { ladeFormular(); pruefeSchluessel(); zeigeGuthaben(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
