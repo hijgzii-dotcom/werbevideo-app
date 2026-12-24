@@ -1,0 +1,44 @@
+--- suche
+Emulator zur Ruhe gekommen nach 151 s
+OK     Dienst läuft bei der Suche
+OK     Benachrichtigung sagt, dass die Arbeit unterbrochen wurde
+OK     Nach dem Abbruch läuft kein leerer Dienst weiter
+OK     App sagt nach dem Abbruch, was passiert ist
+App im Hintergrund, Bildschirm aus, Tiefschlaf: Now forced in to deep idle mode
+OK     Dienst läuft im Hintergrund
+52 s · visible · Themen: Inhaltslücke 5/8: why does time feel faster · Produkte: Wartet, bis die andere Suche fertig ist …
+92 s · visible · Themen: Fertig: 9 Ideen bewertet. · Produkte: TikTok Shop USA 6/6: kitchen appliances
+132 s · visible · Themen: Fertig: 9 Ideen bewertet. · Produkte: Inhaltslücke 1/4: Magnetic Spice Rack
+172 s · hidden · Themen: Fertig: 9 Ideen bewertet. · Produkte: Fertig: 4 Produkte bewertet.
+Schlafzustand am Ende: IDLE
+OK     Themensuche fertig
+OK     Produktsuche fertig
+OK     Echtes Internet im Tiefschlaf erreichbar: 30 von 30 Anfragen, dazu 16 echte Webseiten
+OK     Dienst ist wieder aus
+OK     Benachrichtigung nennt beide Ergebnisse
+OK     Produkte werden angezeigt
+OK     8 Themen werden angezeigt
+ALLES OK
+--- video
+Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36
+OK     Brücke ist da
+OK     Dienst läuft im Hintergrund
+App im Hintergrund, Bildschirm aus, Tiefschlaf: Now forced in to deep idle mode
+52 s · visible · Bilder und Musik werden vorbereitet …
+92 s · visible · Bilder und Musik werden vorbereitet …
+132 s · visible · Video wird gebaut: 11 %
+172 s · visible · Video wird gebaut: 29 %
+212 s · visible · Video wird gebaut: 47 %
+252 s · visible · Video wird gebaut: 65 %
+292 s · visible · Video wird gebaut: 85 %
+332 s · hidden · 
+OK     Video im Hintergrund fertig nach 332 s (Chrome friert nach 60 s ein)
+OK     Dienst ist wieder aus
+OK     Benachrichtigung „fertig" ist da
+Status: Gespeichert ✓ Du findest es in der Galerie im Ordner „Werbevideo“.
+OK     Video liegt in der Galerie (why-doorways-make-you-forget.mp4)
+OK     Teilen öffnet die Auswahl
+OK     Kein zweites Video durch Teilen
+OK     Rückkehr von OpenRouter landet in der App
+OK     Akku-Einstellung öffnet sich
+ALLES OK
