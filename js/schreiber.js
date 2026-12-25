@@ -1,8 +1,10 @@
 // Schreibt den gesprochenen Text in kleinen Schritten: Stoff aus den Quellen holen, Text schreiben, streng überarbeiten, Bilder dazu wählen.
 // In einem einzigen großen Auftrag vergessen Gratis-KIs die Hälfte der Regeln und schreiben wie im Schulbuch.
-import { frageKI } from './ki.js';
+import { frageKI, vielFrei } from './ki.js';
 import { VORBILD } from './vorbild.js';
-import { besteStellen, belegt, stichworte, suchworte } from './stellen.js';
+import { passendeVorbilder } from './vorbilder.js';
+import { eigenesVorbild, gelernt } from './geschmack.js';
+import { besteStellen, belegt, umfeld, stichworte, suchworte } from './stellen.js';
 import { feinschliff, sperre } from './witz.js';
 import { WERBE_REGELN, bildKatalog, saubererBeat, textMaengel, gesamtMaengel, schlauereBilder, mitDingen } from './skript.js';
 
@@ -14,17 +16,19 @@ const SYSTEM = {
 
 const ART = { laut: 'S', leise: 'S', frage: 'Z', jammern: 'G' };
 const vorbildZeilen = (art, sprache) => VORBILD[art][sprache].split('\n').map(z => { const [stimme, , text] = z.split(' | '); return `${ART[stimme]}: ${text}`; }).join('\n');
+// Jeder Entwurf bekommt andere Vorbilder, sonst werden sich die Entwürfe zu ähnlich.
+const vorbilder = (thema, sprache, werbung, mitmachen, entwurf) => { if (werbung) return vorbildZeilen('werbung', sprache); const alle = passendeVorbilder(thema, sprache, 4), zwei = alle.slice(entwurf % 2 * 2, entwurf % 2 * 2 + 2), eigenes = entwurf % 2 ? '' : eigenesVorbild(thema, sprache); if (eigenes) zwei[1] = eigenes; return (mitmachen ? [vorbildZeilen('mitmachen', sprache), zwei[0]] : zwei).join('\n---\n'); };
 const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function stoffPrompt(thema, idee, stellen, werbung) {
   return `Du sammelst Stoff für ein kurzes TikTok-Video über: ${thema}
 ${idee ? `Idee: ${idee}\n` : ''}Lies die Quellen genau. Wörter, die ein Zehnjähriger kennt, keine Einleitung.
 "beleg" ist immer der Satz aus den Quellen, der das beweist, Wort für Wort kopiert. Ohne Beleg lässt du es weg.
-moment: ${werbung ? 'der nervige Moment, den genau dieses Produkt löst' : 'ein Moment aus dem Alltag, in dem das Thema dem Zuschauer passiert'}. 3 kurze Sätze mit "du": wo bist du, was tust du, was passiert dann?
+moment: ${werbung ? 'der nervige Moment, den genau dieses Produkt löst' : 'ein Moment aus dem Alltag, in dem genau dieses Thema dem Zuschauer passiert und der nervt, peinlich ist oder ihn erschreckt'}. 3 kurze Sätze mit "du": Was tust du gerade, was geht schief oder ist komisch, was denkst du?
 gegenteil: was fast jeder glaubt, das laut Quellen aber nicht stimmt. Leer, wenn die Quellen dazu nichts sagen.
-fakten: ${werbung ? 'die 4 wichtigsten Eigenschaften und Handgriffe: was macht man damit, was passiert dann?' : 'die 4 erstaunlichsten Fakten, am liebsten Versuche: wer hat was gemacht, und was kam heraus?'} Je 1 einfacher Satz.
-${werbung ? '' : 'grund: die Antwort auf genau diese Frage, nicht auf eine ähnliche: Was löst es aus, was passiert da genau? 1 bis 2 einfache Sätze, am besten mit "weil". Keine Definition ("das ist eine Art von …") und nicht "Forscher haben es untersucht". Sind die Forscher unsicher, schreib "Forscher vermuten".\n'}${werbung ? 'haken: ein ehrlicher Nachteil oder etwas, worauf man achten muss, laut Quellen (zum Beispiel: muss geladen werden, wird heiß, passt nicht für alles). Es gibt fast immer einen.' : 'vergleich: erklärt genau diesen Grund mit einem Gegenstand, den jeder zu Hause hat.\nmitmachen: was der Zuschauer JETZT beim Zuschauen selbst merken oder tun kann (hinschauen, fühlen, an etwas denken). "" wenn nichts passt.\ntipp: was er laut Quellen später ausprobieren kann, sonst "".'}
-Antworte exakt so: {"fakten":[{"text":"...","beleg":"..."},{"text":"...","beleg":"..."}, ...],${werbung ? '' : '"grund":{"text":"...","beleg":"..."},'}"moment":["...","...","..."],"gegenteil":{"text":"...","beleg":"..."},${werbung ? '"haken":{"text":"...","beleg":"..."}' : '"vergleich":"...","mitmachen":"...","tipp":{"text":"...","beleg":"..."}'}}
+fakten: ${werbung ? 'die 4 wichtigsten Eigenschaften und Handgriffe: was macht man damit, was passiert dann?' : 'die 7 erstaunlichsten Fakten. Geh jede Quelle bis zum Ende durch, das Beste steht oft weit unten: Versuche (wer hat was gemacht, was kam heraus?), verrückte Zahlen, Geschichten von früher, Vergleiche der Forscher.'} Je 1 einfacher Satz.${werbung ? '' : ' wow = 1 bis 10: Würde ein Schüler das in der Pause weitererzählen? 10 = "Niemals, das glaub ich nicht!", 1 = weiß doch jeder.'}
+${werbung ? '' : 'grund: die Antwort auf genau diese Frage, nicht auf eine ähnliche: Was löst es aus, was passiert da genau? 1 bis 2 einfache Sätze, am besten mit "weil". Keine Definition ("das ist eine Art von …") und nicht "Forscher haben es untersucht". Sind die Forscher unsicher, schreib "Forscher vermuten".\n'}${werbung ? 'haken: ein ehrlicher Nachteil oder etwas, worauf man achten muss, laut Quellen (zum Beispiel: muss geladen werden, wird heiß, passt nicht für alles). Es gibt fast immer einen.' : 'vergleich: erklärt genau diesen Grund mit einem Gegenstand, den jeder zu Hause hat. Steht in den Quellen schon ein guter Vergleich, nimm den.\nmitmachen: was der Zuschauer JETZT beim Zuschauen selbst merken oder tun kann (hinschauen, fühlen, an etwas denken). "" wenn nichts passt.\ntipp: was er laut Quellen später ausprobieren kann, sonst "".'}
+Antworte exakt so: {"fakten":[{"text":"...","beleg":"..."${werbung ? '' : ',"wow":7'}},{"text":"...","beleg":"..."${werbung ? '' : ',"wow":3'}}, ...],${werbung ? '' : '"grund":{"text":"...","beleg":"..."},'}"moment":["...","...","..."],"gegenteil":{"text":"...","beleg":"..."},${werbung ? '"haken":{"text":"...","beleg":"..."}' : '"vergleich":"...","mitmachen":"...","tipp":{"text":"...","beleg":"..."}'}}
 
 QUELLEN:
 ${stellen}`;
@@ -61,16 +65,17 @@ Zusammen 13 bis 16 Zeilen.` : mitmachen ? `1. Zwei bis drei Zeilen: Der Zuschaue
 8. Eine leichte Frage für die Kommentare. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
 Zusammen 17 bis 20 Zeilen.` : `1. Drei bis vier Zeilen: der Moment aus dem Alltag, Schritt für Schritt, bis etwas Komisches passiert. Die erste Zeile hat höchstens 7 Wörter.
 2. Eine Zeile G: was der Zuschauer dabei denkt.
-3. S sagt den verrückten Grund in höchstens 5 Wörtern, denselben wie "grund" im STOFF, keinen zweiten. Z glaubt es nicht. S antwortet ihm direkt.
-4. Vier bis fünf Zeilen: der beste Fakt als kleine Geschichte. Wer hat was gemacht? Was kam heraus?
+3. S ruft, wer oder was schuld ist, in höchstens 6 Wörtern, derselbe Grund wie "grund" im STOFF, keinen zweiten. Z glaubt es nicht. S antwortet ihm direkt.
+4. Vier bis fünf Zeilen: die "geschichte" aus dem STOFF. Nenn, wer es war, den Ort und die Zahl, aber keine Eigennamen, die keiner kennt. Wer hat was gemacht? Was kam Unerwartetes heraus?
 5. Z fragt: aber warum?
 6. Vier Zeilen: zuerst der echte "grund" aus dem STOFF in einfachen Wörtern, dann der Vergleich. Kein Fachwort.
-7. Eine Zeile zum Ausprobieren, eine Zeile, die Mut macht oder zum Lachen bringt.
+7. Ein bis zwei Zeilen zum Lachen, die auf den Anfang zurückkommen. Ein Tipp nur, wenn man ihn zu Hause ohne Messgerät sofort machen kann.
 8. Eine leichte Frage für die Kommentare. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
 Zusammen 17 bis 20 Zeilen.`);
 
 const regeln = (sprache, werbung) => `So wird geschrieben:
-- 2 bis 9 Wörter pro Zeile. Wörter, die ein Zehnjähriger kennt.
+- 2 bis 10 Wörter pro Zeile, im Schnitt 6 bis 7. Wechsle ab: mal zwei Wörter, mal ein ganzer Satz mit "${sprache === 'en' ? 'because", "until" oder "but' : 'weil", "bis" oder "aber'}". Wörter, die ein Zehnjähriger kennt.
+- Jede Zeile erzählt etwas Neues. Lässt man sie weg, muss etwas fehlen.
 - Nie von Gefühlen, Nähe, Verbindung, Signalen oder Reaktionen reden. Zeig, was jemand tut.
 - In jeder Zeile tut jemand etwas, oder man sieht ein Ding. Schlecht: "${sprache === 'en' ? 'It shows we care about others.' : 'Es zeigt, dass uns andere wichtig sind.'}" Gut: "${sprache === 'en' ? 'Your best friend yawns. Now *you* yawn.' : 'Deine beste Freundin gähnt. Jetzt gähnst *du.*'}"
 - Das wichtigste Wort steht zwischen Sternchen, höchstens eins pro Satz.
@@ -79,8 +84,16 @@ const regeln = (sprache, werbung) => `So wird geschrieben:
 - Keine leeren Sätze ("${sprache === 'en' ? 'It is amazing.' : 'Das ist spannend.'}"), keine Emojis, keine Überschriften.${werbung ? `\n${WERBE_REGELN}` : ''}`;
 
 const textAntwort = 'Antworte exakt so: {"zeilen":[{"wer":"S","text":"..."},{"wer":"Z","text":"..."}, ...]}';
+// Ohne Plan reihen Gratis-KIs nur Fakten aneinander. Erst denken, dann schreiben: Der Plan steht in derselben Antwort und kostet keine Anfrage.
+const PLAN = `Füll zuerst "plan" aus, jeweils 1 kurzer Satz:
+komisch: Was ist an dem Alltagsmoment peinlich, eklig, gruselig oder absurd?
+schuld: Welches Ding, Körperteil, Tier oder welcher Mensch ist schuld, so erzählt, als wäre es ein frecher Typ?
+geschichte: die "geschichte" aus dem STOFF, wie man sie in der Pause weitererzählt. Wer tut was, was erwartet er, was passiert stattdessen? Keine zweite Geschichte daneben.
+witz: ein Gag aus dem Anfang, der am Schluss noch einmal kommt, aber umgedreht.
+Dann schreibst du "zeilen" nach diesem Plan. Jede Zeile folgt aus der davor (aber, darum, plötzlich). Keine Liste von Fakten.
+Antworte exakt so: {"plan":{"komisch":"...","schuld":"...","geschichte":"...","witz":"..."},"zeilen":[{"wer":"S","text":"..."},{"wer":"Z","text":"..."}, ...]}`;
 
-function textPrompt(thema, hook, stoff, sprache, werbung, mitmachen) {
+function textPrompt(thema, hook, stoff, sprache, werbung, mitmachen, entwurf = 0) {
   return `Schreib den gesprochenen Text für ein TikTok-Video über: ${thema}
 ${hook ? `Vorschlag für den Anfang: ${hook}\n` : ''}
 STOFF (nur diese Fakten benutzen, keine neuen erfinden):
@@ -90,20 +103,20 @@ BAUPLAN:
 ${bauplan(werbung, mitmachen)}
 
 ${regeln(sprache, werbung)}
+${gelernt(sprache)}
+${werbung ? 'VORBILD zu einem anderen Thema. Genau so soll es klingen, aber übernimm keinen Satz' : 'ZWEI VORBILDER zu anderen Themen. Genau so soll es klingen: kurze Sätze, Bilder zum Anfassen, freche Antworten. Übernimm keinen Satz und keinen Vergleich daraus'}:
+${vorbilder(thema, sprache, werbung, mitmachen, entwurf)}
 
-VORBILD zu einem anderen Thema. Genau so soll es klingen, aber übernimm keinen Satz:
-${vorbildZeilen(werbung ? 'werbung' : mitmachen ? 'mitmachen' : 'thema', sprache)}
-
-Jetzt dein Text über "${thema}"${sprache === 'en' ? ', auf Englisch' : ''}. ${textAntwort}`;
+Jetzt dein Text über "${thema}"${sprache === 'en' ? ', auf Englisch' : ''}. ${werbung ? textAntwort : PLAN}`;
 }
 
 // Kennt weder Stoff noch Bauplan. Nur so merkt er, ob der Text allein verständlich ist.
-const zuschauerPrompt = (zeilen, thema, sprache, werbung) => `Du bist 14, scrollst gelangweilt durch TikTok und weißt nichts über "${thema}". Du hörst diesen Text zum ersten Mal, Zeile für Zeile.
-${zeilen.map((z, i) => `${i + 1}. ${z.text.replace(/\*/g, '')}`).join('\n')}
+const zuschauerPrompt = (zeilen, thema, sprache, werbung, zweiter = null) => { const liste = s => s.map((z, i) => `${i + 1}. ${z.text.replace(/\*/g, '')}`).join('\n'); return `Du bist 14, scrollst gelangweilt durch TikTok und weißt nichts über "${thema}". Du hörst ${zweiter ? 'zwei Texte' : 'diesen Text'} zum ersten Mal, Zeile für Zeile.
+${zweiter ? `TEXT A:\n${liste(zeilen)}\n\nTEXT B:\n${liste(zweiter)}\n\nbesser: "A" oder "B". Bei welchem bleibst du bis zum Ende dran? Es zählt: Ich sehe es vor mir, ich verstehe das Warum, ich muss lachen. Ein Text mit unsinnigen oder leeren Sätzen verliert.\nAlles Weitere nur zum besseren Text:` : liste(zeilen)}
 
 antwort: ${werbung ? 'Was kann das Ding, und was ist sein Nachteil?' : 'Warum ist das so? Sag den Grund mit eigenen Worten, nur mit dem, was im Text steht.'} "" wenn der Text es nicht wirklich sagt.
-schwach: die 2 bis 4 schwächsten Zeilen. Eine Zeile ist schwach, wenn du sie nicht verstehst, wenn sie nichts Neues sagt, wenn sie nicht zur Zeile davor passt oder wenn niemand so redet. was = was genau stört, höchstens 12 Wörter, auf Deutsch.${sprache === 'en' ? ' "antwort" schreibst du auf Englisch.' : ''}
-Sei streng, lob nichts. Antworte exakt so: {"antwort":"...","schwach":[{"nr":4,"was":"..."}]}`;
+schwach: die 2 bis 4 schwächsten Zeilen. Eine Zeile ist schwach, wenn du sie nicht verstehst, wenn sie nichts Neues sagt, wenn sie nicht zur Zeile davor passt oder wenn niemand so redet. was = was genau stört, höchstens 12 Wörter, auf Deutsch.${werbung ? '' : ' Die kleine Geschichte mit Leuten und Zahlen und die Zwischenrufe gehören dazu. Kritisiere dort nur, wie es gesagt ist, nicht, dass es vorkommt.'}${sprache === 'en' ? ' "antwort" schreibst du auf Englisch.' : ''}
+Sei streng, lob nichts. Antworte exakt so: {${zweiter ? '"besser":"A",' : ''}"antwort":"...","schwach":[{"nr":4,"was":"..."}]}`; };
 
 const lektorPrompt = (zeilen, maengel, thema, stoff, sprache, werbung, mitmachen) => `Du bist ein strenger Lektor für TikTok-Videos. Dieser Text über "${thema}" hat Fehler. Schreib ihn ganz neu und behebe jeden Fehler. Gute Zeilen behältst du.
 FEHLER:
@@ -116,6 +129,9 @@ BAUPLAN:
 ${bauplan(werbung, mitmachen)}
 
 ${regeln(sprache, werbung)}
+${gelernt(sprache)}
+SO SOLL ES KLINGEN (anderes Thema, übernimm keinen Satz):
+${werbung ? vorbildZeilen('werbung', sprache) : passendeVorbilder(thema, sprache, 5)[4]}
 
 TEXT:
 ${zeilen.map((z, i) => `${i + 1}. ${ART[z.stimme] || 'S'}: ${z.text}`).join('\n')}
@@ -154,7 +170,7 @@ const VERLAUF = /\b(more|less|fewer|grows?|growing|rises?|falls?|drops?|faster|s
 
 // Kleine KIs betonen gern Füllwörter wie *the*. Dann bekommt das längste richtige Wort im Satz die Betonung, es steht groß im Bild.
 export function betone(text) {
-  const w = text.match(/\*([^*]+)\*/); if (!w || suchworte(w[1]) || /\d/.test(w[1])) return text;
+  const w = text.match(/\*([^*]+)\*/); if (!w || suchworte(w[1]) || /\d|why|warum|wieso/i.test(w[1])) return text;
   const bester = suchworte(text.replace(w[0], ' ')).split(' ').sort((a, b) => b.length - a.length)[0]; if (!bester) return text;
   return text.replace(w[0], w[1]).replace(bester, `*${bester}*`);
 }
@@ -190,19 +206,28 @@ const DEFINITION = /\b(is|are) (also )?(considered|known|called|described|define
 function nurBelegtes(roh, quellen) {
   const satz = x => (x && typeof x === 'object' && kurz(x.text, 300) && belegt(x.beleg, quellen) ? kurz(x.text, 300) : ''), text = x => (typeof x === 'string' ? kurz(x, 240) : '');
   const grund = satz(roh.grund);
-  return { grund: DEFINITION.test(grund) ? '' : grund, fakten: (Array.isArray(roh.fakten) ? roh.fakten : []).map(satz).filter(Boolean).slice(0, 5), haken: satz(roh.haken), moment: (Array.isArray(roh.moment) ? roh.moment : [roh.moment]).map(text).filter(Boolean).slice(0, 4), gegenteil: satz(roh.gegenteil), vergleich: text(roh.vergleich), mitmachen: text(roh.mitmachen), tipp: satz(roh.tipp) };
+  // Zu jedem Fakt der ganze Satz aus der Quelle. Beim Zusammenfassen verliert die KI sonst das Beste: wer es war, wo, und die genaue Zahl.
+  const woertlich = new Map((Array.isArray(roh.fakten) ? roh.fakten : []).filter(satz).map(x => [satz(x), umfeld(x.beleg, quellen)]));
+  return { woertlich, grund: DEFINITION.test(grund) ? '' : grund, fakten: (Array.isArray(roh.fakten) ? roh.fakten : []).map(x => [satz(x), +x?.wow || 0]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 5), haken: satz(roh.haken), moment: (Array.isArray(roh.moment) ? roh.moment : [roh.moment]).map(text).filter(Boolean).slice(0, 4), gegenteil: satz(roh.gegenteil), vergleich: text(roh.vergleich), mitmachen: text(roh.mitmachen), tipp: satz(roh.tipp) };
 }
 // „Lös ein Puzzle“ geht nicht beim Zuschauen. Als Einstieg taugt nur, was man in einer Sekunde kann.
 const SOFORT = /^(now )?(look|feel|close|touch|hold|listen|think of|hum|say|blink|swallow|breathe|press|rub|raise|point)\b|^(schau|fühl|schließ|berühr|fass|halt|hör|denk an|summ|sag|blinzel|schluck|atme|drück|reib|heb|zeig)/i;
-const ohneLeeres = ({ verworfen, thema, ...o }) => Object.fromEntries(Object.entries(o).filter(([, v]) => v?.length));
+const ohneLeeres = ({ verworfen, thema, woertlich, ...o }) => Object.fromEntries(Object.entries(o).filter(([, v]) => v?.length));
+// Eine Geschichte je Video, sonst wird der Text eine Liste von Fakten. Der zweite Entwurf bekommt eine andere als der erste.
+const mitGeschichte = (stoff, woertlich, nr) => {
+  const fakten = stoff.fakten || [], wahl = fakten.filter(f => woertlich?.get(f)), anders = wahl.find(x => verwandt(woertlich.get(x), woertlich.get(wahl[0])) < 0.3 * stichworte(woertlich.get(x)).length);
+  const f = (nr % 2 && anders) || wahl[0]; if (!f) return stoff;
+  const { fakten: _, ...rest } = stoff; return { geschichte: `${f} Quelle wörtlich: ${woertlich.get(f)}`, ...rest, 'nur wenn es zur Geschichte passt': fakten.filter(x => x !== f).slice(0, 2) };
+};
 
 // Ein zweiter Grund daneben verwirrt mehr, als er erklärt. Fakten, die eine andere Ursache nennen, kommen gar nicht erst in den Auftrag,
 // und der Bot merkt sie sich, um sie im fertigen Text wiederzuerkennen.
 const URSACHE = /\b(because|caus\w*|due to|reason|helps?|makes?|leads?|so that|triggers?|keeps?|serves?|increas\w*|reduc\w*|cools?|weil|wegen|grund|ursache|hilft|helfen|macht|führt|sorgt|löst|dient|damit|erhöh\w*|senkt|kühl\w*)\b/i;
 const verwandt = (a, b) => stichworte(a).filter(w => stichworte(b).includes(w)).length;
 function nurEinGrund(stoff, grund, neu, kurzform) {
+  // Das Erstaunlichste steht vorn, danach höchstens zwei Belege für den Grund, die mehr sagen als der Grund selbst. Sonst besteht der Stoff nur aus trockenen Erklärungen.
   const passt = x => !URSACHE.test(x) || kern(x, stoff.thema).some(w => kern(grund, stoff.thema).includes(w)), alt = stoff.grund && !kern(stoff.grund, stoff.thema).some(w => kern(grund, stoff.thema).includes(w)) ? stoff.grund : '';
-  const alle = [...neu.fakten, ...stoff.fakten].filter((x, i, a) => a.findIndex(y => verwandt(x, y) >= 0.7 * stichworte(x).length) === i);
+  const belege = neu.fakten.filter(x => verwandt(x, grund) < 0.6 * stichworte(x).length).slice(0, 2), alle = [...stoff.fakten.slice(0, 1), ...belege, ...stoff.fakten.slice(1)].filter((x, i, a) => a.findIndex(y => verwandt(x, y) >= 0.7 * stichworte(x).length) === i);
   stoff.verworfen = [alt, ...alle.filter(x => !passt(x))].filter(Boolean); stoff.fakten = alle.filter(passt).slice(0, 5);
   if (neu.vergleich) stoff.vergleich = neu.vergleich; else if (alt) stoff.vergleich = ''; // der alte Vergleich gehörte zum alten Grund
   if (alt) stoff.mitmachen = '';
@@ -220,11 +245,13 @@ const zweiteGruende = (szenen, stoff, thema) => {
 const gemerkt = new Map();
 export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null }, melde) {
   const system = { role: 'system', content: SYSTEM[sprache] }, frage = (text, mehr) => frageKI(einstellungen, [system, { role: 'user', content: text }], mehr);
-  const arten = werbung ? ['handgriff', 'haken'] : ['grund', 'versuch'], wonach = `${thema} ${suchbegriff}`, muss = werbung ? 'haken' : 'grund';
+  const arten = werbung ? ['handgriff', 'haken'] : ['grund', 'versuch', 'krass'], wonach = `${thema} ${suchbegriff}`, muss = werbung ? 'haken' : 'grund';
   melde('KI sucht das Spannendste aus den Quellen …');
   const merker = `${sprache}|${werbung}|${thema}`; let stoff = gemerkt.get(merker);
   if (!stoff) {
-    const roh = (await frage(stoffPrompt(thema, idee, besteStellen(quellen, wonach, zeichen, sprache, arten), werbung), { temperatur: 0.2 })).daten || {};
+    // Manche Gratis-KI antwortet mit gültigem JSON, in dem aber nichts von dem steht, was gefragt war. Dann fragt der Bot eine andere.
+    const sammle = async start => (await frage(stoffPrompt(thema, idee, besteStellen(quellen, wonach, zeichen, sprache, arten), werbung), { temperatur: 0.2, start })).daten || {};
+    let roh = await sammle(0); if (!Array.isArray(roh.fakten) || !roh.fakten.length) roh = await sammle(1).catch(() => roh);
     stoff = { ...nurBelegtes(roh, quellen), thema };
     let beleg = kurz(roh[muss]?.beleg, 400);
     // Der Grund ist das Herz vom Video, darum prüft ihn die KI immer noch einmal allein. Sonst erklärt sie gern etwas Ähnliches statt der Frage.
@@ -243,20 +270,29 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     if (stoff[muss]) gemerkt.set(merker, stoff); if (gemerkt.size > 5) gemerkt.delete(gemerkt.keys().next().value);
   }
   const ohneGrund = !werbung && !stoff.grund; if (ohneGrund) stoff.grund = sprache === 'en' ? 'Nobody knows the exact reason yet.' : 'Den genauen Grund kennt noch niemand sicher.';
-  const mitmachen = !werbung && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres(stoff);
+  const mitmachen = !werbung && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
   melde(werbung ? 'KI schreibt den Werbetext …' : 'KI schreibt das Drehbuch …');
-  let szenen = [], r = null;
-  for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
-    r = await frage(textPrompt(thema, hook, fuerText, sprache, werbung, mitmachen), { temperatur: 0.8, start: versuch });
-    szenen = alsSzenen(r.daten, sprache);
+  // Zwei Entwürfe mit verschiedenen Vorbildern. Der bessere gewinnt: erst zählt der Bot die Fehler, dann entscheidet ein Testzuschauer.
+  // Wer nur OpenRouter hat (50 Anfragen am Tag), bekommt einen Entwurf, sonst reicht es nur für drei Videos.
+  const sparsam = !vielFrei(einstellungen), zaehle = s => maengelVon(s, sprache, werbung, stoff, thema).length, entwuerfe = [];
+  let r = null, problem = null;
+  for (let versuch = 0; versuch < 3 && entwuerfe.length < (werbung || sparsam ? 1 : 2) && !(versuch === 2 && entwuerfe.length); versuch++) {
+    if (entwuerfe.length) melde('KI schreibt einen zweiten Entwurf zum Vergleich …');
+    try {
+      const st = werbung ? fuerText : mitGeschichte(fuerText, stoff.woertlich, versuch), a = await frage(textPrompt(thema, hook, st, sprache, werbung, mitmachen && !entwuerfe.length, versuch), { temperatur: 0.8, start: versuch }), s = alsSzenen(a.daten, sprache);
+      if (s.length >= mindestens) entwuerfe.push({ szenen: s, r: a, st, n: zaehle(s) });
+    } catch (e) { problem = e; if (entwuerfe.length) break; }
   }
-  if (szenen.length < mindestens) throw new Error('Die KI hat keinen brauchbaren Text geliefert. Bitte noch einmal versuchen.');
+  if (!entwuerfe.length) throw problem || new Error('Die KI hat keinen brauchbaren Text geliefert. Bitte noch einmal versuchen.');
+  entwuerfe.sort((a, b) => a.n - b.n); const duell = entwuerfe.length > 1 && entwuerfe[1].n - entwuerfe[0].n < 4;
+  let { szenen, st } = entwuerfe[0]; ({ r } = entwuerfe[0]);
 
   // Hat der Entwurf schon viele messbare Fehler, wird er sowieso neu geschrieben. Dann spart sich der Bot den Testzuschauer.
   let kritik = [];
-  if (maengelVon(szenen, sprache, werbung, stoff, thema).length < 5) try {
-    melde('Ein strenger Testzuschauer hört den Text zum ersten Mal …');
-    const d = (await frage(zuschauerPrompt(szenen, thema, sprache, werbung), { temperatur: 0.3, nichtModell: r.modell, start: 1 })).daten || {}, antwort = kurz(d.antwort, 200);
+  if (duell || zaehle(szenen) < 5) try {
+    melde(duell ? 'Ein strenger Testzuschauer vergleicht beide Entwürfe …' : 'Ein strenger Testzuschauer hört den Text zum ersten Mal …');
+    const d = (await frage(zuschauerPrompt(szenen, thema, sprache, werbung, duell ? entwuerfe[1].szenen : null), { temperatur: 0.3, nichtModell: r.modell, start: 1 })).daten || {}, antwort = kurz(d.antwort, 200);
+    if (duell && /^\W*b\b/i.test(String(d.besser ?? ''))) ({ szenen, r, st } = entwuerfe[1]);
     kritik = (Array.isArray(d.schwach) ? d.schwach : []).filter(x => szenen[+x?.nr - 1] && kurz(x.was, 120)).slice(0, 4)
       .map(x => `Zeile ${+x.nr}: ${stichworte(x.was).every(w => stichworte(szenen[+x.nr - 1].text).includes(w)) ? 'langweilt oder klingt unnatürlich' : kurz(x.was, 120)}`);
     if (stoff[muss] && (antwort.length < 8 || !kern(antwort, thema).some(w => stichworte(`${stoff[muss]} ${stoff.vergleich}`).includes(w)))) kritik.unshift(`Der Zuschauer hat ${werbung ? 'den Nachteil' : 'den Grund'} nicht verstanden. Richtig ist: "${stoff[muss]}" Sag es klarer.`);
@@ -267,7 +303,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const maengel = maengelVon(szenen, sprache, werbung, stoff, thema), alle = [...(runde ? [] : kritik), ...maengel]; if (alle.length < 1 + 3 * runde) break;
     melde(`Der Entwurf hat ${alle.length} Schwächen, die KI schreibt ihn neu …`);
     try {
-      const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, fuerText, sprache, werbung, mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
+      const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, st, sprache, werbung, mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
       if (neu.length >= mindestens && (n < maengel.length || (!runde && n === maengel.length))) szenen = neu;
     } catch (e) { melde(`Überarbeitung übersprungen: ${e.message}`); break; }
   }
@@ -300,7 +336,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
   melde('KI wählt passende Bilder …');
   let extra = {};
   try {
-    extra = (await frage(bildPrompt(szenen, sprache, werbung), { temperatur: 0.4 })).daten || {};
+    extra = (await frage(bildPrompt(szenen, sprache, werbung), { temperatur: 0.4, halb: true })).daten || {};
     const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b]));
     szenen = szenen.map((s, nr) => { const b = je.get(nr); return b?.bild && s.stimme !== 'frage' ? saubererBeat({ text: s.text, stimme: s.stimme === 'jammern' || b.stimme === 'frage' || b.stimme === 'jammern' ? s.stimme : b.stimme, bild: b.bild.art === 'kurve' && !VERLAUF.test(s.text) ? { art: 'figur', pose: 'zeigt' } : b.bild }) : s; });
   } catch (e) { melde(`Bildauswahl übersprungen: ${e.message}`); }

@@ -112,7 +112,9 @@ laut | Symbol 💬 | Was liegt bei *dir* auf dem Tisch? Schreib es mir!
 laut | Symbol 👇 | Den *Link* findest du hier im Video.`,
   },
 };
+import { VORBILD_SAETZE } from './vorbilder.js';
+import { eigeneSaetze } from './geschmack.js';
 const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
-const saetze = Object.fromEntries(['en', 'de'].map(l => [l, new Set(Object.values(VORBILD).flatMap(v => v[l].split('\n').slice(0, -2)).map(z => norm(z.split(' | ')[2])).filter(t => t.split(' ').length >= 5))]));
+const saetze = Object.fromEntries(['en', 'de'].map(l => [l, new Set(Object.values(VORBILD).flatMap(v => v[l].split('\n').slice(0, -2)).map(z => norm(z.split(' | ')[2])).concat(VORBILD_SAETZE[l].map(norm)).filter(t => t.split(' ').length >= 5))]));
 // Hat die KI einen Satz einfach aus dem Beispiel übernommen? Übliche Schlusssätze zählen nicht.
-export const abgeschrieben = (text, sprache) => saetze[sprache].has(norm(text)) || /it sounds (crazy|wild|weird)|das klingt (verrückt|komisch|krass)/i.test(text); // dieser Satz stünde sonst in jedem Video
+export const abgeschrieben = (text, sprache) => saetze[sprache].has(norm(text)) || (norm(text).split(' ').length >= 5 && eigeneSaetze(sprache).some(z => norm(z) === norm(text))) || /it sounds (crazy|wild|weird)|das klingt (verrückt|komisch|krass)/i.test(text); // dieser Satz stünde sonst in jedem Video

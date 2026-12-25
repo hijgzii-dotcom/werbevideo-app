@@ -63,6 +63,8 @@ Die Themensuche nimmt bei Englisch Google Trends USA und die englische Liste aus
    Für andere Leute in der EU erlaubt Google in einer App nur bezahlte Schlüssel, darum ist der Bereich ohne den Link versteckt.
 4. Ansehen, „Teilen“ antippen und TikTok wählen. Text und Hashtags lassen sich kopieren.
 5. Stimmt etwas nicht: „Texte ändern und neu bauen“. Das kostet keine Punkte. Wörter zwischen Sternchen (*stark*) werden betont.
+6. Unter dem Video fragt die App „Wie ist der Text?“. Bei „Gut“ wird der Text ein Vorbild für die nächsten Videos, bei „Nicht gut“ tippst du an, was gestört hat. Auch Sätze, die du selbst umschreibst, merkt sich der Bot. Alles bleibt auf dem Gerät.
+   Mit Groq oder Google schreibt der Bot zwei Entwürfe und nimmt den besseren (ca. 12 Anfragen je Video), nur mit OpenRouter einen (ca. 9 Anfragen).
 
 Beim Posten in TikTok „KI-generierter Inhalt“ einschalten.
 

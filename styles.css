@@ -32,3 +32,4 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .achtung{border-left:3px solid var(--a);padding-left:10px;font-size:14px}
 .schritte li,.achtung,.hinweis{overflow-wrap:anywhere}
 .schritt{scroll-margin-top:100px}.schritt.fertig{border-color:#3fae6b}a.gross{display:block;text-align:center;text-decoration:none}.schritt details{margin-top:10px}.schritt select,.schritt input{margin-top:8px}
+.urteil{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.urteil[hidden]{display:none}.urteil .neu{margin:0}.urteil .neu[aria-pressed=true]{background:var(--a);color:#000;border-color:var(--a);font-weight:700}

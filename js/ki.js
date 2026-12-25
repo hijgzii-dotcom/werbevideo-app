@@ -79,10 +79,13 @@ function anfrageText(id, gruppe, nachrichten, json, temperatur) {
 const fehlerText = t => { try { const j = JSON.parse(t), d = Array.isArray(j) ? j[0] : j; return String(d.error?.message || d.message || t); } catch { return t; } };
 
 // Ein Chat-Aufruf. Probiert Anbieter und Modelle der Reihe nach, bis eines antwortet.
+// Reicht das Tageslimit für einen zweiten Entwurf und die Bildprüfung? Nur mit OpenRouter (50 Anfragen am Tag) nicht.
+export const vielFrei = e => !!(e.schluessel.groq || (e.schluessel.google && e.googleStimme?.frei) || e.vieleAnfragen);
 // start: mit welchem Modell begonnen wird (verteilt mehrere Anfragen auf mehrere Modelle).
 // ausschliessen: diese Anbieter nie fragen. lieberNicht: diesen Anbieter erst fragen, wenn kein anderer antwortet.
+// halb: Auch eine abgebrochene Antwort ist brauchbar (Bilder), beim Text nicht, dort fehlte sonst der Schluss.
 // nichtModell: dieses Modell auslassen, solange es ein anderes gibt (für die zweite Meinung).
-export async function frageKI(einstellungen, nachrichten, { json = true, temperatur = 0.4, ausschliessen = [], lieberNicht = null, start = 0, nichtModell = null, bilder = false } = {}) {
+export async function frageKI(einstellungen, nachrichten, { json = true, temperatur = 0.4, ausschliessen = [], lieberNicht = null, start = 0, nichtModell = null, bilder = false, halb = false } = {}) {
   const reihenfolge = ['google', 'groq', 'openrouter', 'mistral'].filter(id => einstellungen.schluessel[id] && (id !== 'google' || einstellungen.googleStimme?.frei) && !ausschliessen.includes(id))
     .sort((a, b) => (a === lieberNicht) - (b === lieberNicht));
   if (!reihenfolge.length) throw new Error('Kein KI-Schlüssel eingetragen (OpenRouter oder Groq).');
@@ -125,7 +128,7 @@ export async function frageKI(einstellungen, nachrichten, { json = true, tempera
           const text = antwort?.choices?.[0]?.message?.content;
           if (!r.ok || !text) { fehler.push(`${name} (${kurzname}) ${r.status}: ${fehlerText(roh).trim().slice(0, 120) || 'leere Antwort'}`); continue; }
           if (gruppe.length > 1) model = gruppe.find(m => String(antwort.model || '').startsWith(m.replace(/:free$/, ''))) || antwort.model || model;
-          try { return { anbieter: id, modell: model, text, daten: json ? leseJSON(text) : null }; }
+          try { return { anbieter: id, modell: model, text, daten: json ? leseJSON(text, halb) : null }; }
           catch (e) { fehler.push(`${name} (${kurzname}): ${e.message}`); }
         }
         liste = gebremst;
@@ -146,10 +149,21 @@ export async function liesBilder(einstellungen, text, bilder) {
   return frageKI(einstellungen, [{ role: 'user', content }], { ausschliessen: ['groq', 'google'], temperatur: 0, bilder: true });
 }
 
-export function leseJSON(text) {
+// Reicht der Platz der Gratis-KI nicht, bricht die Antwort mitten in der Liste ab. Alles bis zum letzten fertigen Eintrag ist trotzdem brauchbar.
+function halbesJSON(t) {
+  const offen = []; let imText = false, gut = null;
+  for (let i = t.indexOf('{'); i >= 0 && i < t.length; i++) {
+    const c = t[i]; if (imText) { if (c === '\\') i++; else if (c === '"') imText = false; continue; }
+    if (c === '"') imText = true; else if (c === '{' || c === '[') offen.push(c === '{' ? '}' : ']'); else if (c === '}' || c === ']') { offen.pop(); if (!offen.length) return null; gut = [i + 1, [...offen].reverse().join('')]; }
+  }
+  if (!gut) return null; try { return JSON.parse(t.slice(t.indexOf('{'), gut[0]) + gut[1]); } catch { return null; }
+}
+
+export function leseJSON(text, halb = false) {
   const t = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
   try { return JSON.parse(t); } catch {}
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
+  const rest = halb && halbesJSON(t); if (rest) return rest;
   throw new Error('KI-Antwort war kein gültiges JSON');
 }

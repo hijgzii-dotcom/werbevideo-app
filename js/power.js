@@ -303,7 +303,7 @@ const BILDER = {
     g.save(); g.translate(x, y); g.scale(p, p); g.rotate(-0.06); g.fillStyle = l.kasten; g.beginPath(); g.arc(0, 0, 92 * z, 0, 7); g.fill(); g.fillStyle = l.kastenText; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${(s.zeichen === 'vs' ? 78 : 118) * z}px ${SCHRIFT}`; g.fillText(s.zeichen === 'vs' ? 'VS' : s.zeichen, 0, 6 * z); g.restore();
   },
   zahl(g, s, l, u, d, b, t, laut, x, y, z) { // fertig gezählt, wenn die Zahl ausgesprochen wird
-    const lang = Math.max(0.5, s.bis || Math.min(1.1, d * 0.6)), p = beide(u / lang) ** 0.8, voll = nf(s.wert, s) + prozent(s), gr = Math.min(400 * z, 940 / breite(voll, 1)), ende = klemm((u - lang) / 0.25);
+    const lang = Math.max(0.5, s.bis || Math.min(1.1, d * 0.6)), p = beide(u / lang) ** 0.8, voll = nf(s.wert, s) + prozent(s), gr = Math.min(400 * z, 780 / breite(voll, 1)), ende = klemm((u - lang) / 0.25);
     const wert = Number.isInteger(s.wert) ? Math.round(s.wert * p) : s.wert * p;
     if (s.einheit === '%') { // Ring füllt sich
       const r = 360 * z; g.save(); g.lineCap = 'butt'; g.lineWidth = 62 * z; g.globalAlpha *= 0.15; g.strokeStyle = l.tinte; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore();

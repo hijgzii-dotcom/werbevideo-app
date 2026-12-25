@@ -31,13 +31,13 @@ sportler|athlete runner boxer swimmer player|sportler läufer boxer schwimmer sp
 musiker|musician singer magician composer|musiker sänger sängerin zauberer komponist
 dieb|thief burglar robber|dieb einbrecher räuber
 held|hero superhero|held superheld
-kind|kid child boy girl son daughter brother sister student|kind junge mädchen sohn tochter bruder schwester schüler
+kind|kid child boy son daughter brother sister student|kind junge mädchen sohn tochter bruder schwester schüler
 baby|baby newborn|baby säugling
 oma|grandma grandmother granny|oma großmutter
 opa|grandpa grandfather|opa großvater
 mutter|mom mother mum|mama mutter
 vater|dad father|papa vater
-freund|friend neighbor neighbour stranger someone somebody partner man woman guy roommate coworker person wife husband girlfriend boyfriend|freund freundin nachbar nachbarin jemand partner mann frau typ kollege kollegin fremder`);
+freund|friend neighbor neighbour stranger someone somebody partner man woman guy roommate coworker person wife husband girlfriend boyfriend girl|freund freundin nachbar nachbarin jemand partner mann frau typ kollege kollegin fremder`);
 const VIELE = tabelle(`arzt|doctors dentists nurses vets surgeons|ärzte zahnärzte tierärzte
 forscher|scientists researchers historians experts engineers inventors|wissenschaftler historiker experten erfinder
 koch|chefs cooks bakers|köche bäcker

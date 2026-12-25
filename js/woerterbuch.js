@@ -1,6 +1,174 @@
 // Zweites Wörterbuch für seltene Dinge: Symbol|englische Wörter|deutsche Wörter. bildwoerter.js fragt es nur, wenn die eigene Liste im Satz nichts findet.
 // Ausgewählt aus emojibase-data 18 (MIT, © Miles Johnson) mit Wörtern aus Unicode CLDR (Unicode License v3), mehrdeutige Wörter sind entfernt.
-export const SELTEN = `🧱|lego legos|lego legos legostein
+// Der letzte Teil (nur Englisch) ist über die Oberbegriffe aus WordNet 3.0 (Princeton University) gefunden: Falke -> Vogel, Eiche -> Baum. Von Hand gesiebt.
+export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
+💇|comb hairbrush barber haircut|kamm haarbürste friseur haarschnitt locken
+🏠|roof ceiling chimney basement attic garage hallway floor stairway porch|dach decke schornstein kamin keller dachboden garage flur fußboden veranda
+🪜|ladder stairs steps staircase|leiter treppe treppen stufe stufen
+🚧|fence gate barrier|zaun tor schranke absperrung
+🪑|bench stool seat|bank hocker sitz stuhl
+🛣️|sidewalk pavement path|gehweg bürgersteig weg pfad
+⚓|harbor harbour anchor port|hafen anker
+📣|whistle|pfeife trillerpfeife
+🥅|net goal|netz fußballtor
+🪝|hook hanger|haken kleiderbügel
+🪤|trap|falle mausefalle
+🧺|basket laundry|korb wäsche wäschekorb
+🐎|saddle|sattel
+🛒|wagon cart shopping supermarket groceries|wagen einkaufswagen einkauf supermarkt
+🫙|lid jar|deckel glasdose einmachglas
+🍞|toaster crumb crumbs dough flour yeast crust|toaster krümel teig mehl hefe kruste
+🥤|blender juice straw lemonade cola|mixer saft strohhalm limonade cola
+🍳|oven stove frying|ofen backofen herd bratpfanne
+🍽️|dishwasher plate plates lunch dinner breakfast menu napkin|spülmaschine teller mittagessen abendessen frühstück serviette
+🥄|spoon spoons|löffel teelöffel
+🍴|fork forks|gabel gabeln
+🧊|fridge refrigerator freezer ice frozen|kühlschrank gefrierfach gefroren eiswürfel
+🪛|drill screwdriver|bohrer bohrmaschine schraubenzieher
+🔩|bolt screw screws|schraube schrauben bolzen
+⚙️|gear gears engine machine mechanism|zahnrad zahnräder getriebe maschine motor
+🚰|faucet tap pump hose sink plumbing|wasserhahn pumpe schlauch waschbecken rohr rohre leitung
+🔌|wire socket plug cable charger outlet|draht steckdose stecker kabel ladegerät
+🎛️|knob dial controls|regler drehknopf
+📎|stapler paperclip|tacker büroklammer
+🩹|tape glue bandage plaster sticky wound wounds scratch|klebeband kleber pflaster verband klebrig wunde kratzer
+✉️|stamp envelope mail letter letters|briefmarke umschlag post brief briefe
+🩷|eraser|radiergummi
+🎨|canvas paint painting pigment dye color colors|leinwand farbe farben malen farbstoff
+🎭|costume theater mask stage actor|kostüm theater maske bühne schauspieler
+💍|earring bracelet jewelry necklace|ohrring armband schmuck halskette
+👛|wallet purse|geldbeutel portemonnaie brieftasche
+👖|belt pocket zipper|gürtel hosentasche reißverschluss
+👕|sleeve collar button shirt sweater cotton|ärmel kragen knopf hemd pullover baumwolle
+👟|shoelace sneaker sole|schnürsenkel turnschuh sohle
+👠|heel heels|absatz stöckelschuh
+🦶|ankle foot|knöchel ferse fußsohle
+🦵|knee knees thigh leg legs|knie oberschenkel bein beine wade
+💪|shoulder elbow muscle muscles arm arms wrist biceps|schulter ellenbogen muskel muskeln arm arme handgelenk
+👄|lip lips mouth|lippe lippen mund
+👅|tongue taste|zunge geschmack
+👂|eardrum earlobe earwax|trommelfell ohrläppchen ohrenschmalz
+👁️|pupil retina eyelid iris|pupille netzhaut augenlid iris
+👃|nostril snot mucus sniff scent smell smells|nasenloch rotz schleim duft geruch riecht
+🩸|vein veins artery arteries vessel vessels|vene venen ader adern arterie blutgefäß
+🫁|lung lungs diaphragm breath|lunge lungen zwerchfell atem
+🧠|nerve nerves neuron neurons skull mind|nerv nerven nervenzelle schädel verstand
+🦴|spine rib ribs skeleton joint joints|wirbelsäule rippe rippen skelett gelenk gelenke knorpel
+💧|tear tears drop droplet droplets sweat spit saliva moisture puddle|träne tränen tropfen schweiß spucke speichel feuchtigkeit pfütze
+🦷|enamel cavity braces|zahnschmelz karies zahnspange
+🫀|pulse heartbeat|puls herzschlag
+🧬|dna genes chromosome genetic|dna gene erbgut gen
+🦠|germ germs bacteria infection mold microbe microbes|keim keime bakterien infektion schimmel mikrobe
+🧫|cell cells tissue|zelle zellen gewebe
+🧼|soap detergent shampoo foam bubble bubbles suds|seife spülmittel shampoo schaum blase blasen bläschen
+🛁|bath tub bathwater|bad badewanne badewasser
+🚿|shower|dusche
+🚽|toilet flush|toilette klo spülung
+🧻|tissues|klopapier taschentuch taschentücher
+🪞|mirror reflection|spiegel spiegelbild
+💡|bulb lamp lightbulb flashlight|glühbirne lampe
+🕯️|candle wick wax|kerze docht wachs
+🔥|flame flames fire campfire spark sparks heat|flamme flammen feuer lagerfeuer funke funken hitze
+💨|air breeze gust fart draft steam vapor|luft brise windstoß furz pups luftzug dampf wasserdampf
+☁️|fog mist cloud clouds|nebel dunst wolke wolken
+⛈️|thunder storm hurricane|donner gewitter sturm
+⚡|lightning electricity electric shock voltage|blitz strom elektrisch stromschlag spannung
+❄️|snowflake frost winter cold freezing|schneeflocke frost winter kälte
+🌈|rainbow prism|regenbogen prisma
+🏖️|sand beach dune|sand strand düne
+🏔️|cliff glacier summit peak|klippe gletscher gipfel berg
+🌋|lava magma eruption|lava magma ausbruch
+🕳️|hole crater cave tunnel|loch krater höhle tunnel
+🏜️|desert drought|wüste dürre
+🏞️|river stream creek waterfall|fluss bach wasserfall ufer
+🌊|tide tides coast shore|flut ebbe gezeiten küste
+🌙|moonlight midnight nighttime|mondlicht mitternacht
+☀️|sunlight sunshine daylight sunburn summer|sonnenlicht sonnenschein tageslicht sonnenbrand sommer
+🧴|sunscreen lotion bottle|sonnencreme creme flasche
+🌱|sprout seedling root roots stem soil dirt|keimling wurzel wurzeln stängel erde boden dreck
+🍃|leaf leaves|blatt blätter
+🌻|sunflower pollen petal nectar|sonnenblume pollen blütenblatt nektar blüte blüten
+🐝|hive beehive honeycomb|bienenstock wabe waben biene bienen
+🍯|honey syrup|honig sirup
+🧂|salt salty mineral minerals|salz salzig mineral mineralien
+🍬|sugar sweets candy|zucker süßigkeit bonbon
+🥚|egg yolk eggshell|ei eier eigelb eierschale
+🥩|meat protein beef|fleisch eiweiß protein
+🥛|milk cream|milch sahne
+🧈|butter fat|butter fett
+🫒|oil olive|öl olive
+🍋|lemon acid acidic|zitrone säure sauer
+🌽|kernel popcorn corn|maiskorn mais
+🍿|popcorn cinema movie movies|popcorn kino film
+🥔|potato starch|kartoffel stärke
+🎬|scene director|szene regisseur
+📺|television tv show|fernseher fernsehen sendung
+📻|radio|radio
+🎮|game games gamer console|spiel spiele konsole
+🎲|dice gamble luck odds|würfel glück zufall
+🧩|puzzle|puzzle rätsel
+🎢|rollercoaster|achterbahn
+🎈|balloon|luftballon ballon
+🎁|gift present|geschenk
+🎂|birthday cake|geburtstag torte kuchen
+🏃|runner marathon sprint|läufer marathon sprint
+🏋️|gym workout dumbbell training|fitnessstudio hantel training sport
+🏊|swimming pool swimmer|schwimmbad schwimmer
+🛝|playground slide|spielplatz rutsche
+🏫|classroom homework exam teacher|klassenzimmer hausaufgabe prüfung schule
+✏️|pencil|bleistift
+📐|triangle angle corner corners|dreieck winkel ecke ecken
+📏|inch ruler distance length|lineal abstand länge
+⚖️|weight scale balance|gewicht waage
+🌡️|temperature thermometer fever degrees|temperatur thermometer fieber grad
+🧲|magnetic magnet|magnetisch magnet
+🧭|navigation|navigation himmelsrichtung
+🔭|telescope astronomer|teleskop fernrohr astronom
+🔬|microscope lab|mikroskop labor
+🧪|liquid experiment chemical chemicals|flüssigkeit experiment chemie versuch
+🛰️|orbit satellite|umlaufbahn satellit
+🌍|gravity earth planet|schwerkraft erde planet erdkugel
+👻|ghost spirit haunted|geist geister gespenst
+🧟|zombie undead|zombie untote
+🏺|clay ancient pottery|antik krug
+⛏️|miner mine mining|bergwerk bergmann
+🪙|coin coins copper gold silver|münze münzen kupfer gold silber
+🧱|brick cement concrete|ziegel beton zement mauer
+🪟|pane windowsill window|fensterscheibe scheibe fensterbank
+🚦|traffic|verkehr ampel
+🚲|bike pedal wheel wheels|fahrrad pedal rad räder
+🛞|tire tires rubber|reifen gummi
+🚇|subway metro|ubahn
+🧳|suitcase luggage trip vacation travel|koffer gepäck reise urlaub
+🎒|backpack|rucksack
+🧤|glove gloves|handschuh handschuhe
+🧣|scarf|schal
+🪖|helmet|helm
+🛏️|mattress pillow bedtime nap|matratze kissen bett nickerchen
+⏰|alarm morning wakeup snooze|wecker morgens
+🔔|bell doorbell|glocke klingel türklingel
+📢|loud noise|lärm krach
+🔊|echo volume speaker sound sounds|echo lautstärke lautsprecher schall
+🎵|melody rhythm song songs tune|melodie rhythmus lied lieder
+📷|photo picture camera selfie|foto fotos kamera selfie
+🧵|thread fiber needlework yarn wool|faden faser fasern garn wolle
+🕸️|cobweb web|spinnennetz spinnwebe
+🪶|feather beak nest plumage|feder schnabel gefieder
+🐾|paw claw claws tail fur|pfote kralle krallen schwanz fell
+🐛|caterpillar larva larvae worm|raupe larve larven wurm
+🦟|mosquito mosquitoes mosquitos|mücke mücken stechmücke
+🐦|woodpecker|specht spechte
+🐟|gill gills fin|kiemen flosse
+🦕|dinosaur fossil|dinosaurier fossil
+👶|baby newborn|baby neugeborenes säugling
+👴|elderly grandpa wrinkles|opa falten
+🧒|childhood kid|kindheit kind
+💤|sleep asleep sleeping dream dreams|schlaf eingeschlafen traum träume
+💣|bomb pressure explosive|bombe druck sprengstoff
+🎆|firework|feuerwerk
+🏭|factory pollution|fabrik abgase
+🚀|launch rocket|rakete
+🧱|lego legos|lego legos legostein
 🍬|gum|kaugummi kaugummis
 🍰|dessert desserts|nachspeise
 🍼|babysitter|babysitter
@@ -658,4 +826,212 @@ export const SELTEN = `🧱|lego legos|lego legos legostein
 🧽||putzmittel
 🪬||glückssymbol
 🪪||ausweis führerschein personalausweis plakette reisepass
-🔨||nagel hammer`;
+🔨||nagel hammer
+🚽|restroom loo lavatory washroom|
+🛣️|street alley boulevard driveway roadway parkway shortcut speedway thoroughfare carriageway alleyway freeway expressway beltway|
+📄|cardboard parchment confetti decal kleenex|
+🚪|cabin lobby nursery salon courtroom ballroom saloon parlor pantry parlour foyer cubicle nurseries lobbies boardroom boudoir vestibule darkroom wheelhouse cupboard|
+🏪|shop bakery boutique bookstore bazaar deli bookshop drugstore barbershop bakeries pizzeria commissary bodega|
+🪙|iron tin mercury platinum aluminum chrome sodium uranium calcium nickel aluminium zinc lithium titanium magnesium cobalt palladium chromium tungsten manganese beryllium radium thorium iridium molybdenum pds barium wolfram bismuth ags|
+🧍|bodies bod scalp cuticle|
+🏢|garage chapel capitol cathedral abbey greenhouse observatory courthouse dorm consulate cafeteria clubhouse rink stables skyscraper dormitory dispensary basilica slaughterhouse edifice schoolhouse dispensaries masjid steakhouse tenement dormitories wtc presbytery crematorium eatery rotunda planetarium outbuildings eateries boathouse gazebo guildhall bathhouse observatories outhouse headquarters lighthouse turret spire watchtower steeple|
+🔫|shotgun rifle guns firearm musket carbine|
+🚀|missile|
+🌊|dam pacific atlantic mediterranean seas adriatic aegean|
+🌍|universe cosmos globe|
+⛽|coal tinder charcoal propane firewood kerosene methanol petrol napalm|
+🚗|jeep suv convertible sedan cruiser coupe limo limousine autos minivan hatchback roadster|
+🖐️|finger thumb pinky pinkie fist|
+🧥|overcoat raincoat blazer parka cardigan sweatshirt|
+🤖|android humanoid|
+🪢|string bungee tightrope|
+🏭|mill foundry|
+🧬|gene allele|
+👖|jean pyjamas knickers slacks trouser sweatpants pajama breeches|
+📦|boxes crate mailbox|
+🚞|railroad|
+🔬|laboratory labs laboratories|
+🚉|depot substation|
+🧸|toy playhouse frisbee slingshot trapeze|
+🐄|beef cattle bullock oxen holstein longhorn|
+🍽️|bistro restaurant dish|
+🍂|blade foliage petal greenery|
+🌿|moss rosemary spinach sesame parsley dill peppermint thyme cumin fennel coriander cilantro turmeric oregano wasabi soya artichoke cardamom chard catnip plantain salvia turnips anise collard|
+🪵|bamboo oaks hardwood mahogany cypress redwood hickory poplar yew eucalyptus wicker rosewood alder blackwood sycamore sawdust teak sequoia firs driftwood sandalwood logs|
+🍷|champagne sherry cabernet vino|
+🛏️|bedroom beds|
+🥃|vodka booze brandy tequila cognac grog|
+🥩|ham pork partridge veal mutton venison brisket loin|
+🪑|throne armchair chaise|
+🎩|hats bonnet fedora stetson busby|
+🌳|pine cedar willow arbor coco aspen elm beech acacia mangrove cacao bonsai cottonwood hazelnut palmetto mimosa|
+🍗|chick fowl|
+🏨|inn motel hostel roadhouse|
+🦶|toe|
+🎎|doll|
+🛒|grocery|
+🐀|rats|
+🚌|buses busses|
+🐟|tuna salmon|
+🏠|cottage manor monastery convent farmhouse bungalow chateau monasteries chalet priory guesthouse|
+🫘|soybean soy bean|
+🚢|barge lifeboat dory steamboat dinghy pontoon houseboat submarine tanker battleship warship shipwreck frigate steamship freighter|
+🔧|shovel hoe chainsaw pitchfork tweezers scraper|
+🧊|frost|
+🗑️|debris rubbish rubble detritus|
+⭐|supernova polaris pulsar|
+☁️|skies|
+🛢️|petroleum oils grease triglycerides|
+🪦|crypt mausoleum sepulchre gravestone|
+✈️|terminal cockpit bomber airbus aeroplane airliner kamikaze interceptor|
+🔪|knives cleaver scalpel|
+🏝️|atoll isle islet|
+🐎|pony mare mustang ponies stallion steed gelding pacer|
+🌹|daisy poppy orchid daisies poppies dahlia aster marigold snapdragon|
+🔮|jade jasper opal garnet gemstone|
+🐍|python cobra viper anaconda rattlesnake mamba|
+🦎|dinosaur cayman gator gecko iguana|
+🍲|pots kettle cauldron|
+💇|afro mustache eyebrow hairstyle moustache eyelashes ponytail eyelash hairdo|
+💎|gems|
+👗|gown|
+🖊️|pens quill|
+🛰️|spacecraft spaceship starship orbiter lem sputnik|
+🧳|baggage|
+🐦|falcon pigeon finch sparrow vulture raptor moa mockingbird hummingbird bluebird osprey stork waterfowl kingfisher ibis woodpecker seabirds songbird puffin|
+🌶️|mayo mayonnaise worcestershire pesto|
+🕳️|pits cavity cavities|
+💻|workstation mainframe supercomputer|
+📱|cellphone handset|
+💣|artillery cannon grenade|
+🍫|cocoa|
+🌵|cacti|
+⛺|pavilion marquee cabana|
+🌾|silo bale|
+🦌|moose elk reindeer caribou roebuck|
+🍞|bun biscuit muffin bap scone cornbread loaves rusk|
+🪨|pebble|
+☀️|suns|
+🥧|pies|
+🏡|orchard|
+🦏|rhino|
+🦷|jaws mandible canines molars|
+🥜|cashew pistachio walnut cob|
+🤯|brow|
+🎧|headset earphones earpiece|
+🧱|adobe gable parapet|
+💧|freshwater seawater saltwater rainwater condensate perspiration|
+🤢|nicotine toxin hemlock|
+📷|webcam|
+🍳|kitchen pans skillet saucepan wok|
+📀|dvds|
+🦧|apes chimpanzee chimp|
+🚆|commuter|
+🎻|fiddle|
+🚤|lagoon bayou caspian|
+🛍️|pouch pouches duffel|
+🪱|flea leech leeches|
+🦊|foxes|
+🪓|axes|
+🥣|oat sorghum broth chowder|
+☕|espresso latte cappuccino|
+🧴|spray flask canteen vial gourd dewar thermos teflon polypropylene|
+🐈|cougar bobcat|
+🐕|doggy terrier huskies greyhound pug beagle doggie retriever collie corgi spaniel bloodhound dachshund|
+🐺|coyote|
+🍰|sundae|
+🏥|infirmary sanatorium sanitarium|
+🐸|toad|
+🏟️|ballpark coliseum colosseum stadia|
+🍸|margarita|
+🐓|hens|
+💅|thumbnail fingernail|
+🏺|urn jugs|
+🦴|vertebrae femur tibia cheekbones collarbone vertebra sternum humerus sacra cranium|
+☄️|meteorite|
+🐻|grizzlies|
+🧣|boa scarves headscarf|
+🧀|parmesan mozzarella brie bleu ricotta|
+🍵|teas cuppa|
+🩸|bloodstream|
+⚙️|dynamo magneto alternator|
+🍬|marshmallow candies toffee taffy|
+🐾|furs|
+🏛️|embassy louvre pagoda parthenon|
+🪲|firefly fireflies weevil|
+💪|biceps|
+🍔|cheeseburger|
+🍝|lasagna|
+👓|spectacles|
+🦐|crayfish mussel|
+🦠|salmonella bacterium bacillus probiotics staphylococcus phage|
+👃|snout|
+🕸️|webs|
+🛁|bathroom tubs|
+🔏|inks|
+🧿|talisman|
+🍄|truffle candida|
+🥤|milkshake chalice|
+🌭|mustard salami chorizo|
+📡|antennae|
+🩱|swimwear|
+🎸|ukulele|
+🦗|locust|
+🧔|whiskers goatee|
+🦈|mako|
+🎆|firework|
+🍪|oreo|
+🌉|overpass viaduct|
+🫑|paprika cayenne|
+🥛|buttermilk|
+🗡️|excalibur|
+🫧|whitewater froth|
+🚜|bulldozer|
+🦔|porcupine|
+🥁|bongo|
+🐑|merino|
+🍺|tavern pub bar ales|
+⌨️|keypad|
+🚛|lorries|
+🪟|skylight dormer|
+🍭|popsicle|
+🎺|cornet|
+🦆|mallard|
+🫙|beaker|
+🥿|booties|
+🌽|cassava|
+🪣|pail|
+⚰️|sarcophagus|
+🦁|lioness|
+🫐|blackberries blackberry berries berry huckleberry|
+🐒|baboon|
+🕷️|tarantula|
+💡|lightbulb|
+🦘|wallabies|
+🧷|nappies|
+🧈|ghee|
+🛷|bobsleigh|
+⏲️|chronograph|
+🥗|coleslaw|
+🚕|taxi cab|
+🏚️|barn|
+🏫|classroom|
+🧖|sauna|
+🥦|cauliflower|
+🫜|beetroot beet|
+🥭|mango papaya|
+🚰|sewer pipe|
+🃏|card|
+🖼️|wallpaper|
+🔐|vault|
+🌱|mower seed|
+🍇|raisin|
+🌰|acorn|
+🪐|jupiter venus|
+🌯|tortilla|
+🔥|matchbox|
+🪥|toothpick|
+🔩|rust|
+🍖|grill|
+🧨|dynamite gunpowder tnt explosives|
+🧪|fertilizer pesticide|`;

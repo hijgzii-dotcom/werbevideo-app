@@ -39,7 +39,7 @@ const bloecke = roh => (Array.isArray(roh) ? roh : [roh]).flatMap(x => {
   return w.filter(y => zerlege(y).length >= 3).length >= 2 ? w.map(zerlege) : [w];
 }).filter(x => x.length > 1);
 // Auf „My brain?“ folgt „Yes! Your brain!“. Sonst antwortet der Sprecher auf ein Wort, das nicht mehr im Text steht.
-const jawohl = (z, sprache) => { const w = z.replace(/[“”„"?!.…]/g, '').trim().replace(/^(wait|hä|was|what|huh),?\s+/i, '').replace(/\bmy\b/i, 'your').replace(/\bmein(?=\p{L}*\b)/iu, 'dein'); if (!/^(your|the|a|dein\p{L}*|der|die|das|ein\p{L}*)\s/iu.test(w)) return sprache === 'en' ? 'Yes! I am *serious!*' : 'Ja! *Wirklich!*'; return `${sprache === 'en' ? 'Yes!' : 'Ja!'} ${w[0].toUpperCase()}${w.slice(1)}!`; };
+const jawohl = (z, sprache) => { const w = z.replace(/[“”„"?!.…]/g, '').trim().replace(/^(wait|hä|was|what|huh),?\s+/i, '').replace(/\bmy\b/i, 'your').replace(/\bmein(?=\p{L}*\b)/iu, 'dein'); if (!/^(your|the|a|dein\p{L}*|der|die|das|ein\p{L}*)\s/iu.test(w)) return sprache === 'en' ? 'Yes! I am *serious!*' : 'Ja! *Wirklich!*'; return `${sprache === 'en' ? 'Yes!' : 'Ja!'} ${w[0].toUpperCase()}${w.slice(1).replace(/(\S+)$/, '*$1!*')}`; };
 const zeilenText = szenen => szenen.map((s, i) => `${i + 1}. ${nackt(s.text)}`).join('\n');
 const BEISPIEL = {
   en: { anfang: '{"zeile1":"You bite into your *toast.*","zeile2":"It slips out of your *hand.*","zeile3":"And it lands on the *butter* side!"}', pointe: ['Your floor has now had more *breakfast* than you.', 'Congratulations. Your toast hates *you.*', 'Gravity: one. *You:* zero.', 'So eat on the *ceiling.* Problem solved.'], schluss: 'Send this to the person who still eats it off the *floor.*', schlecht: 'It is about the height of the table.', gut: 'The table is too *low.* The toast only gets half a flip!', kern: '{"s":"Blame your *table.*","z":"My *table?*"}', warum: '{"zeile1":"Your table is too *low.*","zeile2":"The toast starts to *flip.*","zeile3":"But halfway round … *splat!*","zeile4":"Like a diver from a *chair.*"}' },
@@ -59,7 +59,7 @@ ${kern ? `Kern: ${b.kern}\n` : ''}${warum ? `Warum: ${b.warum}\n` : ''}Pointen: 
 Schlecht: "${b.schlecht}" Gut: "${b.gut}"
 
 anfaenge: 4 ganz verschiedene Anfänge aus je 3 kurzen Zeilen. Jemand erkennt sich sofort: ein peinlicher, nerviger oder komischer Moment mit einem Ort oder einem Ding, den genau dieses Thema auslöst. Die erste Zeile hat höchstens 7 Wörter. Die dritte Zeile ist die Überraschung. Verrate den Grund noch nicht. Immer mit ${sprache === 'en' ? '"you"' : '"du"'}, nie mit ${sprache === 'en' ? '"I" oder "my"' : '"ich" oder "mein"'}.${kern ? `
-kern: 3 Mal der Grund in höchstens 6 Wörtern (s), wie man ihn einem Freund zuruft. Beginne mit ${sprache === 'en' ? '"Blame your …" oder "Your … did that"' : '"Schuld ist dein …" oder "Das war dein …"'} und nenn ein Ding, ein Körperteil oder einen Menschen. Dazu der ungläubige Zwischenruf des Freundes (z).` : ''}${warum ? `
+kern: 3 Mal der Grund in höchstens 6 Wörtern (s), wie man ihn einem Freund zuruft. Beginne mit ${sprache === 'en' ? '"Blame the …" oder "The … did that"' : '"Schuld ist …" oder "Das war …"'} und nenn ein Ding, ein Körperteil oder einen Menschen. ${sprache === 'en' ? '"your"' : '"dein"'} nur, wenn es dem Zuschauer wirklich gehört, wie sein Gehirn oder sein Tisch. Dazu der ungläubige Zwischenruf des Freundes (z).` : ''}${warum ? `
 warum: 2 verschiedene Erklärungen aus je 4 kurzen Zeilen. Erst, was da genau passiert, als kleine Szene: Wer tut was? Dann ein Vergleich mit einem Ding, das jeder zu Hause hat.` : ''}
 pointen: 6 verschiedene lustige Zeilen für kurz vor Schluss, je höchstens 10 Wörter. In jeder kommt etwas aus diesem TEXT vor. Zum Beispiel: frech übertreiben, das Ding oder den Körper reden lassen, einen albernen Rat geben, den Zuschauer necken oder auf den Anfang zurückkommen. Keine Moral, keine Erklärung.
 schluss: 3 Bitten, das Video jemandem zu schicken. Beschreib einen Menschen, den jeder kennt und der genau zu diesem Thema passt. Beispiel: "${b.schluss}"${werbung ? '\nKeine Preise, keine erfundene eigene Erfahrung, keine Versprechen.' : ''}${schwach.length ? `\nersatz: Die Zeilen ${schwach.map(n => n + 1).join(', ')} sind langweilig. Schreib zu jeder 2 neue, die dasselbe sagen, aber so, dass man es sehen kann: Wer tut was? 3 bis 9 Wörter. ` : ''}
@@ -75,6 +75,9 @@ Streng zuerst: Zeilen mit Grammatikfehlern, ohne Sinn oder mit falschen Behauptu
 Antworte exakt so: {${wahl.map(w => `"${w.name}":1`).join(',')}}`;
 
 const ZEIGEFINGER = /\b(remember|never forget|importan\w*|learn|lesson|special|beautiful|amazing|magic\w*|incredible|denk daran|vergiss nie|wichtig|besonders|wunderschön|magisch|erstaunlich)\b/i;
+// „Die Reparatur der Muskelfasern“ ist kein Satz, „Schuld ist die Reparatur der Muskelfasern“ schon.
+const NUR_DING = { en: /^(the|a|an|your)( [\w'-]+){1,2}( (of|in) .+)?$/i, de: /^(der|die|das|ein|eine|dein|deine)( \p{L}+)( (der|des|im|in|von|vom) .+)?$/iu };
+const alsRuf = (kurzform, sprache) => { const t = nackt(kurzform).replace(/[.!]+$/, ''); if (!t) return ''; if (!NUR_DING[sprache].test(t)) return kurzform; return sprache === 'en' ? (/^\S+ \S+$|( of | in )/.test(t) ? `Blame ${t[0].toLowerCase()}${t.slice(1)}.` : '') : `Schuld ist ${t[0].toLowerCase()}${t.slice(1)}.`; };
 // Gibt { szenen, getauscht } zurück. „fehler“ zählt die messbaren Mängel eines ganzen Textes: Mehr als vorher dürfen es nie werden.
 export async function feinschliff({ szenen, stoff, thema, sprache, werbung = false, frage, baue, fehler, modell }, melde) {
   const erste = szenen.findIndex(s => s.stimme !== 'laut' && s.stimme !== 'leise' && s.stimme !== 'staunt'), kopf = erste >= 2 && erste <= 5 ? erste : 0; // so viele Zeilen gehören zum Anfang
@@ -97,20 +100,24 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
   }
 
   // Der Zuruf des Grundes und der Zwischenruf danach gehören zusammen, sonst fragt der Zuschauer nach einem Wort, das nie gefallen ist.
-  const rufe = !kern ? [] : [...(Array.isArray(d.kern) ? d.kern : []), ...(stoff.kurz ? [{ s: stoff.kurz, z: sprache === 'en' ? 'Wait … *what?*' : 'Hä … *was?*' }] : [])].map(x => [zeile(x?.s, 7), kurz(x?.z, 40)]).filter(([a, z]) => a && /\?/.test(z) && !/\?/.test(a) && holz(a, sprache) < 0.7 && sichtbar(a, sprache) && stichworte(a).some(w => !stichworte(thema).includes(w) && stichworte(fakten).includes(w))).slice(0, 3); // „Ihr Gähnen macht dich gähnen“ ist kein Grund
+  const rufe = !kern ? [] : [...(Array.isArray(d.kern) ? d.kern : []), ...(alsRuf(stoff.kurz, sprache) ? [{ s: alsRuf(stoff.kurz, sprache), z: sprache === 'en' ? 'Wait … *what?*' : 'Hä … *was?*' }] : [])].map(x => [zeile(x?.s, 7), kurz(x?.z, 40)]).filter(([a, z]) => a && /\?/.test(z) && !/\?/.test(a) && holz(a, sprache) < 0.7 && sichtbar(a, sprache) && stichworte(a).some(w => !stichworte(thema).includes(w) && stichworte(fakten).includes(w))).slice(0, 3); // „Ihr Gähnen macht dich gähnen“ ist kein Grund
   if (warum) {
     const beste = bloecke(d.warum).map(a => a.map(x => zeile(x, 12)).slice(0, 5)).filter(a => a.length >= 3 && a.every(Boolean)).map(a => ({ a, n: a.reduce((n, t) => n + holz(t, sprache), 0) / a.length })).sort((x, y) => x.n - y.n);
     for (const { a, n } of beste) { const neu = [...jetzt.slice(0, w[0]), ...a.map(t => s(t)), ...jetzt.slice(w[1])]; if (n < mittel(...w) - 0.2 && prueft(neu)) { jetzt = neu; getauscht.push(w[0]); break; } }
   }
 
   // „But why is closeness the reason?“ fragt keiner. Kurz fragt er besser.
-  jetzt = jetzt.map((x, i) => (w && i === w[0] - 1 && ABSTRAKT[sprache].test(x.text) && /\b(why|warum|wieso)\b/i.test(x.text) ? s(sprache === 'en' ? 'Okay … but *why?*' : 'Okay … aber *warum?*', 'frage') : x));
+  // „But why does it flip?“ fragt nach etwas anderem als das Video, dann passt die Antwort nicht.
+  const amThema = t => stichworte(t).every(k => stichworte(thema).includes(k));
+  jetzt = jetzt.map((x, i) => (w && i === w[0] - 1 && (ABSTRAKT[sprache].test(x.text) || !amThema(x.text)) && /\b(why|warum|wieso)\b/i.test(x.text) ? s(sprache === 'en' ? 'Okay … but *why?*' : 'Okay … aber *warum?*', 'frage') : x));
 
   // 2. Anfang, Pointe und Schluss: Der Bot siebt, die zweite KI wählt.
   const gut = (liste, max) => [...new Set((Array.isArray(liste) ? liste : []).map(x => zeile(x, max)).filter(t => t && !ZEIGEFINGER.test(t)))].sort((a, b) => holz(a, sprache) - holz(b, sprache));
   const anfaenge = !kopf ? [] : bloecke(d.anfaenge).map(a => a.map(x => zeile(x, 11))).filter(a => a.length >= 2 && a.length <= 4 && a.every(Boolean) && anzahl(a[0]) <= 8 && /\b(you|your|du|dein\w*|dich|dir)\b/i.test(a.join(' ')))
     .map(a => ({ a, n: a.reduce((n, t) => n + holz(t, sprache), 0) / a.length })).filter(x => x.n < 1.2).sort((x, y) => x.n - y.n).map(x => x.a).slice(0, 4);
-  const pointen = gut(d.pointen, 11).filter(t => holz(t, sprache) < 1.2 && !/\?$/.test(nackt(t))).slice(0, 5), schluesse = werbung ? [] : gut(d.schluss, 14).filter(t => /\b(send|share|tag|schick\w*|teil\w*)\b/i.test(t)).slice(0, 3);
+  // „Deine Beine sind im Umbau“ ist kein Witz mehr, wenn gerade „Sie sind nur im Umbau“ kam.
+  const schonGesagt = t => jetzt.some((x, i) => { const da = stichworte(`${jetzt[i - 1]?.text || ''} ${x.text}`), w = stichworte(t); const n = w.filter(k => da.includes(k)).length; return n > 0 && n === w.length || n > 1 && n >= w.length * 0.6; });
+  const pointen = gut(d.pointen, 11).filter(t => holz(t, sprache) < 1.2 && !/\?$/.test(nackt(t)) && !schonGesagt(t)).slice(0, 5), schluesse = werbung ? [] : gut(d.schluss, 14).filter(t => /\b(send|share|tag|schick\w*|teil\w*)\b/i.test(t)).slice(0, 3);
   const wahl = [
     anfaenge.length && { name: 'anfang', frage: 'Bei welchem Anfang bleibst du hängen?', liste: [...anfaenge, jetzt.slice(0, kopf).map(x => x.text)] },
     rufe.length && { name: 'grund', frage: 'Welcher Zuruf des Grundes ist am klarsten und überrascht am meisten?', liste: [...rufe, [jetzt[k].text, jetzt[k + 1].text]] },
@@ -136,7 +143,7 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
     }
   }
   const ruf = rufe.length && nimm('grund', [...rufe, null], rufe[0]);
-  if (ruf && versuche(jetzt.map((x, i) => (i === k ? s(ruf[0]) : i === k + 1 ? s(ruf[1], 'frage') : i === k + 2 && /^(yes|yep|ja|doch)\b/i.test(nackt(x.text)) ? s(jawohl(ruf[1], sprache)) : x)))) getauscht.push(k); // steht vor der Pointe, die Nummern stimmen also noch
+  if (ruf && versuche(jetzt.map((x, i) => (i === k ? s(ruf[0]) : i === k + 1 ? s(ruf[1], 'frage') : i === k + 2 && /^(yes|yep|yeah|nope?|ja|doch|nein|nö)(?!\p{L})/iu.test(nackt(x.text)) ? s(jawohl(ruf[1], sprache)) : x)))) getauscht.push(k); // steht vor der Pointe, die Nummern stimmen also noch
   const anfang = anfaenge.length && nimm('anfang', wahl[0].liste, anfaenge[0]);
   if (anfang && anfaenge.includes(anfang) && versuche([...anfang.map(t => s(t)), ...jetzt.slice(kopf)])) getauscht.push(0);
   return { szenen: jetzt, getauscht: getauscht.length, roh: d, urteil };

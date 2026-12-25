@@ -3,6 +3,7 @@ import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { imTakt, baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
+import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
 import { videoSprache } from './laender.js';
 import { auftrag, claudeLink, liesAntwort } from './claude.js';
@@ -208,6 +209,22 @@ async function songDazu(video) {
   video.addEventListener('play', () => { gleich(); ton.play().catch(() => {}); }); video.addEventListener('pause', () => ton.pause()); video.addEventListener('seeked', gleich);
 }
 
+// Daumen hoch oder runter. Daraus lernt der Bot für die nächsten Texte, siehe geschmack.js.
+function urteilKarte(skript) {
+  const karte = el('div', 'karte'), knoepfe = el('div', 'urteil'), chips = el('div', 'urteil'), info = el('p', 'klein-text abstand');
+  const chip = (text, tun) => { const b = knopf('neu', text, tun); b.setAttribute('aria-pressed', 'false'); return b; };
+  let gewaehlt = urteilZu(skript);
+  const male = () => {
+    gut.setAttribute('aria-pressed', String(gewaehlt?.gut === true)); schlecht.setAttribute('aria-pressed', String(gewaehlt?.gut === false)); chips.hidden = gewaehlt?.gut !== false;
+    for (const b of chips.children) b.setAttribute('aria-pressed', String(!!gewaehlt?.gruende.includes(b.dataset.grund)));
+    info.textContent = !gewaehlt ? 'Der Bot merkt sich dein Urteil und schreibt die nächsten Videos danach.' : gewaehlt.gut ? 'Gemerkt. Dieser Text ist ab jetzt ein Vorbild für den Bot.' : gewaehlt.gruende.length ? 'Gemerkt. Beim nächsten Video achtet der Bot darauf.' : 'Was hat gestört? Tippe es an, sonst kann der Bot nichts daraus lernen.';
+  };
+  const setze = neu => { if (merkeUrteil(skript, neu.gut, neu.gruende)) { gewaehlt = neu; male(); } else info.textContent = 'Der Speicher ist voll, das Urteil wurde nicht gemerkt.'; };
+  const gut = chip('👍 Gut', () => setze({ gut: true, gruende: [] })), schlecht = chip('👎 Nicht gut', () => setze({ gut: false, gruende: gewaehlt?.gruende || [] }));
+  for (const [id, [text]] of Object.entries(GRUENDE)) { const b = chip(text, () => setze({ gut: false, gruende: gewaehlt.gruende.includes(id) ? gewaehlt.gruende.filter(x => x !== id) : [...gewaehlt.gruende, id] })); b.dataset.grund = id; chips.append(b); }
+  knoepfe.append(gut, schlecht); karte.append(el('h2', null, 'Wie ist der Text?'), knoepfe, chips, info); male(); return karte;
+}
+
 // ---------- Fertiges Video
 function zeigeFertig(entwurf, blob) {
   const { skript } = entwurf, datei = new File([blob], dateiname(skript.thema), { type: 'video/mp4' });
@@ -253,6 +270,7 @@ function zeigeFertig(entwurf, blob) {
       return { ...s, titel, text, ...(text !== s.text ? { warnung: [] } : {}) }; // selbst geänderter Text gilt als geprüft
     }).filter(s => s.text);
     if (!szenen.length) return;
+    merkeAenderungen(skript.szenen.map((s, i) => [s.text, felder[i].t.value]), skript.sprache);
     entwurf.skript = { ...skript, szenen, variante, ...(stil ? { stil } : {}) }; S.speichereEntwurf(entwurf); box.scrollTop = 0;
     if (entwurf.tonText && entwurf.tonText !== sprechtext(entwurf.skript)) frageNachTon(entwurf); else baue(entwurf); // neuer Text braucht eine neue Aufnahme
   };
@@ -264,5 +282,5 @@ function zeigeFertig(entwurf, blob) {
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
   const wechsel = power && knopf('gross zweit', anderer === 'typo' ? 'Dasselbe im Stil „Typo“ (fliegende Wörter)' : 'Dasselbe im Stil „Power“ (mit Figuren)', () => uebernimm(skript.variante || 0, anderer)); if (wechsel) karte.append(wechsel);
-  inhalt.replaceChildren(karte, post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
+  inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
 }
