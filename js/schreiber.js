@@ -54,7 +54,7 @@ const bauplan = (werbung, mitmachen) => (werbung ? `1. Drei bis vier Zeilen: der
 4. Zwei bis drei Zeilen: was man damit macht und was dann passiert.
 5. Z fragt nach dem Haken. S antwortet ehrlich.
 6. Der nervige Moment vom Anfang, jetzt gelöst.
-7. Eine leichte Frage für die Kommentare. Danach: Der Link ist hier im Video.
+7. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), jede höchstens 3 Wörter, beide vertretbar und passend zum Thema. Beispiel für ein Flugzeug-Thema: „Team *window* or team *aisle?* Write it in the *comments!*“ Danach: Der Link ist hier im Video.
 Zusammen 13 bis 16 Zeilen.` : mitmachen ? `1. Zwei bis drei Zeilen: Der Zuschauer macht JETZT mit (siehe "mitmachen" im STOFF). Die erste Zeile hat höchstens 7 Wörter.
 2. S zeigt ihm, was gerade passiert ist. Eine Zeile G: sein Gedanke dazu.
 3. S sagt in höchstens 6 Wörtern, was dahintersteckt (derselbe Grund wie "grund" im STOFF). Z glaubt es nicht. S antwortet ihm direkt.
@@ -62,7 +62,7 @@ Zusammen 13 bis 16 Zeilen.` : mitmachen ? `1. Zwei bis drei Zeilen: Der Zuschaue
 5. Z fragt: aber warum?
 6. Vier Zeilen: zuerst der echte "grund" aus dem STOFF in einfachen Wörtern, dann der Vergleich.
 7. Eine Zeile, die ihn zum Lachen bringt.
-8. Eine leichte Frage für die Kommentare. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
+8. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), jede höchstens 3 Wörter, beide vertretbar und passend zum Thema. Beispiel für ein Flugzeug-Thema: „Team *window* or team *aisle?* Write it in the *comments!*“ Danach die Bitte, das jemandem zu schicken, zu dem es passt.
 Zusammen 17 bis 20 Zeilen.` : `1. Drei bis vier Zeilen: der Moment aus dem Alltag, Schritt für Schritt, bis etwas Komisches passiert. Die erste Zeile hat höchstens 7 Wörter.
 2. Eine Zeile G: was der Zuschauer dabei denkt.
 3. S ruft, wer oder was schuld ist, in höchstens 6 Wörtern, derselbe Grund wie "grund" im STOFF, keinen zweiten. Z glaubt es nicht. S antwortet ihm direkt.
@@ -70,7 +70,7 @@ Zusammen 17 bis 20 Zeilen.` : `1. Drei bis vier Zeilen: der Moment aus dem Allta
 5. Z fragt: aber warum?
 6. Vier Zeilen: zuerst der echte "grund" aus dem STOFF in einfachen Wörtern, dann der Vergleich. Kein Fachwort.
 7. Ein bis zwei Zeilen zum Lachen, die auf den Anfang zurückkommen. Ein Tipp nur, wenn man ihn zu Hause ohne Messgerät sofort machen kann.
-8. Eine leichte Frage für die Kommentare. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
+8. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), jede höchstens 3 Wörter, beide vertretbar und passend zum Thema. Beispiel für ein Flugzeug-Thema: „Team *window* or team *aisle?* Write it in the *comments!*“ Danach die Bitte, das jemandem zu schicken, zu dem es passt.
 Zusammen 17 bis 20 Zeilen.`);
 
 const regeln = (sprache, werbung) => `So wird geschrieben:

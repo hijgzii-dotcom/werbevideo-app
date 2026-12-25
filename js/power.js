@@ -1,7 +1,7 @@
 // Videostil „Power": laute Stimme, riesige Schrift im Takt der Wörter, harte Farbwechsel, Wischer und gezeichnete Figuren.
 // zeichnePower(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, DUNKEL, HELL, ROT, BLAU, klemm, aus, beide, feder, flaeche, mische, streu, muster, MUSTER, wortBand, maleUebergang, UEBERGAENGE, splitter, konfetti, tempolinien, stoerung } from './bewegung.js';
-import { maleMensch, liegt } from './leute.js';
+import { maleMensch, liegt, malart } from './leute.js';
 import { ZEIGT_TAT } from './taten.js';
 import { maleOrt, maleVorn, IMMER_DUNKEL } from './orte.js';
 import { fuehreRegie, LEBT } from './regie.js';
@@ -122,11 +122,11 @@ function symbol(g, bilder, e, farbe, x, y, gr, dreh = 0) {
 // Farbiges Symbol mit weißem Rand, einmal vorgezeichnet
 function aufkleber(g, bilder, e, x, y, gr, dreh = 0) {
   if (!bilder.has(e) || gr <= 1) return;
-  const key = `${e}aufkleber`; let c = bilder.get(key);
+  const key = `${e}${malart.rand ? 'aufkleber' : 'schlicht'}`; let c = bilder.get(key);
   if (!c) {
-    const weiss = flaeche(640, 640), w = weiss.getContext('2d'); w.drawImage(bilder.get(e), 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = '#ffffff'; w.fillRect(0, 0, 640, 640);
+    const weiss = flaeche(640, 640), w = weiss.getContext('2d'); w.drawImage(bilder.get(e), 0, 0); w.globalCompositeOperation = 'source-in'; w.fillStyle = malart.rand ? '#ffffff' : '#17131a'; w.fillRect(0, 0, 640, 640);
     c = flaeche(640, 640); const k = c.getContext('2d'), n = 580, o = 30;
-    for (let i = 0; i < 24; i++) k.drawImage(weiss, o + Math.cos(i * Math.PI / 12) * 15, o + Math.sin(i * Math.PI / 12) * 15, n, n);
+    for (let i = 0; i < 24; i++) k.drawImage(weiss, o + Math.cos(i * Math.PI / 12) * (malart.rand ? 15 : 7), o + Math.sin(i * Math.PI / 12) * (malart.rand ? 15 : 7), n, n);
     k.drawImage(bilder.get(e), o, o, n, n); bilder.set(key, c);
   }
   g.save(); g.translate(x, y); g.rotate(dreh); g.drawImage(c, -gr / 2, -gr / 2, gr, gr); g.restore();
@@ -152,11 +152,11 @@ function stosslinien(g, x, y, r, p, farbe, n = 14) { // Linien platzen nach auß
 
 const BREIT_IM_BILD = new Set(['faellt', 'liegt', 'schwimmt', 'radelt', 'schiebt', 'kauft', 'malt', 'klopft', 'stemmt', 'reich']); // sonst ragt etwas aus dem Bild
 const HOCH = new Set(['krone', 'koch', 'polizei', 'kapitaen', 'pirat', 'helm', 'wikinger', 'roemer', 'zylinder', 'stroh', 'feuerwehr', 'bauhelm', 'matrose', 'astronaut']); // Hüte brauchen Platz unter der Schrift
-const fussTiefe = b => (liegt(b.pose) ? 210 : 330); // Abstand von der Bildmitte zum Boden
+export const fussTiefe = b => (liegt(b.pose) ? 210 : 330); // Abstand von der Bildmitte zum Boden
 
 // ---------- Bilder. u = Sekunden seit Beginn, d = Länge, laut = Lautstärke der Stimme 0..1
 const vorn = (g, s, l, t, z, lenkrad) => { g.save(); g.translate(-W / 2, 0); maleVorn(g, s.ort, l, t, fussTiefe(s) * z, z, lenkrad); g.restore(); }; // liegt vor der Person, z. B. das Armaturenbrett
-const BILDER = {
+export const BILDER = {
   figur(g, s, l, u, d, b, t, laut, x, y, z) {
     if (s.partner) { // Zuschauer links redet, die Hauptfigur rechts hört zu und dreht sich zu ihm
       const q = feder((u + 0.1) / 0.3); g.save(); g.translate(x + 235 * z, y + fussTiefe(s) * z); g.scale(-1, 1); maleMensch(g, s.partner, t, 0, 0, 0.98 * z, u > d * 0.55 ? 'zeigt' : 'steht', { laut: 0, staerke: 2 }); g.restore();

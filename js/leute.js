@@ -62,17 +62,29 @@ export const LEUTE_POSEN = [...Object.keys(POSEN), 'schlaeft', 'liegestuetz', 'z
 export const liegt = pose => pose === 'liegestuetz' || pose === 'zittert' || pose === 'schlaeft';
 
 // ---------- Formen sammeln und zeichnen: weißer Rand um die ganze Figur wie bei einem Aufkleber, dunkle Linie um jedes Teil
+// Der Comic-Stil malt ohne weißen Rand und mit Licht: oben links hell, unten rechts dunkel, damit alles rund wirkt.
+export const malart = { rand: true, weich: false };
+const umriss = weg => {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const pt = (x, y) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); };
+  weg({ moveTo: pt, lineTo: pt, quadraticCurveTo: (q, r, x, y) => { pt(q, r); pt(x, y); }, bezierCurveTo: (q, r, v, w, x, y) => { pt(q, r); pt(v, w); pt(x, y); }, ellipse: (x, y, rx, ry) => { pt(x - rx, y - ry); pt(x + rx, y + ry); }, arc: (x, y, r) => { pt(x - r, y - r); pt(x + r, y + r); }, rect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, roundRect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, closePath() {} });
+  return [a, b, c, d];
+};
 function mappe(g) {
   const liste = [];
+  const licht = (weg, dick) => {
+    const [a, b, c, d] = umriss(weg), r = Math.max(c - a, d - b) + dick; if (!(r > 40 && r < 2000)) return null;
+    const v = g.createRadialGradient(a + (c - a) * 0.3, b + (d - b) * 0.2, r * 0.05, a + (c - a) * 0.42, b + (d - b) * 0.4, r * 0.8);
+    v.addColorStop(0, 'rgba(255,238,205,.26)'); v.addColorStop(0.42, 'rgba(255,220,180,0)'); v.addColorStop(1, 'rgba(70,10,60,.34)'); return v;
+  };
   const zug = (g, p) => { g.beginPath(); g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); };
   return {
-    linie: (farbe, dicke, ...p) => liste.push({ farbe, mal: (mehr, f) => { g.strokeStyle = f; g.lineWidth = dicke + mehr; zug(g, p); g.stroke(); } }),
-    form: (farbe, weg, rund = 0) => liste.push({ farbe, mal: (mehr, f) => { g.fillStyle = g.strokeStyle = f; g.lineWidth = rund + mehr; g.beginPath(); weg(g); g.fill(); if (rund + mehr > 0) g.stroke(); } }),
+    linie: (farbe, dicke, ...p) => liste.push({ farbe, mal: (mehr, f) => { g.strokeStyle = f; g.lineWidth = dicke + mehr; zug(g, p); g.stroke(); }, hell: () => { if (dicke < 20) return; g.save(); g.lineWidth = dicke * 0.3; g.strokeStyle = 'rgba(255,238,205,.2)'; g.translate(-dicke * 0.2, -dicke * 0.14); zug(g, p); g.stroke(); g.translate(dicke * 0.46, dicke * 0.3); g.strokeStyle = 'rgba(38,8,60,.16)'; zug(g, p); g.stroke(); g.restore(); } }),
+    form: (farbe, weg, rund = 0) => liste.push({ farbe, mal: (mehr, f) => { g.fillStyle = g.strokeStyle = f; g.lineWidth = rund + mehr; g.beginPath(); weg(g); g.fill(); if (rund + mehr > 0) g.stroke(); }, hell: () => { const v = licht(weg, rund); if (!v) return; g.fillStyle = g.strokeStyle = v; g.beginPath(); weg(g); g.fill(); } }),
     innen: mal => liste.push({ innen: mal }),
     fertig() {
       g.lineCap = g.lineJoin = 'round';
-      for (const x of liste) if (!x.innen) x.mal(30, WEISS);
-      for (const x of liste) if (x.innen) { g.save(); x.innen(g); g.restore(); } else { x.mal(12, KONTUR); x.mal(0, x.farbe); }
+      if (malart.rand) for (const x of liste) if (!x.innen) x.mal(30, WEISS);
+      for (const x of liste) if (x.innen) { g.save(); x.innen(g); g.restore(); } else { x.mal(malart.rand ? 12 : 8, KONTUR); x.mal(0, x.farbe); if (malart.weich) x.hell(); }
     },
   };
 }

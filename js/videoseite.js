@@ -260,7 +260,7 @@ function zeigeFertig(entwurf, blob) {
   const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. '+ (entwurf.musik ? '' : 'Die Musik hat die App selbst erzeugt.')));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
-  const power = imTakt(skript.stil), anderer = skript.stil === 'typo' ? 'power' : 'typo', felder = skript.szenen.map((s, i) => {
+  const power = imTakt(skript.stil), anderer = skript.stil === 'typo' ? 'comic' : 'typo', felder = skript.szenen.map((s, i) => {
     const l = el('label', null, `Szene ${i + 1}`), titel = el('input'), t = el('textarea'); titel.type = 'text'; titel.value = s.titel || ''; titel.maxLength = 42; titel.setAttribute('aria-label', `Titel im Bild, Szene ${i + 1}`);
     t.rows = 3; t.value = s.text; t.maxLength = power ? 170 : 260; if (power) t.rows = 2; t.setAttribute('aria-label', `Gesprochener Text, Szene ${i + 1}`); l.append(...(power ? [t] : [titel, t])); aendern.append(l); return { titel, t };
   });
@@ -281,6 +281,6 @@ function zeigeFertig(entwurf, blob) {
   if (!entwurf.tonText && reihenfolge(skript.sprache).filter(v => !v.reserve).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
-  const wechsel = power && knopf('gross zweit', anderer === 'typo' ? 'Dasselbe im Stil „Typo“ (fliegende Wörter)' : 'Dasselbe im Stil „Power“ (mit Figuren)', () => uebernimm(skript.variante || 0, anderer)); if (wechsel) karte.append(wechsel);
+  const wechsel = power && knopf('gross zweit', anderer === 'typo' ? 'Dasselbe im Stil „Typo“ (fliegende Wörter)' : 'Dasselbe im Stil „Comic“ (mit Figuren)', () => uebernimm(skript.variante || 0, anderer)); if (wechsel) karte.append(wechsel);
   inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
 }

@@ -52,7 +52,7 @@ Die Themensuche nimmt bei Englisch Google Trends USA und die englische Liste aus
 1. Im Tab „Themen“ bei einem Thema auf „Video machen“ tippen und die App offen lassen.
 2. Die App liest im Internet und bei Wikipedia nach, eine KI schreibt das Drehbuch, eine zweite prüft die Fakten. Kosten: ca. 5 Firecrawl-Punkte.
 3. Stimme, Musik, Grafiken und Untertitel entstehen auf dem Handy. Beim ersten Mal lädt die App ca. 110 MB, am besten im WLAN.
-   Unter Einstellungen > „Art der Erklärvideos“ gibt es „Power“ (laute Stimme, schnelle Schnitte, große Wörter) und „Ruhig“ (normale Stimme, Untertitel).
+   Unter Einstellungen > „Art der Erklärvideos“ gibt es „Comic“ (gezeichnete Szenen wie ein kleiner Film, Untertitel unten), „Typo“ (fliegende Riesenwörter), „Abwechselnd“ (Comic und Typo), „Power“ (Figuren mit riesiger Schrift) und „Ruhig“ (normale Stimme, Untertitel).
    Stimme aus einer anderen App (z. B. LuvVoice): Einstellungen > „Stimme für die Videos“ > „Eigene Tondatei“. Nach dem Drehbuch den Text kopieren, dort sprechen lassen und die MP3 in der App auswählen.
    Ohne Auswahl spricht von allein Ryan (Qwen gratis, ungefähr 1 Aufnahme am Tag ohne Konto), danach die eingebaute Stimme.
    Virale Musik: beim fertigen Video „Virale Musik nehmen“ öffnen und einen Song als Datei wählen. Der Bot findet den Takt und legt Schnitte und Effekte darauf. Bei „Nur den Takt nehmen“ fügst du den Song danach in TikTok hinzu.

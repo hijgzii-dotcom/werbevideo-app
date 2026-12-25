@@ -7,12 +7,13 @@ import { tonAusDatei } from './eigenerton.js';
 import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
 import { gestalteTypo, zeichneTypo, ladeSchriftTypo } from './typo.js';
+import { gestalteComic, zeichneComic } from './comic.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { legeAuf } from './takt.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
-export const imTakt = stil => stil === 'power' || stil === 'typo'; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
+export const imTakt = stil => ['comic', 'power', 'typo'].includes(stil); // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
 // ---------- Zeitplan
@@ -55,7 +56,7 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   if (takt.drop > plan.dauer - 2) takt.drop = null;
   const puls = new Float32Array(plan.huelle.length); let j = -1;
   for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
-  return (skript.stil === 'typo' ? gestalteTypo : gestalte)({ stil: skript.stil === 'typo' ? 'typo' : 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  return ({ typo: gestalteTypo, comic: gestalteComic }[skript.stil] || gestalte)({ stil: imTakt(skript.stil) ? skript.stil : 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
 function aufTakt(t, { schlaege }) {
@@ -151,7 +152,7 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
-  const male = { power: zeichnePower, typo: zeichneTypo }[plan.stil] || zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
+  const male = { comic: zeichneComic, power: zeichnePower, typo: zeichneTypo }[plan.stil] || zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
   try {
     for (let i = 0; i < gesamt; i++) {
       if (abbruch?.aborted) throw new Error('Abgebrochen.');
