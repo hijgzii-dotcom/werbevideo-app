@@ -203,7 +203,8 @@ const BILDER = {
   },
   // Viele Leute auf einmal: Forscher, eine Klasse, die Familie, alle anderen.
   gruppe(g, s, l, u, d, b, t, laut, x, y, z) {
-    const boden = y + 330 * z; [[-300, -70, 0.74, 3], [300, -70, 0.74, 4], [-150, -30, 0.84, 1], [165, -30, 0.84, 2], [0, 14, 0.96, 0]].forEach(([dx, dy, gr, i]) => {
+    const boden = y + (s.dazu ? 440 : 330) * z; if (s.dazu) aufkleber(g, b, s.dazu, x, boden - (845 + 14 * Math.sin(t * 5)) * z, 250 * z * feder((u - 0.3) / 0.28), 0.09 * Math.sin(t * 6)); // worum es geht, schwebt über allen
+    [[-300, -70, 0.74, 3], [300, -70, 0.74, 4], [-150, -30, 0.84, 1], [165, -30, 0.84, 2], [0, 14, 0.96, 0]].forEach(([dx, dy, gr, i]) => {
       const p = s.leute[i], q = feder((u - i * 0.07) / 0.28); if (p) maleMensch(g, p, t + i * 0.37, x + dx * z, boden + dy * z, gr * z * mische(0.6, 1, q), i && i % 2 && !ZEIGT_TAT.has(s.pose) ? 'steht' : s.pose, { laut: i ? laut * 0.3 : laut, staerke: 2, bunt: l.akzent, u: Math.max(0, u - i * 0.1) });
     });
   },
@@ -420,7 +421,7 @@ export function gestalte(plan) {
       const zitat = istZitat(s), te = s.text2 = setzeText(s.woerter, zitat ? 800 : W - 2 * RAND, s.bild ? (s.bild.ort || s.bild.art === 'innen' ? 430 : 560) : 1000, zitat);
       const oben = !zitat && s.bild && !s.bild.ort && i % 4 === 3; // manchmal Bild oben, Text unten
       s.textY = !s.bild ? 900 - te.hoehe / 2 : oben ? 1430 - te.hoehe : 270;
-      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : HOCH.has(s.bild?.person?.hut) ? 840 : 740, icon: s.bild?.nein ? 800 : 730, mit: 740, tier: 720, gruppe: 780, gedanke: 860, jahr: 800, uhr: 840, innen: 1010, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: s.bild?.zweite ? 1.02 : s.bild?.partner ? 1.12 : BREIT_IM_BILD.has(s.bild?.pose) ? 1.12 : liegt(s.bild?.pose) ? 1.1 : 1.3, mit: 1.12, innen: 1.2, gruppe: 1.12, gedanke: 1.12, tier: 1.25, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
+      const von = oben ? 220 : 270 + te.hoehe + (zitat ? 170 : 60), bis = oben ? 1430 - te.hoehe - 60 : 1600; s.bildY = (von + bis) / 2; s.bildZoom = klemm((bis - von) / ({ figur: liegt(s.bild?.pose) ? 560 : s.bild?.pose === 'jubelt' ? 960 : HOCH.has(s.bild?.person?.hut) ? 840 : 740, icon: s.bild?.nein ? 800 : 730, mit: 740, tier: 720, gruppe: s.bild?.dazu ? 1000 : 780, gedanke: 860, jahr: 800, uhr: 840, innen: 1010, kette: 620, gegen: 560, zahl: s.bild?.einheit === '%' ? 800 : 480 }[s.bild?.art] || 640), 0.55, { figur: s.bild?.zweite ? 1.02 : s.bild?.partner ? 1.12 : BREIT_IM_BILD.has(s.bild?.pose) ? 1.12 : liegt(s.bild?.pose) ? 1.1 : 1.3, mit: 1.12, innen: 1.2, gruppe: 1.12, gedanke: 1.12, tier: 1.25, kette: 0.92, gegen: 0.92 }[s.bild?.art] || 1.12) /* breite Bilder dürfen beim Heranfahren nicht aus dem Bild ragen */;
       if (s.bild?.nah) s.nahZiel = von + (HOCH.has(s.bild.person?.hut) ? 420 : 330); // Kopf dicht unter der Schrift, die Beine fallen aus dem Bild
       let y = s.textY; for (const z of te.zeilen) { const h = z.gr * (z.betont ? 1.16 : 1.1); if (z.betont) { s.knallY = y + h / 2; break; } y += h; } // hier platzen die Splitter
     }

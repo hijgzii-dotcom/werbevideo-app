@@ -38,10 +38,10 @@ opa|grandpa grandfather|opa großvater
 mutter|mom mother mum|mama mutter
 vater|dad father|papa vater
 freund|friend neighbor neighbour stranger someone somebody partner man woman guy roommate coworker person wife husband girlfriend boyfriend|freund freundin nachbar nachbarin jemand partner mann frau typ kollege kollegin fremder`);
-const VIELE = tabelle(`arzt|doctors dentists nurses|ärzte zahnärzte
+const VIELE = tabelle(`arzt|doctors dentists nurses vets surgeons|ärzte zahnärzte tierärzte
 forscher|scientists researchers historians experts engineers inventors|wissenschaftler historiker experten erfinder
 koch|chefs cooks bakers|köche bäcker
-matrose|sailors crew|matrosen seefahrer mannschaft
+matrose|sailors crew|matrosen seefahrer seeleute mannschaft
 pirat|pirates|piraten
 koenig|kings emperors|könige kaiser
 ritter|knights soldiers army|ritter soldaten armee
@@ -155,7 +155,7 @@ export function verstehe(text, sprache, vorher = null) {
   const stimmung = STIMMUNG[sprache].find(([m]) => m.test(t))?.[1] || null;
   return { subjekt, zweite, du, tut, nein, jahr: jahr ? +jahr[1] : null, denkt: DENKT_AN[sprache].test(t), dauer: DAUER[sprache].test(t), schnell: /second|sekund/.test(t), tierTut: TIER_TUT[sprache].find(([m]) => m.test(t))?.[1] || 'steht', stimmung, dinge: dinge(text, sprache) };
 }
-export const poseZu = (v, nr, frage) => { const l = POSE_ZU[v.stimmung && !(v.nein && v.stimmung === 'gut') ? v.stimmung : v.nein ? 'nein' : frage ? 'frage' : ['rolle', 'gruppe'].includes(v.subjekt?.art) ? 'leute' : 'sonst']; return l[nr % l.length]; };
+export const poseZu = (v, nr, frage) => { const l = POSE_ZU[v.stimmung && !(v.nein && /^(gut|weh|schlecht|eklig|krank|angst|kalt)$/.test(v.stimmung)) ? v.stimmung : v.nein ? 'nein' : frage ? 'frage' : ['rolle', 'gruppe'].includes(v.subjekt?.art) ? 'leute' : 'sonst']; return l[nr % l.length]; };
 
 // Welches Bild gehört zu dem, was der Satz sagt? null = der Satz verrät zu wenig, dann bleibt das Bild der KI.
 export const ESSEN = /[🍎🍏🍌🍕🍔🍟🌭🍫🍪🍿🍦🍋🧅🥕🍇🍓🍒🍉🍊🍍🥭🍑🥑🌶🌽🥔🍞🥐🧀🥚🍳🍗🍝🍜🍰🎂🍩🍬🥜🍅🌮🥪🍄🥥🍯🥣🍚🥩]/u, GETRAENK = /[☕🥛🥤🧃🍵🍺🍷🧋🍼]/u;
@@ -165,15 +165,19 @@ export function bildAusSatz(v, bild, nr) {
   if (FEST.has(bild?.art)) return null;
   const s = v.subjekt, ort = bild?.ort ? { ort: bild.ort } : {}, icons = v.dinge.map(d => d.icon);
   if (v.jahr) return { art: 'jahr', jahr: v.jahr };
+  // Mensch und Tier im selben Satz („Scientists watched baboons“, „Dogs copied humans“): Beide stehen im Bild, sonst sieht man nur die Hälfte.
+  const paar = [s, v.zweite], tier = paar.find(x => x?.art === 'tier'), mensch = paar.find(x => x?.rolle);
+  if (tier && mensch) return { art: 'tier', icon: tier.icon, tut: mensch === s && v.tierTut === 'zittert' ? 'steht' : v.tierTut, rolle: mensch.rolle, pose: mensch.rolle === 'forscher' ? 'untersucht' : mensch === s && v.tierTut === 'zittert' ? 'erschrickt' : mensch === s && !['gaehnt', 'schlaeft', 'muede'].includes(v.tut) && v.tut || 'zeigt', ...ort };
   if (s?.art === 'tier') return { art: 'tier', icon: s.icon, tut: v.tierTut, ...(icons.find(e => !gleichesTier(e, s.icon)) ? { dazu: icons.find(e => !gleichesTier(e, s.icon)) } : {}), ...ort };
-  if (s?.art === 'gruppe') return { art: 'gruppe', rolle: s.rolle, pose: v.tut || (v.du && !v.stimmung ? 'zeigt' : poseZu(v, nr)), ...ort };
-  if (s?.art === 'rolle') return { art: 'figur', rolle: s.rolle, pose: v.tut || (v.du && !v.stimmung ? 'zeigt' : poseZu(v, nr)), staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...ort };
+  if (s?.art === 'gruppe') return { art: 'gruppe', rolle: s.rolle, pose: v.tut || (v.du && !v.stimmung ? 'zeigt' : poseZu(v, nr)), ...(icons.length && !v.nein ? { dazu: icons[0] } : {}), ...ort };
+  if (s?.art === 'rolle') return { art: 'figur', rolle: s.rolle, ...(!v.tut && !v.stimmung && !v.nein && icons.some(e => HANDLICH.has(e)) ? { pose: 'haelt', haelt: icons.find(e => HANDLICH.has(e)) } : { pose: v.tut || (v.du && !v.stimmung ? 'zeigt' : poseZu(v, nr)) }), staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...ort };
   if (v.denkt && icons.length && !v.nein && !v.tut?.match(/^(isst|trinkt)$/)) return { art: 'gedanke', icon: icons[0], icons: icons.slice(1, 3), ...ort };
   if (v.tut === 'kauft' && icons.some(e => GROSS.has(e))) return { art: 'icon', icon: icons.find(e => GROSS.has(e)), pose: 'jubelt', ...ort }; // ein Haus passt nicht in den Einkaufswagen
   if (v.tut && (s?.art === 'du' || !s && !icons.length)) return { art: 'figur', pose: v.tut, staerke: 2, ...(essbar(v.tut, icons) ? { haelt: essbar(v.tut, icons) } : {}), ...(v.zweite?.rolle && ['umarmt', 'streitet', 'gibt', 'kaempft'].includes(v.tut) ? { mit: v.zweite.rolle } : {}), ...ort };
   if (!icons.length && v.dauer && !v.tut) return { art: 'uhr', tempo: v.schnell ? 1 : 3 };
   return null;
 }
+const HANDLICH = new Set(['📱', '🔑', '☕', '🍎', '🍌', '🍕', '🍔', '🍫', '🍪', '🥛', '🥤', '🍿', '🍦', '✏️', '🖊️', '📖', '🪥', '🔦', '💊', '🪙', '✂️', '🔨', '🎁', '👓', '🧦', '🍋', '🧅', '🥕', '🌶️', '🧊', '📝', '🎈']); // passt in eine Hand
 const GROSS = new Set(['🏠', '🏡', '🚗', '✈️', '⛵', '🚢', '🏰', '🚲', '🛏️', '🛋️', '🏨', '🏢', '🐕', '🐈']);
 const KOPF = { '🐶': '🐕', '🐱': '🐈', '🐭': '🐁', '🐴': '🐎', '🐮': '🐄', '🐵': '🐒' };
 const gleichesTier = (a, b) => a === b || KOPF[a] === b || a === '🐀' && b === '🐁' || a === '🐁' && b === '🐀';

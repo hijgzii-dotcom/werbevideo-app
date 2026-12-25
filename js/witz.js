@@ -13,7 +13,7 @@ const ABSTRAKT = {
   de: /(^|[^\p{L}])(nähe|verbund\w*|verbindung\w*|bindung\w*|zusammenhang|emotion\w*|gefühle?n?|erfahrung\w*|reaktion\w*|reagier\w*|verhalten|situation\w*|wichtig\w*|wirkung\w*|auswirkung\w*|art und weise|natürlich\w*|system\w*|nervensystem|aktivität|fähigkeit|bewusstsein|aufmerksamkeit|signale?|energie|zustand|funktion\w*|zweck|verstehen|trauer|stimmung|sozial\w*|empathie|gedanken|körperlich\w*|automatisch\w*|schützt|schützen)(?!\p{L})/iu,
 };
 const UMREDEN = {
-  en: /^((and |but |so )?(it|this|that)( i|')s (just |all |really |simply |not (just |only )?)?(about|linked|connected|related|like that|how|because of)|it just means|it shows|we (just |all )?(share|feel|react)|you feel (the|an?|like)|think about|this (happens|shows|means)|that (happens|shows|means))\b/i,
+  en: /^(recall|remember (when|how|that)|imagine that|(and |but |so )?(it|this|that)( i|')s (just |all |really |simply |not (just |only )?)?(about|linked|connected|related|like that|how|because of)|it just means|it shows|we (just |all )?(share|feel|react)|you feel (the|an?|like)|think about|this (happens|shows|means)|that (happens|shows|means))\b/i,
   de: /^((und |aber |also )?(es|das|dabei) (geht|handelt|hängt|liegt|zeigt|bedeutet|regelt|passiert)|das ist (dein|der) körper|wir (alle )?(teilen|fühlen|reagieren)|du (spürst|fühlst|merkst),? (wie|dass)|denk (mal )?(an|darüber)|dadurch|dabei|so (schützen|funktioniert))(?!\p{L})/iu,
 };
 // 0 = lebendig. Ab 2 sieht und hört man nichts mehr, dann lohnt sich ein Ersatz.
@@ -140,4 +140,87 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
   const anfang = anfaenge.length && nimm('anfang', wahl[0].liste, anfaenge[0]);
   if (anfang && anfaenge.includes(anfang) && versuche([...anfang.map(t => s(t)), ...jetzt.slice(kopf)])) getauscht.push(0);
   return { szenen: jetzt, getauscht: getauscht.length, roh: d, urteil };
+}
+
+// ---------- Die Sperre: Kein Video geht raus, in dem der Grund aus Wörtern besteht, die niemand sehen kann.
+// Der wichtigste Satz („It's your closeness to them.“) entscheidet, ob jemand dranbleibt. Die KI schreibt ihn neu und erfährt jedes Mal, was am letzten Versuch schlecht war.
+const RUNDEN = 3;
+const sauber = (x, max) => kurz(String(x ?? '').replace(/\((s|z|a)\)/gi, ''), max);
+const unsichtbar = (t, sprache) => ABSTRAKT[sprache].test(nackt(t)) || UMREDEN[sprache].test(nackt(t));
+// Warum ein Zuruf nicht taugt, als Hinweis für die KI. '' = gut.
+export function rufMangel(satz, { sprache, thema, fakten }) {
+  const t = nackt(satz), n = anzahl(t), wort = t.match(ABSTRAKT[sprache])?.[0].replace(/[^\p{L}\s]/gu, '').trim();
+  if (n < 2 || n > 7 || /\?$/.test(t)) return 'Es muss ein Ausruf mit 2 bis 7 Wörtern sein.';
+  if (wort) return `"${wort}" kann man nicht malen.`;
+  if (UMREDEN[sprache].test(t)) return 'Das redet nur um die Sache herum.';
+  if (!sichtbar(t, sprache)) return 'Darin kommt kein Ding, kein Körperteil und kein Mensch vor.';
+  const eigen = stichworte(t).filter(w => !stichworte(thema).includes(w));
+  if (!eigen.length) return 'Das wiederholt nur die Frage.';
+  if (verstehe(t, sprache).subjekt?.art === 'tier' && !/\b(you|your|me|my|du|dein\w*|dich|dir)\b/i.test(t) && !stichworte(t).some(w => stichworte(thema).includes(w) && verstehe(w, sprache).subjekt?.art === 'tier')) return 'Das erzählt von einem Tier. Der Zuschauer will wissen, warum es IHM passiert.';
+  return eigen.some(w => stichworte(fakten).includes(w)) ? '' : 'Das hat nichts mit dem Grund zu tun.';
+}
+const sperrPrompt = ({ ruf, zeilen, stoff, thema, sprache, schlecht }) => `In einem TikTok-Video über "${thema}" sind Sätze, bei denen man sich nichts vorstellen kann.
+GRUND: ${stoff.grund}
+FAKTEN: ${kurz((stoff.fakten || []).join(' '), 600)}
+
+Der Test: Kann ein Kind den Satz malen? Schlecht: ${sprache === 'en' ? '"It is the height." Gut: "Blame your *table.*"' : '"Es liegt an der Höhe." Gut: "Schuld ist dein *Tisch.*"'}
+wer: 3 Körperteile, Menschen oder Dinge des Zuschauers, die schuld sind. 1 bis 2 Wörter${sprache === 'de' ? ', mit "dein" oder "deine" davor' : ', ohne "your"'}. Nur solche, die oben im GRUND stehen.
+${ruf ? `rufe: 4 verschiedene kleine Dialoge. "s" ist der Grund als Zuruf, 2 bis 7 Wörter, jedes Mal mit einem anderen Schuldigen aus "wer". Er erklärt, warum es dem Zuschauer passiert, und spricht ihn an. "z" ist der ungläubige Zwischenruf, höchstens 4 Wörter, mit Fragezeichen. "a" ist die freche Antwort, 2 bis 8 Wörter.\n` : ''}${zeilen.length ? `ersatz: Schreib zu jeder dieser Zeilen 3 neue mit 3 bis 9 Wörtern. Sie sagen dasselbe, aber als Bild: Wer tut was?\n${zeilen.map(z => `${z.nr + 1}. ${nackt(z.text)}`).join('\n')}\n` : ''}${schlecht.length ? `DAS WAR SCHON SCHLECHT, mach es anders:\n${schlecht.slice(-8).join('\n')}\n` : ''}${sprache === 'en' ? 'Alles auf Englisch. ' : ''}Das wichtigste Wort steht zwischen Sternchen. Nichts erfinden.
+Antworte exakt so: {"wer":["...","...","..."]${ruf ? ',"rufe":[{"s":"...","z":"...?","a":"..."},{"s":"...","z":"...?","a":"..."},{"s":"...","z":"...?","a":"..."},{"s":"...","z":"...?","a":"..."}]' : ''}${zeilen.length ? `,"ersatz":[${zeilen.map(z => `{"nr":${z.nr + 1},"neu":["...","...","..."]}`).join(',')}]` : ''}}`;
+
+// Trifft die KI keinen guten Zuruf, nennt aber den Schuldigen, baut der Bot den Zuruf selbst: „Blame your friends.“ – „My friends?“
+// Körperteile und Dinge müssen im Grund selbst stehen. Bei vertrauten Menschen reicht es, wenn die Fakten von ihnen handeln.
+const VERTRAUT = /^(best )?(friends?|family|mom|mum|dad|parents|partner|kids?|boss|ancestors|freunde?|freundin|familie|mama|papa|mutter|vater|eltern|partner|kinder|chef|vorfahren)$/i;
+const KOERPER = /^(brain|skin|ears?|nose|eyes?|heart|stomach|gut|muscles?|nerves?|tongue|hands?|fingers?|feet|lungs?|blood|hair|teeth|body|bones?|haut|ohr(en)?|nase|augen?|herz|magen|darm|muskeln?|nerven?|zunge|hände|finger|füße|lunge|blut|haare|zähne|körper|knochen|gehirn)$/i;
+function selbstGebaut(wer, sprache, grund, fakten) {
+  const klar = STEHT_FUER[sprache].filter(([m, nur]) => m.test(grund) && nur.test(grund)).map(x => x[2]);
+  const deins = ding => klar.some(x => x.toLowerCase().endsWith(ding.toLowerCase())) || VERTRAUT.test(ding) || KOERPER.test(ding) || new RegExp(`(your|our|dein|deine|unser|unsere) ${ding.replace(/[^\p{L} ]/gu, '')}(?!\\p{L})`, 'iu').test(grund);
+  for (const w of [wer, klar].flat(2).map(x => nackt(x).replace(/[.!?]+$/, '').replace(/^(your|my|the|dein|deine|der|die|das)\s+/i, m => (sprache === 'de' && /^dein/i.test(m) ? m : '')).trim())) {
+    const de = w.match(/^(deine?)\s+(.+)$/i), ding = de ? de[2] : w; if (sprache === 'de' && !de || !ding || anzahl(ding) > 2 || unsichtbar(ding, sprache)) continue;
+    const wort = stichworte(ding), v = verstehe(sprache === 'en' ? `Your ${ding}` : `${w}`, sprache).subjekt; if (!wort.length || !klar.some(x => x.toLowerCase() === w.toLowerCase()) && !wort.every(x => stichworte(VERTRAUT.test(ding) ? fakten : grund).includes(x)) || v?.art === 'tier' || !sichtbar(ding, sprache)) continue;
+    const d = de && de[1].toLowerCase(), k = sprache === 'en' ? ding.toLowerCase() : ding; if (sprache === 'de' && !deins(ding)) continue;
+    if (sprache === 'en' && !deins(ding)) return [`Blame the *${k}.*`, `The *${k}?*`, `Yes! *The* ${k}!`]; // „your sun“ sagt niemand
+    return sprache === 'en' ? [`Blame your *${k}.*`, `My *${k}?*`, `Yes! *Your* ${k}!`] : [`Schuld? *D${d.slice(1)}* ${k}.`, `*M${d.slice(1)}* ${k}?`, `Ja! *D${d.slice(1)}* ${k}!`];
+  }
+  return null;
+}
+// Manche Gründe nennen nur das Gefühl. Dahinter steht immer jemand, den man zeigen kann: Nähe sind die Freunde, Gedächtnis ist das Gehirn.
+const STEHT_FUER = {
+  en: [[/\b(closeness|(emotional|social)(ly)? (close\w*|bond\w*|connect\w*)|how close|bond(s|ing)?|feel close)\b/i, /\b(emotion\w*|social\w*|feel\w*|friends?|empath\w*|love)\b/i, 'friends'], [/\b(brain|minds?|memory|memories|attention|subconscious\w*)\b/i, /\b(you|your|we|our|us|people|humans?)\b/i, 'brain']],
+  de: [[/(?<!\p{L})(nähe|bindung\p{L}*|nahesteh\p{L}*|verbunden\p{L}*|emotional\p{L}* nah)(?!\p{L})/iu, /(gefühl|fühl|emotion|sozial|freund|empathie|lieb)/i, 'deine Freunde'], [/(gehirn|gedächtnis|aufmerksamkeit|unterbewusst|unbewusst)/i, /(?<!\p{L})(du|dein\p{L}*|dir|dich|wir|uns\p{L}*|menschen|man)(?!\p{L})/iu, 'dein Gehirn']],
+};
+// Nennt die KI nur Affen oder Gefühle, liest der Bot die Schuldigen selbst aus Grund und Fakten: „your nerve …“, „people catch it from friends …“.
+function schuldige(stoff, sprache) {
+  const grund = `${stoff.grund} ${stoff.kurz || ''}`, saetze = (stoff.fakten || []).filter(f => (sprache === 'en' ? /\b(you|your|people|humans?|we)\b/i : /(^|[^\p{L}])(du|dein\p{L}*|menschen|leute|man|wir)(?!\p{L})/iu).test(f)).join(' ');
+  return sprache === 'en' ? [...grund.matchAll(/\byour (\w+)/gi)].map(m => m[1]).concat((`${grund} ${saetze}`.match(/\b(friends|family|parents|mom|dad)\b/gi) || []))
+    : [...grund.matchAll(/(?:^|[^\p{L}])([dD]eine? \p{Lu}\p{L}+)/gu)].map(m => m[1]).concat((`${grund} ${saetze}`.match(/(?<!\p{L})(Freunde|Familie|Eltern|Mama)(?=n?(?!\p{L}))/gu) || []).map(w => `deine ${w}`));
+}
+// Hilft gar nichts, macht der Bot aus dem Zuruf einen Köder. Der stimmt immer, und der Grund kommt dann nach dem Versuch.
+const KOEDER = { en: ['And the reason is *weird.*', 'Weird *how?*'], de: ['Und der Grund ist echt *komisch.*', '*Wie* komisch?'] };
+export async function sperre({ szenen, stoff, thema, sprache, frage, baue, fehler, modell }, melde) {
+  let jetzt = szenen; const k = kernStelle(szenen), fakten = [stoff.grund, stoff.vergleich, ...(stoff.fakten || [])].filter(Boolean).join(' '), pruefe = t => rufMangel(t, { sprache, thema, fakten }), schlecht = [], basis = fehler(szenen);
+  const antwort = k >= 0 && /^(yes|yep|ja|doch)\b/i.test(nackt(szenen[k + 2]?.text)), gehoert = i => k >= 0 && (i === k || i === k + 1 || antwort && i === k + 2);
+  const s = (text, stimme = 'laut') => baue(text, stimme), taugt = neu => neu.every(Boolean) && fehler(neu) <= basis;
+  let ruf = k >= 0 && !!pruefe(szenen[k].text); if (ruf) schlecht.push(`"${nackt(szenen[k].text)}" ${pruefe(szenen[k].text)}`);
+  const offen = () => jetzt.map((x, nr) => ({ nr, text: x.text })).filter(({ nr, text }) => nr > 0 && nr < jetzt.length - 2 && !gehoert(nr) && !['frage', 'jammern'].includes(jetzt[nr].stimme) && unsichtbar(text, sprache)).slice(0, 4);
+  let anfragen = 0;
+  for (let runde = 0; runde < RUNDEN && (ruf || (!runde && offen().length)); runde++) {
+    melde(ruf ? `Den Grund kann man sich nicht vorstellen, die KI schreibt ihn neu (Versuch ${runde + 1}) …` : 'Einige Sätze sind zu schwammig, die KI schreibt sie neu …');
+    let d; try { anfragen++; d = (await frage(sperrPrompt({ ruf, zeilen: offen(), stoff, thema, sprache, schlecht }), { temperatur: 0.7 + runde * 0.1, nichtModell: runde % 2 ? null : modell, start: runde })).daten || {}; } catch (e) { melde(`Übersprungen: ${e.message}`); break; }
+    for (const e of Array.isArray(d.ersatz) ? d.ersatz : []) {
+      const nr = +e?.nr - 1; if (!offen().some(z => z.nr === nr)) continue;
+      for (const t of [e.neu].flat().map(x => sauber(x, 140))) { if (anzahl(t) < 3 || anzahl(t) > 11 || unsichtbar(t, sprache) || !sichtbar(nackt(t), sprache) || /\?$/.test(nackt(t))) { if (t) schlecht.push(`"${nackt(t)}"`); continue; } const neu = jetzt.map((x, i) => (i === nr ? s(t, x.stimme) : x)); if (taugt(neu)) { jetzt = neu; break; } }
+    }
+    if (ruf) for (const x of Array.isArray(d.rufe) ? d.rufe : []) {
+      const a = sauber(x?.s, 80), was = pruefe(a); if (was) { if (a) schlecht.push(`"${nackt(a)}" ${was}`); continue; }
+      const z = /\?/.test(x.z || '') && anzahl(x.z) <= 5 && !unsichtbar(x.z, sprache) ? sauber(x.z, 40) : sprache === 'en' ? 'Wait … *what?*' : 'Hä … *was?*', r = sauber(x?.a, 80), frech = anzahl(r) > 1 && anzahl(r) < 10 && !unsichtbar(r, sprache) && !/\?$/.test(nackt(r)) ? r : jawohl(z, sprache);
+      const neu = jetzt.map((y, i) => (i === k ? s(a) : i === k + 1 ? s(z, 'frage') : antwort && i === k + 2 ? s(frech) : y)); if (taugt(neu)) { jetzt = neu; ruf = false; break; }
+    }
+    const eigen = ruf && selbstGebaut([d.wer, schuldige(stoff, sprache)].flat(), sprache, `${stoff.grund} ${stoff.kurz || ''}`, `${fakten} ${stoff.kurz || ''}`);
+    if (eigen) { const neu = jetzt.map((y, i) => (i === k ? s(eigen[0]) : i === k + 1 ? s(eigen[1], 'frage') : antwort && i === k + 2 ? s(eigen[2]) : y)); if (taugt(neu)) { jetzt = neu; ruf = false; } }
+  }
+  if (ruf) { const [a, z] = KOEDER[sprache], neu = jetzt.flatMap((y, i) => (i === k ? [s(a)] : i === k + 1 ? [s(z, 'frage')] : antwort && i === k + 2 ? [] : [y])); if (neu.every(Boolean)) { jetzt = neu; } }
+  // Was danach noch schwammig ist, fällt weg, solange der Text dadurch nicht schlechter wird.
+  for (const { nr } of offen().reverse()) { const neu = jetzt.filter((_, i) => i !== nr); if (fehler(neu) <= basis) jetzt = neu; }
+  return { szenen: jetzt, anfragen, koeder: ruf, schlecht };
 }

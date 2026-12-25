@@ -50,7 +50,7 @@ const LISTE = `🚪|door doors|tür türen
 🧊|ice|eis eiswürfel
 ⚡|lightning electricity power|blitz blitze strom
 🌈|rainbow|regenbogen
-🌊|ocean sea wave waves|meer ozean welle wellen
+🌊|ripple ripples pond ocean sea wave waves|meer ozean welle wellen
 💧|water|wasser
 🫧|bubbles bubble foam|blasen bläschen schaum
 🔥|fire flame flames|feuer flamme flammen
@@ -105,7 +105,7 @@ const LISTE = `🚪|door doors|tür türen
 🥕|carrot carrots|karotte karotten möhre
 🌶️|chili spicy|chili scharf
 🥚|egg eggs|ei eier
-🥛|milk|milch
+🥛|milk glass|milch trinkglas
 ☕|coffee mug|kaffee tasse
 🍵|tea|tee
 🥤|soda cola drink straw|limo cola getränk strohhalm
@@ -178,7 +178,7 @@ const LISTE = `🚪|door doors|tür türen
 🪧|sign|schild plakat
 🛡️|shield|schutzschild
 🗡️|sword swords|schwert schwerter
-🧭|compass needle north|kompass nadel norden
+🧭|compass north|kompass nadel norden
 🪢|rope ropes knot|seil seile knoten
 🏰|castle castles|burg burgen schloss
 👑|crown|krone
@@ -188,7 +188,7 @@ const LISTE = `🚪|door doors|tür türen
 🍩|donut donuts|donut donuts
 🧥|jacket sweater coat|jacke pullover mantel
 🩺|stethoscope|stethoskop
-💉|needles injection vaccine|spritze impfung
+💉|needle needles injection vaccine|spritze impfung
 🪨|rock rocks stone stones|stein steine felsen
 🧪|chemical chemicals gas acid|chemie gas säure
 🔭|telescope|teleskop fernrohr
@@ -206,7 +206,7 @@ const LISTE = `🚪|door doors|tür türen
 🍄|mushroom mushrooms|pilz pilze
 🦵|leg legs knee|bein beine knie
 🫁|lung lungs|lunge lungen
-💥|explosion explodes|explosion explodiert
+💥|explosion explodes boom bang|explosion explodiert bumm peng knall
 🌪️|tornado storm|tornado sturm
 ⚙️|machine machines engine motor|maschine maschinen motor triebwerk
 🔧|wrench tool tools|werkzeug
@@ -301,7 +301,7 @@ const LISTE = `🚪|door doors|tür türen
 💅|nail nails|nagel fingernagel
 🦾|arm arms elbow|arm arme ellbogen
 🌫️|fog foggy|nebel neblig
-🌆|dark evening|dunkel abend
+🌜|dark evening|dunkel abend abends
 🗳️|vote voted votes election|abstimmung wahl gewählt
 📦|delivery|lieferung
 🥫|can|dose
@@ -327,6 +327,15 @@ const LISTE = `🚪|door doors|tür türen
 🐾|fur|fell
 🪶|feather feathers wing wings|feder federn flügel
 🥚|nest|nest
+🗑️||müllabfuhr
+💿|vinyl|schallplatte
+⏪|rewind rewinds|spult zurückspulen
+🎵|chorus tune|refrain strophe
+👏|applause clapping|applaus beifall
+🪐|mars planet|mars planet
+⛅|weather|wetter
+🦶|barefoot|barfuß
+🌽|starch kernel kernels|maiskorn
 ⏳|time slower slow age|zeit langsamer alter
 🏎️|fast faster speed|schnell schneller tempo
 🧊|cooler|kühler
@@ -352,6 +361,7 @@ const suche = (w, sprache, liste = JE) => {
   return null;
 };
 
+const VAGES_DING = new Set(['⏳', '🌜', '🏎️']);
 // Alle Dinge in einem Satz, das betonte zuerst: [{ wort, icon }]
 export function dinge(text, sprache) {
   const teile = [...String(text).matchAll(/\*([^*]+)\*|([^\s*]+)/g)].flatMap(m => (m[1] ?? m[2]).split(/\s+/).map(w => ({ wort: w.toLowerCase().replace(/[^\p{L}]/gu, ''), betont: m[1] != null })));
@@ -361,7 +371,9 @@ export function dinge(text, sprache) {
   if (sprache === 'en') { const k = teile.findIndex((w, i) => w.wort === 'can' && !/^(a|the|tin|trash|soda|this|that|empty|beer)$/.test(teile[i - 1]?.wort || '')); if (k >= 0) teile.splice(k, 1); } // „you can“ ist keine Dose
   let gefunden = teile.map(w => ({ ...w, icon: suche(w.wort, sprache) })).filter(w => w.icon);
   gefunden = [...gefunden, ...teile.filter(w => !gefunden.some(g => g.wort === w.wort)).map(w => ({ ...w, betont: false, icon: suche(w.wort, sprache, JE2) })).filter(w => w.icon)]; // seltene Wörter kommen zuletzt
-  return [...gefunden.filter(w => w.betont), ...gefunden.filter(w => !w.betont)].filter((w, i, a) => a.findIndex(x => x.icon === w.icon) === i);
+  // „Check your *toes* next time“: Wörter wie Zeit, dunkel oder schwer sagen wenig, solange ein richtiges Ding im Satz steht.
+  const blass = w => VAGES_DING.has(w.icon) && gefunden.some(g => !VAGES_DING.has(g.icon));
+  return [...gefunden.filter(w => w.betont && !blass(w)), ...gefunden.filter(w => !w.betont && !blass(w)), ...gefunden.filter(blass)].filter((w, i, a) => a.findIndex(x => x.icon === w.icon) === i);
 }
 // Sätze wie „kein Kabel“ oder „It's not the door“: Das Symbol wird durchgestrichen, sonst zeigt das Bild das Gegenteil vom Satz.
 export function verneint(text, wort, sprache) {
@@ -372,7 +384,7 @@ export function verneint(text, wort, sprache) {
 // Was tut die Person? Nur wenn der Satz es eindeutig sagt. Die Reihenfolge zählt: Genaue Ausdrücke stehen vor kurzen.
 const TUN = {
   en: [
-    [/\byawn\w*/, 'gaehnt'], [/\bsneez\w*/, 'niest'], [/\b(fall|falls|falling|fell) in love\b|\b(love|loves|kiss|kisses|kissed) (you|him|her|them|your)\b/, 'verliebt'], [/\b(laugh\w*|giggl\w*)/, 'lacht'], [/\b(cry|cries|crying|cried)\b/, 'weint'], [/\b(shiver\w*|freezing|goosebumps?|(feel|get|are|so) cold)\b/, 'friert'], [/\b(sweat\w*|(feel|get|so) hot)\b/, 'schwitzt'],
+    [/\byawn\w*/, 'gaehnt'], [/\b(boring|bored)\b/, 'gaehnt'], [/\b(bad|tough) luck\b/, 'zuckt'], [/\bsneez\w*/, 'niest'], [/\b(fall|falls|falling|fell) in love\b|\b(love|loves|kiss|kisses|kissed) (you|him|her|them|your)\b/, 'verliebt'], [/\b(laugh\w*|giggl\w*)/, 'lacht'], [/\b(cry|cries|crying|cried)\b/, 'weint'], [/\b(shiver\w*|freezing|goosebumps?|(feel|get|are|so) cold)\b/, 'friert'], [/\b(sweat\w*|(feel|get|so) hot)\b/, 'schwitzt'],
     [/\b(brush\w* (your|his|her|their) teeth|toothbrush)\b/, 'putzt'], [/\b(hug|hugs|hugged|hugging)\b/, 'umarmt'], [/\b(argue|argues|argued|arguing|yell at|yells at|shout at|fight with)\b/, 'streitet'], [/\b(fall|falls|fell|falling) asleep|\b(sleep|sleeps|sleeping|slept|nap)\b/, 'schlaeft'], [/\b(trip|trips|tripped|slip|slips|slipped|stumble\w*|fall|falls|fell|falling)\b/, 'faellt'],
     [/\b(climb|climbs|climbed|climbing|go|walk|run) (up |down )?(the |a |some )?(\w+ )?(stairs|steps)\b|\bstairs\b/, 'steigt'], [/\b(climb|climbs|climbed|climbing|ladder)\b/, 'klettert'], [/\b(danc(e|es|ed|ing))\b/, 'tanzt'], [/\b(cycling|cyclist|rid(e|es|ing) (a|your|the) (bike|bicycle)|bike to)\b/, 'radelt'], [/\b(swim|swims|swam|swimming)\b/, 'schwimmt'], [/\b(float|floats|floating|weightless)\b/, 'schwebt'],
     [/\b(sneak\w*|tiptoe\w*)\b/, 'schleicht'], [/\b(hide|hides|hid|hiding)\b/, 'versteckt'], [/\b(pull|pulls|pulled|pulling|drag|drags|dragging)\b/, 'zieht'], [/\b(push|pushes|pushed|pushing|shove)\b/, 'schiebt'], [/\b(throw|throws|threw|throwing|toss\w*)\b/, 'wirft'], [/\b(lie|lies|lying|lay) (in|on|down|back)\b/, 'liegt'], [/\b(dig|digs|dug|digging|bury|buried)\b/, 'graebt'],
@@ -384,7 +396,7 @@ const TUN = {
     [/\b(look|looks|looking|search|searching) (everywhere|for)\b|\bwhere (is|are) (my|your)\b/, 'sucht'], [/\b(listen|listens|listening|you (also )?hear|hears)\b/, 'lauscht'], [/\b(comment|comments|send this|share this)\b/, 'handy'], [/\b(late|hurry|rush\w*)\b/, 'rennt'],
     [/\bsnowman\b/, 'jubelt'], [/\bmow\w*/, 'schiebt'], [/\bopen your mouth\b/, 'gaehnt'], [/\b(shakes?|shook) (your|his|her|their) head\b/, 'verneint'], [/\b(nods?|agrees?|vote[sd]?)\b/, 'daumen'], [/\b(and|you|they|people) run\b/, 'rennt'], [/\byou (pet|stroke)\b/, 'zeigt'], [/\bstands?\b/, 'steht'], [/\b(honks?|warns?)\b/, 'schreit'], [/\basks?\b/, 'wundert'], [/\b(spill\w*|drop|drops|dropped)\b/, 'erschrickt'], [/\b(tired|exhausted|sleepy)\b/, 'muede'], [/\b(run|runs|ran|running|sprint|escape\w*|flee)\b(?! out| in the family)/, 'rennt'], [/\b(walk|walks|walked|walking)\b/, 'geht'], [/\b(sit|sits|sat|sitting|driving)\b/, 'sitzt'], [/\b(scroll\w*|texting|on your phone)\b/, 'handy'], [/\b(forg[eo]t\w*|wonder\w*|think|thinking|thought|remember)\b/, 'denkt'], [/\b(scared|shock\w*|flinch\w*|panic\w*|scares?)\b/, 'erschrickt'], [/\b(yell\w*|shout\w*|scream\w*|out loud)\b/, 'schreit'], [/\b(celebrat\w*|cheer\w*)\b/, 'jubelt'], [/\b(explains?|teach\w*|tells? (you|them|him|her))\b/, 'erklaert'], [/\b(watch|watches|watching) (tv|a movie|a show|the)\b/, 'sitzt']],
   de: [
-    [/gähn/, 'gaehnt'], [/\b(niest|niesen|nieser)\b/, 'niest'], [/\b(verlieb\w*|küsst|küssen|liebst)\b/, 'verliebt'], [/\b(lach\w*|kicher\w*)/, 'lacht'], [/\b(weinst|weint|weinen|heulst|heulen)\b/, 'weint'], [/\b(frier\w*|zitterst|gänsehaut|(ist|wird) dir kalt)/, 'friert'], [/\b(schwitz\w*|(ist|wird) dir (heiß|warm))/, 'schwitzt'],
+    [/gähn/, 'gaehnt'], [/^falsch\W*$/, 'verneint'], [/langweil/, 'gaehnt'], [/\bpech gehabt\b/, 'zuckt'], [/\bbauch\b.*\b(meldet|knurrt)|\b(meldet|knurrt)\b.*\bbauch\b/, 'schmerz'], [/\b(niest|niesen|nieser)\b/, 'niest'], [/\b(verlieb\w*|küsst|küssen|liebst)\b/, 'verliebt'], [/\b(lach\w*|kicher\w*)/, 'lacht'], [/\b(weinst|weint|weinen|heulst|heulen)\b/, 'weint'], [/\b(frier\w*|zitterst|gänsehaut|(ist|wird) dir kalt)/, 'friert'], [/\b(schwitz\w*|(ist|wird) dir (heiß|warm))/, 'schwitzt'],
     [/zähne ?putz|putzt? (du |dir )*(die |deine )?zähne/, 'putzt'], [/\bumarm\w*/, 'umarmt'], [/\b(streit\w*|schimpf\w*)/, 'streitet'], [/\b(schläfst|schläft|schlafen|einschl[aä]f\w*|schläfchen|nickerchen)|\bschl(ä|ie)fst? .*ein\b/, 'schlaeft'], [/\b(stolper\w*|rutsch\w* aus|ausrutsch\w*|fällst|fällt (hin|um)|hinfallen|stürzt)/, 'faellt'], [/\btreppe\w*/, 'steigt'], [/\b(kletter\w*|leiter)\b/, 'klettert'], [/\btanz\w*/, 'tanzt'], [/fahrrad|radfahren|radelst/, 'radelt'], [/\bschwimm\w*/, 'schwimmt'], [/\b(schweb\w*|schwerelos)/, 'schwebt'],
     [/\b(schleich\w*)/, 'schleicht'], [/\bversteck\w*/, 'versteckt'], [/\b(ziehst|zieht|ziehen|zerr\w*)\b(?! um)/, 'zieht'], [/\b(schieb\w*|drückst|schubs\w*)/, 'schiebt'], [/\b(wirfst|wirft|werfen)\b/, 'wirft'], [/\b(liegst|liegt|liegen)\b/, 'liegt'], [/\b(gräbst|gräbt|graben|vergräb\w*|buddel\w*)\b/, 'graebt'],
     [/\b(dusch\w*|badewanne|badest)\b/, 'duscht'], [/\b(kaufst|kauft|kaufen|einkauf\w*)\b/, 'kauft'], [/\b(schneid\w*|hackst|hackt)\b/, 'schneidet'], [/\b(fotografier\w*|machst .*(foto|selfie))/, 'fotografiert'], [/\bklopf\w*/, 'klopft'], [/\beinschlagen\b|\b(hämmer\w*|bau(st|t|en)|reparier\w*)\b(?!.*schneemann)/, 'haemmert'], [/\bgieß\w*/, 'giesst'],
@@ -406,4 +418,4 @@ const genau = new Map(), passt = (m, t) => { if (!genau.has(m)) genau.set(m, new
 export const verneintSatz = (text, sprache) => NICHT[sprache].test(rein(text));
 // Was geschieht im Satz, egal wer es tut (für Berufe und Gruppen)
 export const tutWas = (text, sprache) => { const t = rein(text); return NICHT[sprache].test(t) ? null : TUN[sprache].find(([m]) => (sprache === 'de' ? passt(m, t) : m.test(t)))?.[1] || null; };
-export const haltung = (text, sprache) => { const t = rein(text).replace(DING_TUT, ''); if (NICHT[sprache].test(t) || (sprache === 'de' && !MENSCH.test(t) && !/kommentar|schick|teil/.test(t))) return null; return tutWas(t, sprache); };
+export const haltung = (text, sprache) => { const t = rein(text).replace(DING_TUT, ''); if (NICHT[sprache].test(t) || (sprache === 'de' && !MENSCH.test(t) && !/kommentar|schick|teil|^falsch|^pech/.test(t))) return null; return tutWas(t, sprache); };

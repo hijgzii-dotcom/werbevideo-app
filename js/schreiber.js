@@ -3,7 +3,7 @@
 import { frageKI } from './ki.js';
 import { VORBILD } from './vorbild.js';
 import { besteStellen, belegt, stichworte, suchworte } from './stellen.js';
-import { feinschliff } from './witz.js';
+import { feinschliff, sperre } from './witz.js';
 import { WERBE_REGELN, bildKatalog, saubererBeat, textMaengel, gesamtMaengel, schlauereBilder, mitDingen } from './skript.js';
 
 // Kurz und ohne Liste von Feldnamen: Sonst füllen kleine KIs irgendwelche Felder aus, statt den Text zu schreiben.
@@ -287,11 +287,13 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const falsch = zweiteGruende(szenen, stoff, thema);
     szenen = szenen.flatMap((s, nr) => (!falsch.includes(nr) ? [s] : nr === falsch[0] && stoff.kurz && !szenen.slice(0, -3).some(x => verwandt(stoff.kurz, x.text) >= stichworte(stoff.kurz).length) ? [saubererBeat({ text: `${stoff.kurz.replace(/[.!]*$/, '')}!`, bild: null })] : [])).filter(Boolean);
   }
+  const baue = (text, stimme) => alsSzenen({ zeilen: [{ wer: ART[stimme] || 'S', text }] }, sprache)[0], fehler = x => maengelVon(x, sprache, werbung, stoff, thema).length;
   // Jetzt stimmt der Inhalt. Erst danach wird der Text lustig, sonst schleifen die Prüfungen die Pointen wieder ab.
   try {
-    const f = await feinschliff({ szenen, stoff, thema, sprache, werbung, modell: r.modell, frage, baue: (text, stimme) => alsSzenen({ zeilen: [{ wer: ART[stimme] || 'S', text }] }, sprache)[0], fehler: x => maengelVon(x, sprache, werbung, stoff, thema).length }, melde);
+    const f = await feinschliff({ szenen, stoff, thema, sprache, werbung, modell: r.modell, frage, baue, fehler }, melde);
     if (f.szenen.length >= mindestens) szenen = f.szenen;
   } catch (e) { melde(`Feinschliff übersprungen: ${e.message}`); }
+  if (!werbung && !ohneGrund) try { const f = await sperre({ szenen, stoff, thema, sprache, modell: r.modell, frage, baue, fehler }, melde); if (f.szenen.length >= mindestens) szenen = f.szenen; } catch (e) { melde(`Prüfung übersprungen: ${e.message}`); }
   // Zwei Zwischenrufe direkt hintereinander: Es bleibt der mit dem „warum“.
   szenen = szenen.filter((s, i, a) => { const nah = [a[i - 1], a[i + 1]].map(x => x?.stimme === 'frage'), w = x => FRAGT.grund.test(x.text); return s.stimme !== 'frage' || !(nah[0] && !(w(s) && !w(a[i - 1])) || nah[1] && w(a[i + 1]) && !w(s)); });
 

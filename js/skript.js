@@ -236,11 +236,11 @@ const NICHTSSAGEND = new Set(['💡', '❓', '❗', '✨', '⭐', '🤔', '😮'
 const VERGLEICHT = /\b(than|versus|vs|not|but|instead|like|same|or|beats?|als|statt|wie|gleich|aber|oder|gegen)\b/i;
 export function schlauereBilder(szenen, sprache) {
   const warum = szenen.findLastIndex(s => s.stimme === 'frage' && /why|how come|warum|wieso|weshalb/i.test(s.text));
-  let kette = szenen.some(s => s.bild?.art === 'kette'), vorher = null, sache = null, mal = 0; const erklaert = [];
+  let kette = szenen.some(s => s.bild?.art === 'kette'), vorher = null, einer = null, sache = null, mal = 0; const erklaert = [];
   return szenen.map((s, nr) => {
     if (s.stimme === 'frage') return s;
-    const v = verstehe(s.text, sprache, vorher); // Wer kam zuletzt vor? Darauf beziehen sich „it“ und „er“.
-    const lebt = [v.subjekt, v.zweite].find(x => x && x.art !== 'du'); if (lebt) vorher = lebt; else if (!v.subjekt && v.dinge.length && !/\b(its|their|seine?|ihre?)\b/i.test(s.text)) vorher = null;
+    const v = verstehe(s.text, sprache, /^(and |but |so |then |und |aber |dann )?(he|she|er)(?!\p{L})/iu.test(ohneStern(s.text)) && vorher?.art === 'gruppe' ? einer : vorher); // Wer kam zuletzt vor? Darauf beziehen sich „it“ und „er“.
+    const lebt = [v.subjekt, v.zweite].find(x => x && x.art !== 'du'); if (lebt) { vorher = lebt; if (lebt.art !== 'gruppe') einer = lebt; } else if (!v.subjekt && v.dinge.length && !/\b(its|their|seine?|ihre?)\b/i.test(s.text)) vorher = null;
     const da = dinge(s.text, sprache); let b = s.bild;
     // „It just cannot get out.“ meint das Ding aus dem Satz davor. Nach drei Sätzen ist es vergessen.
     if (da.length) { sache = da[0].icon; mal = 0; } else if (lebt || v.du || ++mal > 3) sache = null;
@@ -260,7 +260,7 @@ export function schlauereBilder(szenen, sprache) {
     }
     if (b?.art === 'figur' && ['steht', 'zeigt', 'denkt', 'sitzt', 'erklaert', 'muede', 'jubelt'].includes(b.pose)) { const p = haltung(s.text, sprache); if (p && s.stimme !== 'jammern' && (b.pose !== 'jubelt' || ZEIGT_TAT.has(p))) b = { ...b, pose: p }; }
     // Zuletzt entscheidet der Satz: Handelt ein Tier, ein Beruf oder eine Gruppe, dann sieht man genau die.
-    if (b?.art === 'icon' && !b.nein && /\b(gone|disappears?|disappeared|vanish\w*|weg|verschwunden|verschwindet)\W*$/i.test(s.text)) b = { ...b, nein: true }; // Die Krone ist weg
+    if (b?.art === 'icon' && !b.nein && /\b(gone|disappears?|disappeared|vanish\w*|weg|verschwunden|verschwindet)\W*$/i.test(s.text)) { const tl = ohneStern(s.text).toLowerCase(), fort = [...da].sort((x, y) => tl.lastIndexOf(y.wort) - tl.lastIndexOf(x.wort))[0]; b = { ...b, ...(fort ? { icon: fort.icon, icons: [] } : {}), nein: true }; } // Die Krone ist weg
     if (s.stimme !== 'jammern' && !b?.nein) {
       const klar = bildAusSatz(v, b, nr), leer = !b || b.art === 'icon' && NICHTSSAGEND.has(b.icon) || b.art === 'figur' && ALLGEMEIN.has(b.pose);
       if (klar) b = klar; else if (gemeint && leer) b = { art: 'icon', icon: gemeint, icons: [], effekt: ['waechst', 'stampft', 'klingelt'][nr % 3], ...(v.nein ? { nein: true } : {}), ...(b?.ort ? { ort: b.ort } : {}) }; else if (leer && !v.dinge.length && (!b || v.stimmung || v.nein)) b = { art: 'figur', pose: poseZu(v, nr, /\?/.test(s.text)), staerke: 2, ...(b?.ort ? { ort: b.ort } : {}) };
@@ -362,7 +362,7 @@ export function gesamtMaengel(szenen, sprache, werbung = false) {
 function mitMenschen(szenen, sprache) {
   for (let i = 3; i < szenen.length - 2; i++) {
     const vier = [i, i - 1, i - 2, i - 3]; if (!vier.every(k => szenen[k].bild?.art === 'icon')) continue;
-    const k = vier.slice(0, 3).find(k => !szenen[k].bild.nein && !dinge(szenen[k].text, sprache).length) ?? i - 1;
+    const k = vier.slice(0, 3).find(k => !szenen[k].bild.nein && !dinge(szenen[k].text, sprache).length); if (k === undefined) continue; // jede Zeile hat ihr eigenes Ding: Die Regie stellt ohnehin eine Person daneben
     szenen[k] = { ...szenen[k], bild: { art: 'figur', pose: haltung(szenen[k].text, sprache) || (/!$/.test(szenen[k].text) ? 'jubelt' : 'zeigt'), staerke: 2 } };
   }
   return szenen;
@@ -386,7 +386,7 @@ export function strenger(szenen, sprache) {
     const daneben = [gut[i - 1], gut[i + 1]].map(x => x?.bild?.pose), neu = ['erklaert', 'steht', 'jubelt', 'zuckt', 'denkt', 'daumen', 'zeigt'].filter(p => p !== s.bild.pose && !daneben.includes(p) && (!['jubelt', 'daumen'].includes(p) || /!/.test(s.text)) && (p !== 'zuckt' || !/!/.test(s.text))).sort((a, b) => (posen[a] || 0) - (posen[b] || 0))[0];
     if (['zeigt', 'steht', 'denkt'].includes(s.bild.pose) && neu) { posen[neu] = (posen[neu] || 0) + 1; s.bild = { ...s.bild, pose: neu }; }
   });
-  const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose + (s.bild.rolle || '') : s.bild.art === 'tier' ? s.bild.icon + s.bild.tut + (s.bild.dazu || '') : s.bild.art === 'gruppe' ? s.bild.rolle + s.bild.pose : s.bild.art);
+  const bildName = s => s?.bild && (s.bild.art === 'icon' ? s.bild.icon : s.bild.art === 'figur' ? s.bild.pose + (s.bild.rolle || '') : s.bild.art === 'tier' ? s.bild.icon + s.bild.tut + (s.bild.dazu || '') : s.bild.art === 'gruppe' ? s.bild.rolle + s.bild.pose + (s.bild.dazu || '') : s.bild.art);
   gut.forEach((s, i) => {
     if (i === 0 || !s.bild || bildName(s) !== bildName(gut[i - 1])) return;
     if (s.bild.art === 'tier') { s.bild = { ...s.bild, tut: ['steht', 'springt', 'laeuft'].find(x => x !== s.bild.tut) }; return; } // dasselbe Tier darf bleiben, es bewegt sich nur anders

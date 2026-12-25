@@ -42,6 +42,7 @@ export function fuehreRegie(plan) {
     if (echte[i]) ort = echte[i];
     const b = s.bild; if (!b) return;
     const an = p => passendZum(ort, p), person = an(b.rolle && b.art === 'figur' ? alsRolle(b.rolle, saat) : wer(saat)), zuschauer = an(wer(saat, true));
+    if (b.art === 'tier' && b.rolle) { s.bild = { ...b, ort, person: an(alsRolle(b.rolle, saat) || wer(saat)) }; return; }
     if (b.art === 'tier') { // Bei mehreren Tierszenen wechseln Richtung, Abstand und Begleitung, sonst sieht jede gleich aus
       const k = tiere++ % 4, ruhig = !['laeuft', 'springt', 'faellt', 'fliegt'].includes(b.tut); s.bild = { ...b, ort, spiegel: k % 2 === 1, gross: k === 2 && ruhig && !b.dazu, ...(k === 3 && !b.dazu && ort !== 'unterwasser' ? { person, pose: 'wundert' } : {}) }; return;
     }
