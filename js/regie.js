@@ -25,8 +25,20 @@ const DOPPELT = { gaehnt: '🥱', niest: '🤧', lacht: '😂', putzt: '🪥', l
 const TAUSCH = { zeigt: ['erklaert', 'steht'], steht: ['erklaert', 'zuckt'], jubelt: ['daumen', 'erklaert'], denkt: ['zuckt', 'steht'], erklaert: ['zeigt', 'steht'] };
 const NAH = new Set(['erschrickt', 'denkt', 'muede', 'steht', 'zeigt', 'gaehnt', 'weint', 'lacht', 'lauscht', 'schmerz', 'krank', 'verliebt', 'ekelt', 'hofft', 'verneint']), START = ['wohnzimmer', 'kueche', 'strasse', 'park'];
 
+const ADEL = /\b(kings?|queens?|princ\w+|emperors?|royal\w*|monarch\w*|majesty|crown\w*|throne|palace|castle|louis|napoleon|tsar|sultan|knights?|könig\w*|kaiser\w*|prinz\w*|krone|thron|palast|schloss|burg|adel\w*|ritter)\b/i;
+const FRAU = /\b(girls?|wom[ae]n|she|lady|ladies|wife|sister|girlfriend|frau|frauen|mädchen|schwester|freundin|nachbarin|kollegin)\b/i, MANN = /\b(man|men|guys?|boys?|he|husband|brother|boyfriend|mann|männer|junge|bruder|typ)\b/i, FRAUENHAAR = new Set(['dutt', 'lang', 'bob', 'zopf', 'tuch']);
+// Sagt der Satz „the girl", steht da auch eine Frau
+const passend = (rolle, saat, text) => { const p = alsRolle(rolle, saat), f = FRAU.test(text), m = MANN.test(text); if (rolle !== 'freund' || f === m) return p; for (let n = 0; n < 10; n++) { const q = alsRolle(rolle, saat + n); if (FRAUENHAAR.has(q.frisur) === f) return q; } return p; };
+
+const gruppe = (rolle, saat, text) => { const alle = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => alsRolle(rolle, saat + 1 + n * 3)), frauen = rolle === 'freund' && FRAU.test(text) && !MANN.test(text) ? alle.filter(p => FRAUENHAAR.has(p.frisur)) : alle; return frauen.slice(0, 5); };
+
 export function fuehreRegie(plan) {
   const sz = plan.szenen, saat = plan.saat, satz = s => s.woerter.map(w => w.wort).join(' '), sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', de = +(sprache === 'de');
+  const adel = ADEL.test(sz.map(satz).join(' '));
+  sz.forEach(s => { // Die KI nimmt gern den König aus dem Beispiel, auch wenn keiner vorkommt
+    if (!adel && /^koenig/.test(s.bild?.rolle || '')) { const { ort, ...rest } = s.bild; s.bild = { ...rest, rolle: 'freund', ...(ort && ort !== 'burg' ? { ort } : {}) }; }
+    if (s.bild?.pose === 'schmerz' && /\b(itch|juck)/i.test(satz(s))) s.bild = { ...s.bild, pose: 'kratzt' };
+  });
   const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : o));
   sz.forEach((s, i) => { if (s.bild?.art === 'tier' && !echte[i]) echte[i] = TIER_ORT[s.bild.icon] || null; });
   sz.forEach((s, i) => { // Sagt der Satz, was die Person tut, dann tut sie es auch
@@ -41,12 +53,12 @@ export function fuehreRegie(plan) {
   sz.forEach((s, i) => {
     if (echte[i]) ort = echte[i];
     const b = s.bild; if (!b) return;
-    const an = p => passendZum(ort, p), person = an(b.rolle && b.art === 'figur' ? alsRolle(b.rolle, saat) : wer(saat)), zuschauer = an(wer(saat, true));
-    if (b.art === 'tier' && b.rolle) { s.bild = { ...b, ort, person: an(alsRolle(b.rolle, saat) || wer(saat)) }; return; }
+    const an = p => passendZum(ort, p), person = an(b.rolle && b.art === 'figur' ? passend(b.rolle, saat, satz(s)) : wer(saat)), zuschauer = an(wer(saat, true));
+    if (b.art === 'tier' && b.rolle) { s.bild = { ...b, ort, person: an(passend(b.rolle, saat, satz(s)) || wer(saat)) }; return; }
     if (b.art === 'tier') { // Bei mehreren Tierszenen wechseln Richtung, Abstand und Begleitung, sonst sieht jede gleich aus
       const k = tiere++ % 4, ruhig = !['laeuft', 'springt', 'faellt', 'fliegt'].includes(b.tut); s.bild = { ...b, ort, spiegel: k % 2 === 1, gross: k === 2 && ruhig && !b.dazu, ...(k === 3 && !b.dazu && ort !== 'unterwasser' ? { person, pose: 'wundert' } : {}) }; return;
     }
-    if (b.art === 'gruppe') { s.bild = { ...b, ort, leute: [0, 1, 2, 3, 4].map(n => an(alsRolle(b.rolle, saat + 1 + n * 3) || wer(saat + 2 + n))) }; return; }
+    if (b.art === 'gruppe') { s.bild = { ...b, ort, leute: gruppe(b.rolle, saat, satz(s)).map((p, n) => an(p || wer(saat + 2 + n))) }; return; }
     if (b.art === 'gedanke') { s.bild = { ...b, person, ort: ort === 'auto' ? null : ort }; return; }
     if (!['figur', 'icon'].includes(b.art)) return;
     if (s.stimme === 'frage' && b.art === 'figur') { s.bild = { ...b, person: zuschauer, partner: person, ort }; return; } // zwei Personen reden miteinander
