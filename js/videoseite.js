@@ -3,7 +3,7 @@ import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { imTakt, baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
-import { ARTEN, ohneThemaMoeglich } from './arten.js';
+import { ARTEN } from './arten.js';
 import { waehleStil, STIL_NAMEN } from './stilwahl.js';
 import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
@@ -101,7 +101,6 @@ const mitDatei = () => S.ladeEinstellungen().stimmQuelle === 'datei';
 
 export function machVideo(thema, fertig) {
   nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
-  if (ohneThemaMoeglich(thema.art)) thema = { ...thema, schon: S.ladeLogbuch().filter(l => l.videoart === thema.art).slice(0, 8).map(l => l.name) };
   const los = () => arbeite(async (melde, signal) => {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
     if (signal.aborted) return; if (skript.stil) skript.stil = waehleStil(skript);
