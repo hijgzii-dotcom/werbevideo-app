@@ -531,11 +531,11 @@ TOPIC: ${JSON.stringify({ thema: thema.thema, hook: thema.hook || '', idee: them
 const sauberHashtags = h => [...new Set([h].flat().flatMap(x => String(x ?? '').split(/[#,;\s]+/)).map(x => x.replace(/[^\p{L}\p{N}_]/gu, '')).filter(Boolean))].slice(0, 5).map(x => `#${x}`);
 
 // Schreiben, Fakten prüfen, aufräumen. Der Power-Stil entsteht in schreiber.js, der ruhige Stil mit einem einzigen Auftrag.
-async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, suchbegriff, quellen, zeichen, sprache, power, werbung = false, mehrQuellen }, melde) {
+async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, suchbegriff, quellen, zeichen, sprache, power, werbung = false, mehrQuellen, art }, melde) {
   const unbelegt = (s, text) => unbelegteZahlen(s, text, sprache), system = { role: 'system', content: SYSTEM[sprache] };
   const saeubern = power ? saubererBeat : saubereSzene, mindestens = power ? MIN_POWER : MIN_SZENEN;
   let szenen = [], r = null;
-  if (power) ({ szenen, ...r } = await schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff, zeichen, sprache, werbung, mindestens, mehrQuellen }, melde));
+  if (power) ({ szenen, ...r } = await schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff, zeichen, sprache, werbung, mindestens, mehrQuellen, art }, melde));
   else {
     melde('KI schreibt das Drehbuch …');
     for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
@@ -596,11 +596,14 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
   };
 }
 
+const sauberePost = (r, sprache, art) => ({ ...r, beschreibung: `${kurz(r.beschreibung, 300) || r.thema}${r.erfunden ? (sprache === 'en' ? ' (Fictional story)' : ' (Erfundene Geschichte)') : ''}`, hashtags: sauberHashtags([r.hashtags].flat().some(Boolean) ? r.hashtags : art === 'geschichte' ? ['story', sprache === 'en' ? 'whatwouldyoudo' : 'waswürdestdutun'] : ['motivation', sprache === 'en' ? 'discipline' : 'disziplin']), woerter: r.szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL });
+// vorgabe.art: erklaerung (Standard), wahr, geschichte oder motivation. Die letzten beiden sind erfunden und brauchen keine Quellen, siehe arten.js.
 export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
-  const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), power = einstellungen.videoStil !== 'ruhig';
+  if (['geschichte', 'motivation'].includes(vorgabe.art)) { const sprache = videoSprache(einstellungen); return sauberePost(await (await import('./arten.js')).schreibeArt(einstellungen, vorgabe.art, vorgabe.thema, sprache, melde, vorgabe.schon), sprache, vorgabe.art); }
+  const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), power = einstellungen.videoStil !== 'ruhig', art = vorgabe.art;
   const quellen = await sammleQuellen(einstellungen, thema, sprache, melde), zeichen = einstellungen.schluessel.groq ? 4500 : 9000; // Groq erlaubt nur 8.000 Token pro Minute
   const mehrQuellen = () => sucheText(einstellungen, sprache === 'en' ? `${thema.thema} the real reason why, researchers explain` : `${thema.thema} der wahre Grund, Forscher erklären`, 3);
-  return schreibeUndPruefe(einstellungen, { auftrag: power ? '' : skriptPrompt(thema, quellen, zeichen, sprache), thema: thema.thema, idee: thema.idee, hook: thema.hook, suchbegriff: thema.suchbegriff, quellen, zeichen, sprache, power, mehrQuellen }, melde);
+  return schreibeUndPruefe(einstellungen, { auftrag: power ? '' : skriptPrompt(thema, quellen, zeichen, sprache), thema: thema.thema, idee: thema.idee, hook: thema.hook, suchbegriff: thema.suchbegriff, quellen, zeichen, sprache, power, mehrQuellen, art }, melde).then(r => (art ? { ...r, art } : r));
 }
 
 // Werbetext für ein Produkt aus der Produktsuche. Die Kennzeichnung kommt von der App, nicht von der KI, damit sie nie fehlt.

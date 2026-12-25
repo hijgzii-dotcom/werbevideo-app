@@ -91,13 +91,15 @@
       <button id="themenStart" class="gross">Themen suchen</button>
       <p class="hinweis" id="themenHinweis"></p>
     </div>
-    <div class="karte"><h2>Eigenes Thema</h2>
+    <div class="karte"><h2>Eigenes Video</h2>
+      <label>Was für ein Video?
+        <select id="videoArt"></select></label>
       <label>Worum soll es im Video gehen?
         <textarea id="eigenesThema" rows="2" maxlength="160" placeholder="z. B. Was passiert, wenn du ein Jahr lang jeden Tag 50 Liegestütze machst?"></textarea></label>
       <p class="klein-text">Du kannst Deutsch schreiben. Das Video kommt in der Sprache, die in den Einstellungen steht.</p>
       <button id="eigenesStart" class="gross">Video machen</button>
       <button id="eigenesClaude" class="gross zweit">Mit Claude schreiben</button>
-      <p class="klein-text abstand">Claude schreibt meist besser als die Gratis-KI. Du brauchst ein Claude-Konto, das kostenlose reicht, und musst den Text einmal hin und her kopieren.</p></div>
+      <p class="klein-text abstand" id="claudeHinweis">Claude schreibt meist besser als die Gratis-KI. Du brauchst ein Claude-Konto, das kostenlose reicht, und musst den Text einmal hin und her kopieren.</p></div>
     <div id="letztesVideo" class="karte versteckt"><h2>Letztes Video</h2><p id="letztesVideoName"></p><button id="letztesVideoAuf" class="gross zweit">Ansehen</button></div>
     <div id="themenFortschritt" class="karte versteckt"><ol id="themenSchritte" class="schritte"></ol></div>
     <div id="themenErgebnis"></div>
@@ -152,12 +154,12 @@
       <p class="klein-text">Empfehlung: höchstens 3. Viele fast gleiche KI-Videos stuft TikTok als Spam ein.</p>
       <fieldset class="stile"><legend>Stile für normale Videos</legend>
         <label class="check"><input type="checkbox" value="erklaer"> Erklär- und Fakten-Videos (Grafik + Stimme, unbegrenzt)</label>
-        <label class="check"><input type="checkbox" value="grafik"> Grafik-Showreel und Typo-Animation (Stil „Typo“, unten auswählen)</label>
+        <label class="check"><input type="checkbox" value="grafik"> Grafik-Showreel und Typo-Animation (unten auswählen)</label>
         <label class="check"><input type="checkbox" value="kibild"> KI-Bilder animiert, z. B. Glas-Früchte (kommt noch)</label>
         <label class="check"><input type="checkbox" value="kiclip"> Echte KI-Videoclips (kommt noch)</label>
       </fieldset>
       <label>Art der Erklärvideos
-        <select id="videoStil"><option value="comic">Comic: gezeichnete Szenen wie ein kleiner Film, Untertitel unten</option><option value="typo">Typo: fliegende Riesenwörter und Formen, ohne Personen</option><option value="wechsel">Abwechselnd: einmal Comic, einmal Typo</option><option value="power">Power: Figuren mit riesiger Schrift, harte Farbwechsel</option><option value="ruhig">Ruhig: normale Stimme, bunte Grafiken, Untertitel</option></select></label>
+        <select id="videoStil"><option value="wechsel">Der Bot wählt selbst, jedes Mal einen anderen (empfohlen)</option><option value="buehne">3D-Bühne: Kamera fliegt durch echtes 3D</option><option value="comic">Comic: gezeichnete Szenen wie ein kleiner Film</option><option value="neon">Neon: glänzende Dinge und bunte Lichter</option><option value="leucht">Leucht: weiße Zeichen auf Schwarz, gut für Motivation</option><option value="schlicht">Schlicht: viel Platz, klare Schrift</option><option value="typo">Typo: fliegende Riesenwörter, ohne Personen</option><option value="power">Power: Figuren mit riesiger Schrift</option><option value="ruhig">Ruhig: normale Stimme, bunte Grafiken, Untertitel</option></select></label>
       <label>Stimme für die Videos
         <select id="stimmQuelle"><option value="auto">Automatisch: der Bot spricht selbst</option><option value="datei">Eigene Tondatei, z. B. von LuvVoice</option></select></label>
       <div id="stimmenBereich">

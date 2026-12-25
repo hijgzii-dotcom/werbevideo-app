@@ -3,6 +3,8 @@ import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { imTakt, baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
+import { ARTEN, ohneThemaMoeglich } from './arten.js';
+import { waehleStil, STIL_NAMEN } from './stilwahl.js';
 import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
 import { videoSprache } from './laender.js';
@@ -64,10 +66,10 @@ const baue = entwurf => arbeite(async (melde, signal) => {
   const musik = imTakt(entwurf.skript.stil) ? await holeMusik(melde) : null;
   const v = await baueVideo(entwurf.skript, melde, signal, { musik, hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
-    if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', idee: t.idee, hook: t.hook, punkte: t.punkte });
+    if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', videoart: t.art, idee: t.idee, hook: t.hook, punkte: t.punkte });
     entwurf.imLogbuch = true;
   }
   S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob); return 'Dein Video ist fertig. Tippe hier, um es anzusehen.';
@@ -98,11 +100,12 @@ function frageNachTon(entwurf) {
 const mitDatei = () => S.ladeEinstellungen().stimmQuelle === 'datei';
 
 export function machVideo(thema, fertig) {
-  nachFertig = fertig || (() => {}); oeffne(thema.thema);
+  nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
+  if (ohneThemaMoeglich(thema.art)) thema = { ...thema, schon: S.ladeLogbuch().filter(l => l.videoart === thema.art).slice(0, 8).map(l => l.name) };
   const los = () => arbeite(async (melde, signal) => {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
-    if (signal.aborted) return; if (skript.stil) skript.stil = S.naechsterStil();
-    const entwurf = { thema: { thema: thema.thema, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
+    if (signal.aborted) return; if (skript.stil) skript.stil = waehleStil(skript);
+    const entwurf = { thema: { thema: thema.thema || skript.thema, art: thema.art, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
     S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
     return baue(entwurf);
   }, los);
@@ -119,7 +122,7 @@ export function mitClaude(thema, fertig) {
     el('p', 'klein-text abstand', 'Schick den Auftrag dort ab. Ist das Feld leer, füge ihn ein, er ist schon kopiert. Warte, bis die Antwort fertig ist, und kopiere den ganzen Kasten.'), kopierKnopf('Auftrag noch einmal kopieren', () => text));
   const nimm = roh => {
     let skript; try { skript = liesAntwort(roh, sprache); } catch (e) { status.textContent = e.message; return; }
-    skript.stil = S.naechsterStil();
+    skript.stil = waehleStil(skript);
     const entwurf = { thema: { thema: skript.thema, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
     S.speichereEntwurf(entwurf); oeffne(skript.thema); if (mitDatei()) frageNachTon(entwurf); else baue(entwurf);
   };
@@ -241,6 +244,7 @@ function zeigeFertig(entwurf, blob) {
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (skript.vonClaude) karte.append(el('p', skript.quellen.length ? 'klein-text abstand' : 'achtung', skript.quellen.length ? `Der Text ist von Claude. Der Bot hat ihn nicht selbst geprüft, öffne vor dem Posten mindestens eine Quelle unten.${skript.zahlen.length ? ` Achte auf diese Zahlen: ${skript.zahlen.join(', ')}.` : ''}` : 'Claude hat keine Quelle genannt. Prüfe den Text, bevor du ihn postest.'));
+  if (skript.erfunden) karte.append(el('p', 'klein-text abstand', 'Diese Geschichte ist erfunden. Das steht auch im Text für den Beitrag, lass es dort stehen.'));
   if (!skript.geprueft) karte.append(el('p', 'achtung', 'Die zweite KI konnte die Fakten nicht prüfen. Hör dir das Video vor dem Posten genau an.'));
   if (skript.ohneGrund) karte.append(el('p', 'achtung', 'In den Quellen steht kein sicherer Grund. Das Video sagt das ehrlich, aber ein anderes Thema wäre stärker.'));
   if (offen.length) karte.append(el('p', 'achtung', `Diese Zahlen stehen in keiner Quelle: ${[...new Set(offen)].join(', ')}. Prüfe sie oder ändere den Text unten.`));
@@ -260,7 +264,7 @@ function zeigeFertig(entwurf, blob) {
   const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. '+ (entwurf.musik ? '' : 'Die Musik hat die App selbst erzeugt.')));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
-  const power = imTakt(skript.stil), anderer = skript.stil === 'typo' ? 'comic' : 'typo', felder = skript.szenen.map((s, i) => {
+  const power = imTakt(skript.stil), felder = skript.szenen.map((s, i) => {
     const l = el('label', null, `Szene ${i + 1}`), titel = el('input'), t = el('textarea'); titel.type = 'text'; titel.value = s.titel || ''; titel.maxLength = 42; titel.setAttribute('aria-label', `Titel im Bild, Szene ${i + 1}`);
     t.rows = 3; t.value = s.text; t.maxLength = power ? 170 : 260; if (power) t.rows = 2; t.setAttribute('aria-label', `Gesprochener Text, Szene ${i + 1}`); l.append(...(power ? [t] : [titel, t])); aendern.append(l); return { titel, t };
   });
@@ -281,6 +285,9 @@ function zeigeFertig(entwurf, blob) {
   if (!entwurf.tonText && reihenfolge(skript.sprache).filter(v => !v.reserve).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
-  const wechsel = power && knopf('gross zweit', anderer === 'typo' ? 'Dasselbe im Stil „Typo“ (fliegende Wörter)' : 'Dasselbe im Stil „Comic“ (mit Figuren)', () => uebernimm(skript.variante || 0, anderer)); if (wechsel) karte.append(wechsel);
+  if (power) { // gleicher Text, anderer Unterstil
+    const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil]}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
+    karte.append(l, knopf('gross zweit', 'Dasselbe Video in diesem Stil bauen', () => uebernimm(skript.variante || 0, wahl.value)));
+  }
   inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
 }

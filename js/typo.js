@@ -228,7 +228,12 @@ export function zeichneTypo(g, t, plan, bilder) {
 }
 
 // ---------- Vorbereitung: welches Plakat passt zu welchem Satz?
-const satzVon = s => s.woerter.map(w => (w.betont ? `*${w.wort}*` : w.wort)).join(' ');
+export const satzVon = s => s.woerter.map(w => (w.betont ? `*${w.wort}*` : w.wort)).join(' ');
+// Bis zu drei Symbole für einen Satz: erst die aus der Bildregie, dann die Dinge, die im Satz vorkommen.
+export function zeichenAus({ bild: b }, satz, sprache) {
+  const eigene = b?.art === 'figur' ? [b.haelt] : b?.art === 'gruppe' ? [] : [b?.icon, b?.icon2, b?.dazu, ...(b?.icons || [])], alle = [...new Set([...eigene.filter(Boolean), ...dinge(satz, sprache).map(x => x.icon)])];
+  return alle[0] === '📲' ? ['📲'] : alle.filter(e => /\p{Extended_Pictographic}/u.test(e)).slice(0, 3);
+}
 export function gestalteTypo(plan) {
   const sz = plan.szenen, sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', welten = plan.farben = farbwelten(TYPO_PALETTEN[plan.saat % TYPO_PALETTEN.length]); let farbe = -1, vorher = '', dingNr = 0, altesDing = '';
   sz.forEach((s, i) => {
@@ -236,8 +241,7 @@ export function gestalteTypo(plan) {
     if (!zitat && !s.woerter.some(w => w.betont)) [...s.woerter].reverse().reduce((a, w) => (passtLaut(a) ? a : w)).betont = true; // Ohne Betonung wäre alles gleich laut
     s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
     // Personen gibt es hier nicht. Statt einer Figur kommt das Ding aus dem Satz.
-    const eigene = b?.art === 'figur' ? [b.haelt] : b?.art === 'gruppe' ? [] : [b?.icon, b?.icon2, b?.dazu, ...(b?.icons || [])], alle = [...new Set([...eigene.filter(Boolean), ...dinge(satz, sprache).map(x => x.icon)])];
-    s.zeichen = alle[0] === '📲' ? ['📲'] : alle.filter(e => /\p{Extended_Pictographic}/u.test(e)).slice(0, 3); s.nein = !!b?.nein || (s.zeichen.length > 0 && verneintSatz(satz, sprache));
+    s.zeichen = zeichenAus(s, satz, sprache); s.nein = !!b?.nein || (s.zeichen.length > 0 && verneintSatz(satz, sprache));
     const kurz = s.woerter.length <= 3 && s.woerter.map(w => w.wort).join('').length <= 18;
     s.plakat = zitat ? 'zitat' : ['tafeln', 'liste'].includes(b?.art) && n > 1 ? 'liste' : ['zahl', 'jahr', 'kurve', 'uhr'].includes(b?.art) ? (b.art === 'jahr' ? 'zahl' : b.art) : b?.art === 'gegen' && s.zeichen.length > 1 ? 'gegen' : b?.art === 'kette' && s.zeichen.length > 1 ? 'kette'
       : kurz && vorher !== 'echo' && !(s.zeichen.length && i % 2) ? 'echo' : s.zeichen.length && !(s.zeichen[0] === altesDing && vorher === 'ding') ? (++dingNr % 4 === 0 && !s.nein ? 'raster' : 'ding') : 'wort';

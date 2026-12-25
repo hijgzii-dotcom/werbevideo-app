@@ -7,7 +7,7 @@ export const STANDARD = {
   zweiteKIandererAnbieter: true,
   land: 'DE', // Wohnland: Produktsuche, Preise, Google Trends (siehe laender.js)
   videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
-  videoStil: 'wechsel', // 'comic', 'typo', 'power', 'wechsel' (Comic und Typo abwechselnd) oder 'ruhig'
+  videoStil: 'wechsel', // 'wechsel' (der Bot wählt selbst, siehe stilwahl.js), ein fester Stil oder 'ruhig'
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
   hauptstimmen: [], // bis zu 8: { dienst, id, name, sprache }, siehe hauptstimmen.js
   googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md
@@ -21,17 +21,12 @@ const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { ...p, werbung: 2 } : p || {});
 // Vor den Hauptstimmen gab es nur eine einzige ElevenLabs-Stimme.
 const alteStimme = e => (e.elevenStimme?.id ? [{ dienst: 'elevenlabs', ...e.elevenStimme }] : []);
-export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, videoStil: e.videoStil === 'power' && !e.comicDa ? 'comic' : e.videoStil || STANDARD.videoStil, comicDa: true, /* Power-Nutzer bekommen einmal den neuen Comic-Stil */ hauptstimmen: e.hauptstimmen || alteStimme(e), schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
+export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, videoStil: e.stileDa || e.videoStil === 'ruhig' ? e.videoStil || STANDARD.videoStil : STANDARD.videoStil, stileDa: true, /* seit den vielen Unterstilen wählt der Bot, alte feste Wahl gilt nicht mehr */ hauptstimmen: e.hauptstimmen || alteStimme(e), schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
 // Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
 export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
 // Wann hat welche Hauptstimme zuletzt gesprochen? So wechseln sie sich ab.
 export const ladeStimmenZeit = () => lies(K.stimmen, {});
 export const merkeStimmenZeit = kennung => schreib(K.stimmen, { ...ladeStimmenZeit(), [kennung]: Date.now() });
-// Welcher Stil ist jetzt dran? Bei „abwechselnd“ immer der andere als beim letzten Video.
-export const naechsterStil = () => {
-  const { videoStil } = ladeEinstellungen(); if (videoStil !== 'wechsel') return ['typo', 'power'].includes(videoStil) ? videoStil : 'comic';
-  const neu = localStorage.getItem('wva.letzterStil') === 'typo' ? 'comic' : 'typo'; localStorage.setItem('wva.letzterStil', neu); return neu;
-};
 export const schonBenutzt = () => localStorage.getItem(K.einst) != null;
 export const speichereEinstellungen = e => schreib(K.einst, e);
 export const ladeLogbuch = () => lies(K.log, []);

@@ -2,6 +2,7 @@ import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
+import { ARTEN, ohneThemaMoeglich } from './arten.js';
 import { machVideo, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
@@ -196,7 +197,7 @@ function pruefeSchluessel() {
   if (!s.groq && !s.openrouter && !s.mistral && !S.googleZugang()) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0 || laufend.has('produkte');
-  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = fehlt.length > 0; $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
+  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = ohneThemaMoeglich($('#videoArt').value) ? fehlt.some(x => x.includes('KI')) : fehlt.length > 0; /* Geschichten und Motivation brauchen keine Suche */ $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
 }
 async function zeigeGuthaben() {
   const n = await restPunkte(S.ladeEinstellungen());
@@ -419,10 +420,13 @@ function zeigeLetztesVideo() {
   const e = S.ladeEntwurf(); $('#letztesVideo').classList.toggle('versteckt', !e);
   if (e) $('#letztesVideoName').textContent = e.thema.thema;
 }
+for (const [id, name] of Object.entries(ARTEN)) $('#videoArt').append(new Option(name, id));
+const BEISPIEL = { erklaerung: 'z. B. Was passiert, wenn du ein Jahr lang jeden Tag 50 Liegestütze machst?', geschichte: 'Leer lassen, dann denkt sich der Bot etwas aus. Oder z. B. Du findest ein fremdes Handy', wahr: 'z. B. Die Tanzseuche von 1518', motivation: 'Leer lassen, dann sucht der Bot das Thema aus. Oder z. B. Aufschieben' };
+const zeigeArt = () => { const art = $('#videoArt').value; $('#eigenesThema').placeholder = BEISPIEL[art]; for (const id of ['#eigenesClaude', '#claudeHinweis']) $(id).classList.toggle('versteckt', ohneThemaMoeglich(art)); pruefeSchluessel(); }; $('#videoArt').addEventListener('change', zeigeArt); zeigeArt();
 $('#eigenesStart').addEventListener('click', () => {
   const thema = $('#eigenesThema').value.replace(/\s+/g, ' ').trim();
-  if (thema.length < 5) { $('#eigenesThema').focus(); return; }
-  machVideo({ thema }, nachVideo);
+  const art = $('#videoArt').value; if (thema.length < 5 && !(ohneThemaMoeglich(art) && !thema)) { $('#eigenesThema').focus(); return; }
+  machVideo({ thema, art }, nachVideo);
 });
 $('#eigenesClaude').addEventListener('click', () => mitClaude({ thema: $('#eigenesThema').value.replace(/\s+/g, ' ').trim() }, nachVideo));
 function nachVideo() { zeigeLetztesVideo(); zeigeZaehler(); }

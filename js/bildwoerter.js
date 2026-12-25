@@ -14,7 +14,7 @@ const LISTE = `🚪|door doors|tür türen
 🖐️|hand hands fingers|hand hände finger
 🦶|foot feet toes|fuß füße zehen
 🦴|bone bones|knochen
-💪|muscle muscles|muskel muskeln
+💪|muscle muscles arm arms elbow|muskel muskeln arm arme ellbogen
 ❤️|heart hearts|herz herzen
 🩸|blood|blut
 🥱|yawn yawns yawning yawned|gähnen gähnt gähnst gähner
@@ -299,7 +299,6 @@ const LISTE = `🚪|door doors|tür türen
 💇|hair haircut|haar haare
 🧔|beard|bart
 💅|nail nails|nagel fingernagel
-🦾|arm arms elbow|arm arme ellbogen
 🌫️|fog foggy|nebel neblig
 🌜|dark evening|dunkel abend abends
 🗳️|vote voted votes election|abstimmung wahl gewählt

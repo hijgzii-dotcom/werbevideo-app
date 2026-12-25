@@ -5,6 +5,7 @@
 | mediabunny, @mediabunny/aac-encoder | MP4 bauen | MPL-2.0 | https://github.com/Vanilagy/mediabunny |
 | onnxruntime-web 1.18.0 | Stimme berechnen | MIT | https://github.com/microsoft/onnxruntime |
 | piper_phonemize | Text in Laute | MIT, enthält espeak-ng (GPL-3.0-or-later) | https://github.com/rhasspy/piper-phonemize, https://github.com/espeak-ng/espeak-ng |
+| three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl.min.mjs` gebündelt) | 3D-Bühne | MIT | https://github.com/mrdoob/three.js |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
 | Anton (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/googlefonts/AntonFont |
@@ -16,7 +17,7 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 |---|---|---|
 | Stimme de_DE-thorsten_emotional-medium | CC0 (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
 | Stimme en_US-bryce-medium | gemeinfrei (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
-| Fluent Emoji 3D und farbig flach | MIT | https://github.com/microsoft/fluentui-emoji |
+| Fluent Emoji 3D, farbig flach und einfarbig | MIT | https://github.com/microsoft/fluentui-emoji |
 | Wörterliste in `js/woerterbuch.js` (Auswahl aus emojibase-data 18, © Miles Johnson; Wörter aus Unicode CLDR, © Unicode, Inc.) | MIT, Unicode License v3 | https://github.com/milesj/emojibase, https://www.unicode.org/license.txt |
 | Teil der englischen Wörterliste in `js/woerterbuch.js` (Oberbegriffe aus WordNet 3.0, von Hand ausgewählt) | WordNet 3.0 License, Text unten | https://wordnet.princeton.edu/ |
 

@@ -17,7 +17,7 @@ const SYSTEM = {
 const ART = { laut: 'S', leise: 'S', frage: 'Z', jammern: 'G' };
 const vorbildZeilen = (art, sprache) => VORBILD[art][sprache].split('\n').map(z => { const [stimme, , text] = z.split(' | '); return `${ART[stimme]}: ${text}`; }).join('\n');
 // Jeder Entwurf bekommt andere Vorbilder, sonst werden sich die Entwürfe zu ähnlich.
-const vorbilder = (thema, sprache, werbung, mitmachen, entwurf) => { if (werbung) return vorbildZeilen('werbung', sprache); const alle = passendeVorbilder(thema, sprache, 4), zwei = alle.slice(entwurf % 2 * 2, entwurf % 2 * 2 + 2), eigenes = entwurf % 2 ? '' : eigenesVorbild(thema, sprache); if (eigenes) zwei[1] = eigenes; return (mitmachen ? [vorbildZeilen('mitmachen', sprache), zwei[0]] : zwei).join('\n---\n'); };
+const vorbilder = (thema, sprache, werbung, mitmachen, entwurf) => { if (werbung) return vorbildZeilen('werbung', sprache); const alle = passendeVorbilder(thema, sprache, 4), zwei = alle.slice(entwurf % 2 * 2, entwurf % 2 * 2 + 2), eigenes = entwurf % 2 ? '' : eigenesVorbild(thema, sprache); if (eigenes) zwei[1] = eigenes; return (mitmachen === true ? [vorbildZeilen('mitmachen', sprache), zwei[0]] : zwei).join('\n---\n'); };
 const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function stoffPrompt(thema, idee, stellen, werbung) {
@@ -48,7 +48,16 @@ QUELLEN:
 ${stellen}`;
 
 // Zwei verschiedene Baupläne, sonst klingt nach drei Videos jedes gleich.
-const bauplan = (werbung, mitmachen) => (werbung ? `1. Drei bis vier Zeilen: der nervige Moment. Das Produkt kommt noch nicht vor. Die erste Zeile hat höchstens 7 Wörter.
+const WAHR = `1. Zwei Zeilen: mitten hinein in den seltsamsten Moment. Die erste Zeile hat höchstens 7 Wörter und spricht den Zuschauer an, als wäre er dabei.
+2. Eine Zeile: Wo und wann war das? Einfach gesagt.
+3. Eine Zeile G: was der Zuschauer dabei denkt.
+4. Sechs bis acht Zeilen: Was passiert der Reihe nach? Jede Zeile ein Schritt, es wird immer schlimmer oder verrückter. Nimm Zahlen und Tage aus dem STOFF.
+5. Z ruft ungläubig dazwischen. S antwortet ihm direkt.
+6. Z fragt: aber warum? S erklärt den "grund" aus dem STOFF in drei Zeilen. Sind die Forscher unsicher, sagt S das.
+7. Eine Zeile: was heute noch davon übrig ist oder was der Zuschauer an der Stelle getan hätte.
+8. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), jede höchstens 3 Wörter. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
+Erzähl ernst und spannend, mach dich nicht über die Leute von damals lustig. Zusammen 17 bis 20 Zeilen.`;
+const bauplan = (werbung, mitmachen) => (mitmachen === 'wahr' ? WAHR : werbung ? `1. Drei bis vier Zeilen: der nervige Moment. Das Produkt kommt noch nicht vor. Die erste Zeile hat höchstens 7 Wörter.
 2. Eine Zeile G: der genervte Gedanke.
 3. S zeigt das Ding. Z fragt ungläubig. S antwortet ihm direkt.
 4. Zwei bis drei Zeilen: was man damit macht und was dann passiert.
@@ -175,7 +184,7 @@ export function betone(text) {
   return text.replace(w[0], w[1]).replace(bester, `*${bester}*`);
 }
 
-const alsSzenen = (d, sprache) => ([d?.zeilen, d, ...Object.values(d || {})].find(x => Array.isArray(x) && x[0]?.text) || []).map(z => {
+export const alsSzenen = (d, sprache) => ([d?.zeilen, d, ...Object.values(d || {})].find(x => Array.isArray(x) && x[0]?.text) || []).map(z => {
   let text = kurz(z?.text, 170).replace(/^[SZG]:\s*/, ''); if (!text) return null;
   const wer = String(z.wer || 'S').trim().toUpperCase()[0], stimme = { Z: 'frage', G: 'jammern' }[wer] || (/^["“„].*["“”]$/.test(text) ? (text.includes('?') ? 'frage' : 'jammern') : 'laut'); // ganz in Anführungszeichen spricht nie der Sprecher
   if (stimme !== 'laut') { text = text.replace(/^["„“”']+|["„“”']+$/g, ''); text = sprache === 'en' ? `“${text}”` : `„${text}“`; }
@@ -239,11 +248,23 @@ const zweiteGruende = (szenen, stoff, thema) => {
   return (stoff.verworfen || []).length ? szenen.flatMap((s, nr) => (s.stimme !== 'frage' && stoff.verworfen.some(v => { const w = new Set(stichworte(v).filter(x => !gut.has(x))), n = stichworte(s.text).filter(x => w.has(x)).length; return n > 1 || (n && URSACHE.test(s.text)); }) ? [nr] : [])) : [];
 };
 
+// Zu jeder Zeile ein Bild, dazu der Text für den Beitrag. Klappt es nicht, wählt der Bot die Bilder selbst.
+export async function waehleBilder(frage, szenen, sprache, werbung, melde) {
+  melde('KI wählt passende Bilder …');
+  let extra = {};
+  try {
+    extra = (await frage(bildPrompt(szenen, sprache, werbung), { temperatur: 0.4, halb: true })).daten || {};
+    const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b]));
+    szenen = szenen.map((s, nr) => { const b = je.get(nr); return b?.bild && s.stimme !== 'frage' ? saubererBeat({ text: s.text, stimme: s.stimme === 'jammern' || b.stimme === 'frage' || b.stimme === 'jammern' ? s.stimme : b.stimme, bild: b.bild.art === 'kurve' && !VERLAUF.test(s.text) ? { art: 'figur', pose: 'zeigt' } : b.bild }) : s; });
+  } catch (e) { melde(`Bildauswahl übersprungen: ${e.message}`); }
+  return { szenen: mitDingen(schlauereBilder(szenen, sprache), new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b?.ding]))), beschreibung: extra.beschreibung, hashtags: extra.hashtags };
+}
+
 // Gibt { szenen, beschreibung, hashtags, anbieter, modell, ohneGrund } zurück. Die Fakten prüft danach skript.js mit einer zweiten KI.
 // mehrQuellen: sucht noch einmal gezielt nach dem Grund, wenn er in den ersten Quellen fehlt.
 // Beim zweiten Versuch oder „Anderen Text schreiben“ muss der Bot nicht alles neu lesen. Das spart 2 Anfragen.
 const gemerkt = new Map();
-export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null }, melde) {
+export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null, art = '' }, melde) {
   const system = { role: 'system', content: SYSTEM[sprache] }, frage = (text, mehr) => frageKI(einstellungen, [system, { role: 'user', content: text }], mehr);
   const arten = werbung ? ['handgriff', 'haken'] : ['grund', 'versuch', 'krass'], wonach = `${thema} ${suchbegriff}`, muss = werbung ? 'haken' : 'grund';
   melde('KI sucht das Spannendste aus den Quellen …');
@@ -270,7 +291,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     if (stoff[muss]) gemerkt.set(merker, stoff); if (gemerkt.size > 5) gemerkt.delete(gemerkt.keys().next().value);
   }
   const ohneGrund = !werbung && !stoff.grund; if (ohneGrund) stoff.grund = sprache === 'en' ? 'Nobody knows the exact reason yet.' : 'Den genauen Grund kennt noch niemand sicher.';
-  const mitmachen = !werbung && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
+  const wahr = art === 'wahr', mitmachen = !werbung && !wahr && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
   melde(werbung ? 'KI schreibt den Werbetext …' : 'KI schreibt das Drehbuch …');
   // Zwei Entwürfe mit verschiedenen Vorbildern. Der bessere gewinnt: erst zählt der Bot die Fehler, dann entscheidet ein Testzuschauer.
   // Wer nur OpenRouter hat (50 Anfragen am Tag), bekommt einen Entwurf, sonst reicht es nur für drei Videos.
@@ -279,7 +300,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
   for (let versuch = 0; versuch < 3 && entwuerfe.length < (werbung || sparsam ? 1 : 2) && !(versuch === 2 && entwuerfe.length); versuch++) {
     if (entwuerfe.length) melde('KI schreibt einen zweiten Entwurf zum Vergleich …');
     try {
-      const st = werbung ? fuerText : mitGeschichte(fuerText, stoff.woertlich, versuch), a = await frage(textPrompt(thema, hook, st, sprache, werbung, mitmachen && !entwuerfe.length, versuch), { temperatur: 0.8, start: versuch }), s = alsSzenen(a.daten, sprache);
+      const st = werbung ? fuerText : mitGeschichte(fuerText, stoff.woertlich, versuch), a = await frage(textPrompt(thema, hook, st, sprache, werbung, wahr ? 'wahr' : mitmachen && !entwuerfe.length, versuch), { temperatur: 0.8, start: versuch }), s = alsSzenen(a.daten, sprache);
       if (s.length >= mindestens) entwuerfe.push({ szenen: s, r: a, st, n: zaehle(s) });
     } catch (e) { problem = e; if (entwuerfe.length) break; }
   }
@@ -303,7 +324,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const maengel = maengelVon(szenen, sprache, werbung, stoff, thema), alle = [...(runde ? [] : kritik), ...maengel]; if (alle.length < 1 + 3 * runde) break;
     melde(`Der Entwurf hat ${alle.length} Schwächen, die KI schreibt ihn neu …`);
     try {
-      const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, st, sprache, werbung, mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
+      const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, st, sprache, werbung, wahr ? 'wahr' : mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
       if (neu.length >= mindestens && (n < maengel.length || (!runde && n === maengel.length))) szenen = neu;
     } catch (e) { melde(`Überarbeitung übersprungen: ${e.message}`); break; }
   }
@@ -324,21 +345,14 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     szenen = szenen.flatMap((s, nr) => (!falsch.includes(nr) ? [s] : nr === falsch[0] && stoff.kurz && !szenen.slice(0, -3).some(x => verwandt(stoff.kurz, x.text) >= stichworte(stoff.kurz).length) ? [saubererBeat({ text: `${stoff.kurz.replace(/[.!]*$/, '')}!`, bild: null })] : [])).filter(Boolean);
   }
   const baue = (text, stimme) => alsSzenen({ zeilen: [{ wer: ART[stimme] || 'S', text }] }, sprache)[0], fehler = x => maengelVon(x, sprache, werbung, stoff, thema).length;
-  // Jetzt stimmt der Inhalt. Erst danach wird der Text lustig, sonst schleifen die Prüfungen die Pointen wieder ab.
-  try {
+  // Jetzt stimmt der Inhalt. Erst danach wird der Text lustig, sonst schleifen die Prüfungen die Pointen wieder ab. Wahre Geschichten bleiben ernst.
+  if (!wahr) try {
     const f = await feinschliff({ szenen, stoff, thema, sprache, werbung, modell: r.modell, frage, baue, fehler }, melde);
     if (f.szenen.length >= mindestens) szenen = f.szenen;
   } catch (e) { melde(`Feinschliff übersprungen: ${e.message}`); }
-  if (!werbung && !ohneGrund) try { const f = await sperre({ szenen, stoff, thema, sprache, modell: r.modell, frage, baue, fehler }, melde); if (f.szenen.length >= mindestens) szenen = f.szenen; } catch (e) { melde(`Prüfung übersprungen: ${e.message}`); }
+  if (!werbung && !wahr && !ohneGrund) try { const f = await sperre({ szenen, stoff, thema, sprache, modell: r.modell, frage, baue, fehler }, melde); if (f.szenen.length >= mindestens) szenen = f.szenen; } catch (e) { melde(`Prüfung übersprungen: ${e.message}`); }
   // Zwei Zwischenrufe direkt hintereinander: Es bleibt der mit dem „warum“.
   szenen = szenen.filter((s, i, a) => { const nah = [a[i - 1], a[i + 1]].map(x => x?.stimme === 'frage'), w = x => FRAGT.grund.test(x.text); return s.stimme !== 'frage' || !(nah[0] && !(w(s) && !w(a[i - 1])) || nah[1] && w(a[i + 1]) && !w(s)); });
 
-  melde('KI wählt passende Bilder …');
-  let extra = {};
-  try {
-    extra = (await frage(bildPrompt(szenen, sprache, werbung), { temperatur: 0.4, halb: true })).daten || {};
-    const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b]));
-    szenen = szenen.map((s, nr) => { const b = je.get(nr); return b?.bild && s.stimme !== 'frage' ? saubererBeat({ text: s.text, stimme: s.stimme === 'jammern' || b.stimme === 'frage' || b.stimme === 'jammern' ? s.stimme : b.stimme, bild: b.bild.art === 'kurve' && !VERLAUF.test(s.text) ? { art: 'figur', pose: 'zeigt' } : b.bild }) : s; });
-  } catch (e) { melde(`Bildauswahl übersprungen: ${e.message}`); }
-  return { szenen: mitDingen(schlauereBilder(szenen, sprache), new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b?.ding]))), beschreibung: extra.beschreibung, hashtags: extra.hashtags, anbieter: r.anbieter, modell: r.modell, ohneGrund };
+  return { ...await waehleBilder(frage, szenen, sprache, werbung, melde), anbieter: r.anbieter, modell: r.modell, ohneGrund };
 }
