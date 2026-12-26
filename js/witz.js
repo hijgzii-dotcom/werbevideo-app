@@ -4,6 +4,7 @@ import { dinge, haltung } from './bildwoerter.js';
 import { verstehe } from './verstehen.js';
 import { abgeschrieben } from './vorbild.js';
 import { stichworte } from './stellen.js';
+import { redetUeberText } from './chef.js';
 
 const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max), nackt = t => String(t || '').replace(/[*“”„"]/g, '').trim(), anzahl = t => nackt(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 
@@ -98,7 +99,7 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
   // 1. Hölzerne Zeilen gegen die lebendigere der beiden neuen tauschen.
   for (const e of Array.isArray(d.ersatz) ? d.ersatz : []) {
     const nr = +e?.nr - 1; if (!schwach.includes(nr)) continue;
-    const beste = [e.neu].flat().map(x => zeile(x, 11)).filter(Boolean).map(t => ({ t, n: holz(t, sprache) })).sort((a, b) => a.n - b.n)[0];
+    const beste = [e.neu].flat().map(x => zeile(x, 11)).filter(t => t && !redetUeberText(t)).map(t => ({ t, n: holz(t, sprache) })).sort((a, b) => a.n - b.n)[0];
     if (!beste || beste.n > 0.8) continue;
     const neu = jetzt.map((x, i) => (i === nr ? s(beste.t, x.stimme) : x)); if (prueft(neu)) { jetzt = neu; getauscht.push(nr); }
   }
@@ -221,7 +222,7 @@ export async function sperre({ szenen, stoff, thema, sprache, frage, baue, fehle
     let d; try { anfragen++; d = (await frage(sperrPrompt({ ruf, zeilen: offen(), stoff, thema, sprache, schlecht }), { temperatur: 0.7 + runde * 0.1, nichtModell: runde % 2 ? null : modell, start: runde })).daten || {}; } catch (e) { melde(`Übersprungen: ${e.message}`); break; }
     for (const e of Array.isArray(d.ersatz) ? d.ersatz : []) {
       const nr = +e?.nr - 1; if (!offen().some(z => z.nr === nr)) continue;
-      for (const t of [e.neu].flat().map(x => sauber(x, 140))) { if (anzahl(t) < 3 || anzahl(t) > 11 || unsichtbar(t, sprache) || !sichtbar(nackt(t), sprache) || /\?$/.test(nackt(t))) { if (t) schlecht.push(`"${nackt(t)}"`); continue; } const neu = jetzt.map((x, i) => (i === nr ? s(t, x.stimme) : x)); if (taugt(neu)) { jetzt = neu; break; } }
+      for (const t of [e.neu].flat().map(x => sauber(x, 140))) { if (anzahl(t) < 3 || anzahl(t) > 11 || redetUeberText(t) || unsichtbar(t, sprache) || !sichtbar(nackt(t), sprache) || /\?$/.test(nackt(t))) { if (t) schlecht.push(`"${nackt(t)}"`); continue; } const neu = jetzt.map((x, i) => (i === nr ? s(t, x.stimme) : x)); if (taugt(neu)) { jetzt = neu; break; } }
     }
     if (ruf) for (const x of Array.isArray(d.rufe) ? d.rufe : []) {
       const a = sauber(x?.s, 80), was = pruefe(a); if (was) { if (a) schlecht.push(`"${nackt(a)}" ${was}`); continue; }

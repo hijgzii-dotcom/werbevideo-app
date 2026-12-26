@@ -1,6 +1,6 @@
 // Texte, die nichts erklären: erfundene Geschichten über „dich“ mit einer Entscheidung am Ende, und kurze Motivationsreden.
 // Beide brauchen keine Quellen. Dafür achtet der Bot auf andere Dinge: nichts Blutiges, keine erfundenen Studien, und am Ende immer eine echte Wahl.
-import { chefPruefung } from './chef.js';
+import { chefPruefung, redetUeberText } from './chef.js';
 import { frageKI, vielFrei } from './ki.js';
 import { gelernt } from './geschmack.js';
 import { stichworte } from './stellen.js';
@@ -226,7 +226,7 @@ ${texte.map((s, i) => `TEXT ${'AB'[i]}:\n${s.map((z, k) => `${k + 1}. ${rein(z.t
 ${texte.length > 1 ? 'besser: "A" oder "B". Bei welchem bleibst du bis zum Ende dran? Unlogische oder verwirrende Texte verlieren.\n' : ''}schwach: die 2 bis 4 schwächsten Zeilen im ${texte.length > 1 ? 'besseren ' : ''}Text: unverständlich, unlogisch, nichts Neues, ${art === 'geschichte' ? 'nicht spannend' : 'klingt wie ein Kalenderspruch'} oder so redet niemand. was = was genau stört, höchstens 12 Wörter, auf Deutsch.
 Sei streng, lob nichts. Antworte exakt so: {${texte.length > 1 ? '"besser":"A",' : ''}"schwach":[{"nr":4,"was":"..."}]}`;
 
-const lektorPrompt = (e, maengel, art, sprache) => `Du bist ein strenger Lektor für TikTok-Videos. ${art === 'geschichte' ? 'Diese erfundene Geschichte' : 'Diese Motivationsrede'} hat Fehler. Tausch nur die Zeilen aus, die einen Fehler haben. Alle anderen Zeilen bleiben Wort für Wort stehen, und deine neuen Zeilen müssen genau dazwischen passen. Der Inhalt der Zeile bleibt, sag ihn nur besser.
+const lektorPrompt = (e, maengel, art, sprache) => `Du bist ein strenger Lektor für TikTok-Videos. ${art === 'geschichte' ? 'Diese erfundene Geschichte' : 'Diese Motivationsrede'} hat Fehler. Tausch nur die Zeilen aus, die einen Fehler haben. Alle anderen Zeilen bleiben Wort für Wort stehen, und deine neuen Zeilen müssen genau dazwischen passen. Der Inhalt der Zeile bleibt, sag ihn nur besser. Jede neue Zeile wird im Video zum Zuschauer gesprochen: Schreib nie, was an der alten Zeile schlecht ist.
 FEHLER:
 ${maengel.map(m => `- ${m}`).join('\n')}
 
@@ -247,9 +247,12 @@ ${e.szenen.map((z, i) => `${i + 1}. ${z.stimme === 'jammern' ? 'G' : 'S'}: ${z.t
 Antworte exakt so, höchstens 7 Einträge zusammen: {"ersatz":[{"nr":3,"text":"neue Zeile 3"}, ...],"dazu":[{"nach":5,"text":"neue Zeile zwischen 5 und 6"}]}`;
 // Setzt die neuen Zeilen ein. Was der Lektor nicht nennt, bleibt unberührt, sonst schleift er gute Zeilen ab.
 // fest: Zeilen mit einem gemessenen Fehler. Steht die Geschichte schon fest (Kern), darf eine bloße Geschmacksfrage den Inhalt einer Zeile nicht austauschen, sonst fehlt später der Grund.
+// Eine neue Zeile darf nicht über den Text reden, und „I don't want to be a burden“ bleibt in der Ich-Form, „You laugh in the chat“ beim Zuschauer
+const ICH = /\b(i|i'm|me|my|we|us|our|ich|mir|mich|mein\p{L}*|wir|uns|unser\p{L}*)\b/iu;
+const passtRein = (alt, neu) => !redetUeberText(neu) && !(alt?.stimme === 'jammern' && ICH.test(alt.text) && !ICH.test(neu)) && !(alt && /^(you|du)\b/i.test(rein(alt.text)) && !DU.test(neu) && !ICH.test(neu));
 export function setzeEin(szenen, daten, sprache, fest = null) {
   const bleibt = (nr, neu) => { const da = new Set(stichworte(rein(neu))); return !fest || fest.has(nr) || stichworte(rein(szenen[nr - 1]?.text || '')).some(w => da.has(w)); };
-  const text = x => kurz(x?.text, 160), ersatz = new Map((Array.isArray(daten?.ersatz) ? daten.ersatz : []).slice(0, 8).filter(x => text(x).length > 5 && bleibt(+x.nr, text(x))).map(x => [+x.nr, text(x)])), dazu = (Array.isArray(daten?.dazu) ? daten.dazu : []).slice(0, szenen.reduce((n, z) => n + z.text.split(/\s+/).length, 0) < 85 ? 3 : 0).filter(x => text(x).length > 5);
+  const text = x => kurz(x?.text, 160), ersatz = new Map((Array.isArray(daten?.ersatz) ? daten.ersatz : []).slice(0, 8).filter(x => text(x).length > 5 && bleibt(+x.nr, text(x)) && passtRein(szenen[+x.nr - 1], text(x))).map(x => [+x.nr, text(x)])), dazu = (Array.isArray(daten?.dazu) ? daten.dazu : []).slice(0, szenen.reduce((n, z) => n + z.text.split(/\s+/).length, 0) < 85 ? 3 : 0).filter(x => text(x).length > 5 && !redetUeberText(text(x)));
   return alsSzenen({ zeilen: szenen.flatMap((s, i) => [{ wer: s.stimme === 'jammern' ? 'G' : 'S', text: ersatz.get(i + 1) || s.text }, ...dazu.filter(x => +x.nach === i + 1).map(x => ({ wer: 'S', text: text(x) }))]) }, sprache);
 }
 

@@ -83,7 +83,7 @@ async function besser({ szenen, noten, thema, sprache, quelltext, frage, neueBil
 }
 // Eine Ersatzzeile für Stelle i oder null, wenn sie einen messbaren Fehler hat, Zahlen erfindet oder eine Zahl verliert
 function ersatz(szenen, i, roh, { sprache, quelltext, hoechstens = 12 }) {
-  const alt = szenen[i], text = roh.replace(/^[SZG]:\s*/, ''), woerter = text.split(/\s+/).length; if (!text || text === ohneStern(alt.text) || woerter < 2 || woerter > hoechstens || ANWEISUNG.test(text)) return null;
+  const alt = szenen[i], text = roh.replace(/^[SZG]:\s*/, ''), woerter = text.split(/\s+/).length; if (!text || text === ohneStern(alt.text) || woerter < 2 || woerter > hoechstens || redetUeberText(text)) return null;
   const s = saubererBeat({ ...alt, text, bild: null }); if (!s) return null;
   if (textMaengel(szenen.map((x, k) => (k === i ? s : x)), sprache).some(m => m.nr === i) || unbelegteZahlen(s, quelltext, sprache).length || unbelegteZahlen(alt, '', sprache).length) return null;
   return { ...s, stimme: alt.stimme };
@@ -92,6 +92,9 @@ function ersatz(szenen, i, roh, { sprache, quelltext, hoechstens = 12 }) {
 const zahlBelegt = (s, quelltext, sprache) => unbelegteZahlen(s, '', sprache).length > 0 && !unbelegteZahlen(s, quelltext, sprache).length;
 // Kleine KIs schreiben statt der neuen Zeile gern einen Rat an den Autor ("Cut the contest, keep it scientific"). Der darf nie im Video landen.
 const ANWEISUNG = /^(cut|keep|remove|delete|replace|rewrite|rephrase|shorten|focus on|make (it|this)|add (a|an|more|some)\b|avoid|simplify|clarify|explain|mention|streiche?n?|kürze?n?|entferne?n?|ersetze?n?|formuliere?n?|erkläre?n?|vermeide?n?|bleib(e|en)? (beim|bei))\b|\b(this line|the line|the viewer|the audience|the text|the script|the joke|diese zeile|die zeile|der zuschauer|den zuschauer|der text|engaging|zeile \d)\b/i;
+// Genauso oft schreiben sie ihre Kritik an der alten Zeile hin ("Saying that sounds like a childish self-blame")
+const KRITIK = /\b(clich[ée]\w*|(un|in)authentic\w*|childish|cheesy|cringe\w*|self-blame|saying (that|this|it) (sounds?|feels?|is|seems?)|(sounds?|feels?|seems?|comes across) (as |too )?(fake|forced|generic|vague|unnatural|unclear|confusing)|klischee\w*|unauthentisch\w*|kindisch\w*|selbstvorwurf\w*|(klingt|wirkt) (zu )?(gestellt|erzwungen|allgemein|unnatürlich|unklar|verwirrend|aufgesetzt))\b/i;
+export const redetUeberText = text => ANWEISUNG.test(text) || KRITIK.test(text);
 const probePrompt = (szenen, neu, thema) => `Lies diesen TikTok-Text über "${thema}":
 ${szenen.map((s, i) => `${i + 1}. ${BUCHSTABE[s.stimme] || 'S'}: ${ohneStern(s.text)}`).join('\n')}
 

@@ -15,7 +15,7 @@ import { ORT_NAMEN } from './orte.js';
 import { abgeschrieben } from './vorbild.js';
 import { bilderGestoert } from './geschmack.js';
 import { schreibePower } from './schreiber.js';
-import { chefPruefung } from './chef.js';
+import { chefPruefung, redetUeberText } from './chef.js';
 
 export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
@@ -165,7 +165,7 @@ export function nachUrteil(szenen, d, sprache, werbung, mindestens) {
   let neu = szenen.map((s, i) => {
     if (zuViele || !/^(nein|schief)$/.test(wort(i))) return s;
     const text = kurz(d.neu?.[i + 1], 140).replace(/^[„“"]|[“”"]$/g, ''), spricht = ['frage', 'jammern'].includes(s.stimme), n = text.split(/\s+/).filter(Boolean).length;
-    if (n < 2 || n > 14 || ohneStern(text) === ohneStern(s.text) || spricht && !/\?/.test(text) && /\?/.test(s.text)) return wort(i) === 'nein' && !spricht && (werbung || !VERGLEICH.test(ohneStern(s.text))) && i > 0 && i < szenen.length - 2 ? null : s;
+    if (n < 2 || n > 14 || redetUeberText(text) || ohneStern(text) === ohneStern(s.text) || spricht && !/\?/.test(text) && /\?/.test(s.text)) return wort(i) === 'nein' && !spricht && (werbung || !VERGLEICH.test(ohneStern(s.text))) && i > 0 && i < szenen.length - 2 ? null : s;
     const x = saubererBeat({ text: spricht ? (sprache === 'en' ? `“${text}”` : `„${text}“`) : betoneLaengstes(text), stimme: s.stimme, bild: spricht ? s.bild : null }); if (!x || maengel(x) > maengel(s)) return s;
     geaendert++; return { ...x, frisch: !spricht };
   });
@@ -563,7 +563,7 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
     szenen = szenen.map((s, nr) => {
       const u = urteile.find(x => x?.nr != null && +x.nr === nr);
       if (!u) return s;
-      const neu = kurz(u.neu, 260), besser = power && s.bild?.art === 'icon' && istEmoji(String(u.icon ?? '')) ? { ...s, bild: { ...s.bild, icon: emoji(u.icon) } } : s, mit = neu && neu.length > 8 ? saeubern({ ...besser, text: neu }) || besser : besser;
+      const neu = kurz(u.neu, 260), besser = power && s.bild?.art === 'icon' && istEmoji(String(u.icon ?? '')) ? { ...s, bild: { ...s.bild, icon: emoji(u.icon) } } : s, mit = neu && neu.length > 8 && !redetUeberText(neu) ? saeubern({ ...besser, text: neu }) || besser : besser;
       return u.grafik_ok !== false ? mit : power ? ohneZahl(mit) : alsEinfachesBild(mit);
     });
     }
