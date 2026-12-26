@@ -60,9 +60,11 @@ const M_KLEID = ['blazer', 'pulli', 'shirt', 'hoodie', 'hemd', 'rolli', 'weste',
 const FRAU = new Set(['dutt', 'lang', 'bob', 'zopf', 'tuch']), KLEIDUNG_ROLLE = { hemd: 'hemd', anzug: 'anzug', kittel: 'kittel', robe: 'robe', ruestung: 'ruestung', weste: 'weste', raumanzug: 'raumanzug', streifen: 'ringel', latz: 'latz', fell: 'fell', shirt: 'shirt', mieder: 'kleid' };
 const hell = f => [1, 3, 5].reduce((s, i, k) => s + parseInt(f.slice(i, i + 2), 16) / 255 * [0.3, 0.59, 0.11][k], 0);
 export const schluessel = p => `${p.rolle || ''}|${p.haut}|${p.haar}|${p.frisur}|${p.nr ?? ''}`;
+const LOCKIG = ['locken', 'afro', 'hochlocken', 'dreads', 'welle', 'langlocken', 'puffs'];
 export function besetzung(saat, { haupt = null, frau, frueher = false } = {}) { // haupt: die Hauptfigur, frau: true oder false, wenn der Text es verrät
   let z = (saat * 2654435761) >>> 0; const wuerfel = n => { z = (Math.imul(z ^ (z >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return ((z ^ (z >>> 13)) >>> 0) % n; };
-  const weg = { haut: [], haar: [], frisur: [], kleid: [], farbe: [], zug: [] }, zieh = (art, liste) => { const frei = liste.filter(x => !weg[art].includes(x)), l = frei.length ? frei : liste, x = l[wuerfel(l.length)]; weg[art].push(x); return x; }, cast = new Map();
+  const weg = { haut: [], haar: [], frisur: [], kleid: [], farbe: [], zug: [] }, nah = (art, x) => art === 'haut' ? weg.haut.some(y => Math.abs(HAUT.indexOf(x) - HAUT.indexOf(y)) < 2) : art === 'frisur' && LOCKIG.includes(x) && weg.frisur.some(y => LOCKIG.includes(y)), // zwei Leute sollen sich auch nicht nur ähnlich sehen
+    zieh = (art, liste) => { let frei = liste.filter(x => !weg[art].includes(x)); const fern = frei.filter(x => !nah(art, x)); if (fern.length) frei = fern; const l = frei.length ? frei : liste, x = l[wuerfel(l.length)]; weg[art].push(x); return x; }, cast = new Map();
   return p => {
     const key = schluessel(p), anzug = f => (p.hut === 'astronaut' ? { ...f, hut: 'astronaut', ...(p.jacke === 'raumanzug' ? { kleid: 'raumanzug', oben: p.oben, oben2: p.oben2, hose: p.hose, schuh: p.schuh } : {}) } : f); if (cast.has(key)) return anzug(cast.get(key)); // dieselbe Person, auch im Raumanzug
     const rolle = p.rolle && p.rolle !== 'freund' ? p.rolle : '', w = frau !== undefined && haupt && key === schluessel(haupt) ? frau : FRAU.has(p.frisur), alt = rolle === 'oma' || rolle === 'opa', jung = p.klein && p.klein < 1;
