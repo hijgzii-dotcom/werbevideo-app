@@ -4,6 +4,7 @@
 import { W, H, klemm, aus, beide, feder, flaeche, mische, streu } from './bewegung.js';
 import { malart, maleMensch, wer, alsRolle } from './leute.js';
 import { maleAlteLeute } from './alteleute.js';
+import { typen } from './typen.js';
 import { maleOrt } from './orte.js';
 import { fuehreRegie } from './regie.js';
 import { BILDER, fussTiefe, ladePower } from './power.js';
@@ -16,15 +17,15 @@ const LOOK = { grund: '#dcc79c', tinte: '#54382a', akzent: '#a8402f', kasten: TI
 // ---------- Kleidung aus alter Zeit
 const FRAUEN = new Set(['dutt', 'lang', 'bob', 'zopf', 'tuch']);
 const FARBEN = [['#b3362b', '#d09a35'], ['#4f7196', '#a99a72'], ['#3f7348', '#b0713a'], ['#77704a', '#7d3b32'], ['#8a5a8a', '#6e7a52'], ['#b06a35', '#58708a']];
-function tracht(p, nr) {
-  if (!p || p.rolle && !['freund', 'oma', 'opa', 'kind', 'mutter', 'vater', 'lehrer', 'dieb', 'musiker', 'bauer', 'sportler'].includes(p.rolle)) return p;
-  const [kleid, aermel] = FARBEN[nr % FARBEN.length], frau = FRAUEN.has(p.frisur), { brille, ...ohne } = p, rest = p.frisur === 'tuch' ? { ...ohne, haar: '#4a2c1d' } : ohne;
-  return frau ? { ...rest, jacke: 'mieder', oben: kleid, oben2: kleid, rock: kleid, aermel, saum: '#efe4cb', hose: '#46586e', schuh: '#5a3a28', hut: 'haube', hutfarbe: ['#a8332a', '#2f4f6e', '#4a2c1c'][nr % 3], frisur: p.frisur === 'tuch' || p.frisur === 'dutt' ? 'lang' : p.frisur }
-    : { ...rest, jacke: 'wams', oben: aermel, oben2: TINTE, aermel: kleid, saum: '#efe4cb', hose: '#4a3a2c', schuh: '#3a2a1e', hut: ['barett', 'gugel'][nr % 2], hutfarbe: ['#3d5a3a', '#6b4a2f', '#7d3b32'][nr % 3] };
+const HUTFARBE = ['#3d5a3a', '#6b4a2f', '#7d3b32', '#2f3f5e', '#5a3a5a', '#3a3a3a'], HOSEN = ['#4a3a2c', '#3f4a5e', '#5a4632', '#46523a', '#3a2f3a'];
+function tracht(p, nr, c) { // c = der Typ dieser Person: Gesicht, Haare, Statur
+  if (!p) return p; const [kleid, aermel] = FARBEN[nr % FARBEN.length], { brille, bart, hut, hutfarbe, ...ohne } = p, basis = { ...ohne, typ: c, haut: c.haut, haar: c.haar, frisur: c.frisur, saum: '#efe4cb', schuh: ['#5a3a28', '#3a2a1e', '#6b4a30'][nr % 3] };
+  return c.frau ? { ...basis, jacke: 'mieder', oben: kleid, oben2: kleid, rock: kleid, aermel, hose: HOSEN[(nr + 1) % HOSEN.length], hut: ['haube', 'haube', '', 'gugel', ''][(nr + c.breit * 100) % 5 | 0], hutfarbe: HUTFARBE[(nr + 2) % HUTFARBE.length] }
+    : { ...basis, jacke: 'wams', oben: aermel, oben2: TINTE, aermel: kleid, hose: HOSEN[nr % HOSEN.length], hut: ['barett', 'gugel', '', 'filz', '', 'barett'][nr % 6], hutfarbe: HUTFARBE[nr % HUTFARBE.length] };
 }
 
 // Jüngere Geschichten: Hemd und Weste in gedeckten Farben, ein Kapuzenpulli passt nicht in ein altes Buch
-function schlicht(p, nr) { if (p.rolle && !['freund', 'kind', 'mutter', 'vater'].includes(p.rolle)) return p; const [a, b] = FARBEN[nr % FARBEN.length], { hut, hutfarbe, brille, ...rest } = p; return { ...rest, jacke: 'hemd', oben: nr % 2 ? a : b, oben2: '#4a2c1c', hose: '#4a4038', schuh: '#3a2a1e', haar: p.frisur === 'tuch' ? '#4a2c1d' : p.haar, frisur: p.frisur === 'tuch' ? 'bob' : p.frisur }; }
+function schlicht(p, nr, c) { if (p.rolle && !['freund', 'kind', 'mutter', 'vater'].includes(p.rolle)) return p; const [a, b] = FARBEN[nr % FARBEN.length], { hut, hutfarbe, brille, ...rest } = p; return { ...rest, typ: c, haut: c.haut, frisur: c.frisur, jacke: 'hemd', oben: nr % 2 ? a : b, oben2: '#4a2c1c', hose: '#4a4038', schuh: '#3a2a1e', haar: c.haar }; }
 
 // ---------- Stift: alles bekommt eine dunkle Tintenlinie
 const form = (g, farbe, dick, ...p) => { g.beginPath(); g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); g.closePath(); if (farbe) { g.fillStyle = farbe; g.fill(); } if (dick) { g.lineWidth = dick; g.stroke(); } };
@@ -42,9 +43,9 @@ function haus(g, x, y, z, stock, nr, nacht) {
     if (s || nr % 2) { const [a, e] = (s + nr) % 2 ? [0.02, 0.24] : [0.24, 0.02]; strich(g, balken * 0.8, [x + b * a, o], [x + b * e, u]); strich(g, balken * 0.8, [x + b * (1 - a), o], [x + b * (1 - e), u]); }
     g.strokeStyle = TINTE;
     if (!s) { form(g, '#5b3524', 4 * z + 1, [x + b * 0.6, u], [x + b * 0.6, u - h * 0.6], [x + b * 0.72, u - h * 0.78], [x + b * 0.84, u - h * 0.6], [x + b * 0.84, u]); g.fillStyle = '#d9a83a'; g.beginPath(); g.arc(x + b * 0.65, u - h * 0.3, 4 * z, 0, 7); g.fill(); }
-    for (const q of s ? [0.26, 0.74] : [0.26]) {
-      const fx = x + b * q - 28 * z, fy = o + h * 0.26, fb = 56 * z, fh = 74 * z, an = nacht && streu(nr * 7 + s * 3 + q * 10) > 0.4;
-      for (const v of [-1, 1]) form(g, '#6e4a30', 3 * z + 1, [fx + (v < 0 ? -22 * z : fb), fy], [fx + (v < 0 ? 0 : fb + 22 * z), fy], [fx + (v < 0 ? 0 : fb + 22 * z), fy + fh], [fx + (v < 0 ? -22 * z : fb), fy + fh]);
+    for (const q of s ? [0.14, 0.36, 0.64, 0.86] : [0.14, 0.36]) {
+      const fx = x + b * q - 18 * z, fy = o + h * 0.26, fb = 36 * z, fh = 62 * z, an = nacht && streu(nr * 7 + s * 3 + q * 10) > 0.4;
+      strich(g, 7 * z, [fx - 6 * z, fy + fh + 3 * z], [fx + fb + 6 * z, fy + fh + 3 * z]);
       form(g, an ? '#f4c65a' : '#3b3432', 4 * z + 1, [fx, fy], [fx + fb, fy], [fx + fb, fy + fh], [fx, fy + fh]); strich(g, 3 * z, [fx + fb / 2, fy], [fx + fb / 2, fy + fh]); strich(g, 3 * z, [fx, fy + fh / 2], [fx + fb, fy + fh / 2]);
     }
   }
@@ -59,11 +60,13 @@ function pflaster(g, grund, fuge, von) {
 function stadt(licht) {
   const c = flaeche(BB, BH), g = c.getContext('2d'), nacht = licht === 'nacht', [o, u] = HIMMEL[licht], v = g.createLinearGradient(0, 0, 0, GRUND); v.addColorStop(0, o); v.addColorStop(1, u); g.fillStyle = v; g.fillRect(0, 0, BB, BH); g.strokeStyle = TINTE; g.lineJoin = g.lineCap = 'round';
   const sx = 1010, sy = 300; if (nacht) { g.fillStyle = '#ece0bd'; g.beginPath(); g.arc(sx, sy, 74, 0, 7); g.fill(); g.lineWidth = 4; g.stroke(); } else { g.fillStyle = '#e8b84e'; g.beginPath(); g.arc(sx, sy, 78, 0, 7); g.fill(); g.lineWidth = 5; g.stroke(); for (let i = 0; i < 18; i++) { const w = i / 18 * 2 * Math.PI, a = 92, e = i % 2 ? 124 : 150, d = 0.07; form(g, '#e8b84e', 3, [sx + Math.cos(w - d) * a, sy + Math.sin(w - d) * a], [sx + Math.cos(w) * e, sy + Math.sin(w) * e], [sx + Math.cos(w + d) * a, sy + Math.sin(w + d) * a]); } }
+  if (!nacht) { g.save(); g.globalAlpha = 0.6; for (const [x, y, z] of [[250, 250, 1], [640, 420, 0.72], [1230, 470, 0.9]]) { g.fillStyle = '#efe6c8'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 130 * z, y); g.bezierCurveTo(x - 140 * z, y - 56 * z, x - 62 * z, y - 70 * z, x - 46 * z, y - 42 * z); g.bezierCurveTo(x - 30 * z, y - 112 * z, x + 66 * z, y - 104 * z, x + 62 * z, y - 40 * z); g.bezierCurveTo(x + 100 * z, y - 66 * z, x + 150 * z, y - 30 * z, x + 130 * z, y); g.closePath(); g.fill(); g.stroke(); } g.restore(); }
   g.save(); g.globalAlpha = 0.72; // die Kirche steht weit weg: nur zarte Linien
   form(g, u, 4, [560, GRUND], [560, 560], [610, 170], [660, 560], [660, GRUND]); form(g, u, 4, [660, GRUND], [660, 760], [760, 660], [860, 760], [860, GRUND]); form(g, u, 4, [860, GRUND], [860, 600], [950, 600], [950, GRUND]); g.lineWidth = 4; g.beginPath(); g.arc(760, 830, 46, 0, 7); g.stroke(); for (let i = 0; i < 8; i++) strich(g, 2, [760, 830], [760 + Math.cos(i * 0.785) * 46, 830 + Math.sin(i * 0.785) * 46]); for (const y of [560, 640, 760, 900]) strich(g, 3, [560, y], [660, y]); strich(g, 6, [610, 170], [610, 120]); strich(g, 6, [594, 140], [626, 140]); g.restore();
   pflaster(g, nacht ? '#a39478' : '#cdb98c', 'rgba(74,48,30,.62)', GRUND);
   const reihen = [[0.6, 372, 3], [0.84, 226, 3], [1.16, 30, 3], [1.62, -236, 3]]; // von hinten nach vorn: z, Abstand vom linken Rand, Stockwerke
   reihen.forEach(([z, x, st], i) => { const y = GRUND + (z - 0.6) * 230; for (const s of [0, 1]) { const b = 270 * z, px = s ? BB - x - b : x; haus(g, px, y, z, st - ((i + s) % 2), i * 2 + s, nacht); if (i < 2) haus(g, px + (s ? b * 0.98 : -b * 0.98), y - 4, z, st, i * 2 + s + 5, nacht); }
+    if (i < 3) for (const px of [270 * z * 0.77 + x, BB - x - 270 * z * 0.23]) { g.save(); g.globalAlpha = 0.34; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(px + (k * k * 5 + k * 9) * z, y - 3 * 158 * z - 236 * z - k * 46 * z, (13 + k * 7) * z, 0, 7); g.lineWidth = 3; g.stroke(); } g.restore(); }
     if (i < 3) { g.save(); g.globalAlpha = [0.24, 0.12, 0.03][i]; g.fillStyle = u; g.fillRect(0, 420, BB, y - 420); g.restore(); } });
   // Brunnen, Fässer, Laterne
   form(g, '#a99a7c', 6, [96, 1430], [110, 1330], [330, 1330], [344, 1430]); g.fillStyle = '#5b4a3a'; g.beginPath(); g.ellipse(220, 1330, 112, 26, 0, 0, 7); g.fill(); g.lineWidth = 6; g.stroke(); for (let i = 0; i < 4; i++) strich(g, 3, [110 + i * 62, 1356], [104 + i * 66, 1428]);
@@ -214,8 +217,8 @@ const ENDE = /\b(ended|over|disappeared|vanished|gone|empty|silence|silent|quiet
 const ZEIT = /\b((?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|a|ein\w*|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn) (?:hours?|days?|nights?|weeks?|months?|years?|stunden?|tagen?|nächten?|nacht|wochen?|monate?n?|jahre?n?))\b/i;
 const ROEMISCH = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'], PAPIERSACHE = new Set(['icon', 'innen', 'zahl', 'jahr', 'uhr', 'kurve', 'kette', 'gegen', 'kalender']);
 export function gestalteChronik(plan) {
-  fuehreRegie(plan); const sz = plan.szenen, saat = plan.saat, de = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de', frueher = plan.frueher, haupt = sz.find(s => s.bild?.person)?.bild.person || wer(saat), kleider = new Map();
-  const ziehe = p => { if (!p) return p; const key = `${p.haut}${p.haar}${p.frisur}${p.rolle || ''}`; if (!kleider.has(key)) kleider.set(key, (frueher ? tracht : schlicht)(p, kleider.size + saat)); return kleider.get(key); };
+  fuehreRegie(plan); const sz = plan.szenen, saat = plan.saat, de = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de', frueher = plan.frueher, haupt = sz.find(s => s.bild?.person)?.bild.person || wer(saat), kleider = new Map(), neu = typen(saat + 7);
+  const ziehe = p => { if (!p) return p; const key = `${p.haut}${p.haar}${p.frisur}${p.rolle || ''}`; if (!kleider.has(key)) { const c = neu({ frau: p.frisur === 'zopf' || FRAUEN.has(p.frisur), alt: p.rolle === 'oma' || p.rolle === 'opa', kind: p.klein < 1 }), beruf = p.rolle && !['freund', 'oma', 'opa', 'kind', 'mutter', 'vater', 'lehrer', 'dieb', 'musiker', 'bauer', 'sportler'].includes(p.rolle); kleider.set(key, beruf ? { ...p, typ: c, haut: c.haut, haar: c.haar } : (frueher ? tracht : schlicht)(p, kleider.size + saat, c)); } return kleider.get(key); };
   let belegt = -9, ort = frueher ? 'dorf' : 'strasse', davor = '', tafelNr = 0, papierHinter = 9; const benutzt = new Set(), lichter = ['gold', 'tag', 'abend', 'nacht'];
   sz.forEach((s, i) => {
     const text = s.woerter.map(w => w.wort).join(' '), rein = text.replace(/[^\p{L}\d\s]/gu, ''); s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
