@@ -52,16 +52,15 @@ const SAETZE = [
   ['ticken', /\b(time|minutes?|seconds?|hours?|days?|weeks?|months?|years?|today|tomorrow|zeit|minuten?|sekunden?|stunden?|tage?|wochen?|monate?|jahre?|heute|morgen)\b/i],
 ];
 // Ausdrücklich genannte Geräusche („es klingelt“) hört man immer, egal was sonst im Bild ist
-const LAUTES = [['telefonalt', /\b(ring(?:s|ing)?|rang|klingel\w*)\b/i], ['klopfen', /\b(knock\w*|klopf\w*)\b/i], ['ticken', /\b(tick\w*|tock)\b/i], ['hund', /\b(bark\w*|bell(?:t|en|te))\b/i], ['donner', /\b(thunder\w*|donner\w*)\b/i], ['muecke', /\b(buzz\w*|summ(?:t|en|te))\b/i], ['glasbruch', /\b(shatter\w*|smash\w*|zerbr\w*|zerbrach\w*)\b/i], ['klatschen', /\b(clap\w*|applau\w*|klatsch\w*)\b/i], ['explosion', /\b(explod\w*|explosion|explodier\w*)\b/i], ['schnarchen', /\bsn(?:or|arch)\w*\b/i], ['schrei', /\b(scream\w*|schrie\w*|schreit)\b/i], ['platsch', /\bsplash\w*\b/i], ['niesen', /\b(sneez\w*|nies\w*)\b/i], ['husten', /\b(cough\w*|hust\w*)\b/i], ['heulen', /\bhowl\w*\b/i], ['applaus', /\b(cheer\w*|jubel\w*)\b/i]];
 const klangSatz = s => SAETZE.find(([, r]) => r.test((s.satz || '').replace(/\*/g, '')))?.[0] || null;
 // Schnitte, Wörter und wichtige Wörter klingen in jedem Stil anders, passend zu dem, was man sieht
 const STIL = {
-  neon: { schnitt: ['wusch1', 'wusch4', 'wusch2', 'wusch5', 'wusch3'], wort: ['tack4', 'tack2'], wichtig: ['hieb2', 'hieb4'], laut: 0.5 },
-  schlicht: { schnitt: ['wisch2', 'wisch1', 'wisch4'], wort: ['tack2', 'tack4'], wichtig: ['hieb4', 'hieb5'], laut: 0.42 },
-  leucht: { schnitt: ['wusch5', 'wisch2'], wort: ['tack3', 'tack2'], wichtig: ['funkeln', 'glanzkurz'], laut: 0.36 },
-  strich: { schnitt: ['blatt', 'riss', 'karteschieb', 'umdrehen'], wort: ['taste1', 'taste2'], wichtig: ['hieb5', 'hieb2'], laut: 0.6 },
-  farbrausch: { schnitt: ['reinzoom', 'wusch3', 'zippan', 'wusch4'], wort: ['plopp1', 'plopp4', 'plopp2'], wichtig: ['hieb2', 'hieb4', 'plopp2'], laut: 0.45 },
-  schritte: { schnitt: ['wisch3', 'wisch4', 'wisch1'], wort: ['tack1', 'tack4'], wichtig: ['schalter', 'knopf'], laut: 0.45 },
+  neon: { schnitt: ['wusch1', 'wusch4', 'wusch2', 'wusch5', 'wusch3'], laut: 0.5 },
+  schlicht: { schnitt: ['wisch2', 'wisch1', 'wisch4'], laut: 0.42 },
+  leucht: { schnitt: ['wusch5', 'wisch2'], laut: 0.36 },
+  strich: { schnitt: ['blatt', 'riss', 'karteschieb', 'umdrehen'], laut: 0.6 },
+  farbrausch: { schnitt: ['reinzoom', 'wusch3', 'zippan', 'wusch4'], laut: 0.45 },
+  schritte: { schnitt: ['wisch3', 'wisch4', 'wisch1'], laut: 0.45 },
 };
 export const hatGeraeusche = stil => stil in STIL;
 // Diese Zeichen sagen allein wenig (ein Arm, ein Mensch). Nennt der Satz etwas Hörbares, geht das vor.
@@ -71,6 +70,9 @@ for (const [k, liste] of Object.entries(SELTEN)) for (const e of liste.split(' '
 export const klangFuer = e => FLACH.get(ohne(e || ''))?.split(' ') || null;
 export const klangHaltung = p => HALTUNGEN[p] || null;
 
+// Steht nur Text im Bild, bleibt die Szene ganz ohne Geräusch: den Text spricht später die Stimme.
+export const nurText = (s, stil) => ['wort', 'koerper'].includes(s.form) || (s.form === 'weg' && stil !== 'leucht') || (s.form === 'frage' && ['neon', 'schlicht', 'schritte'].includes(stil)) || (s.form === 'etiketten' && !s.zeichen?.length);
+
 // ---------- Der Plan: Liste aus { k: Klang, t: Zeitpunkt des Treffers, laut, bis: spätestes Ende, seite: links/rechts, art, nr: Szene }
 export function planeGeraeusche(plan) {
   const st = STIL[plan.stil], liste = [], zuletzt = new Map(), ende = plan.dauer; if (!st) return liste; let nr = 0;
@@ -79,8 +81,7 @@ export function planeGeraeusche(plan) {
   const ding = (e, t, bis, laut = 1, mehr = {}) => { const genauer = VAGE.has(ohne(e || '')) && !['kette', 'gegen', 'wahl'].includes(plan.szenen[nr].form) && klangSatz(plan.szenen[nr]), w = genauer ? [genauer] : klangFuer(e); if (w) lege(reihum(e, w), t, laut, { bis, art: 'bild', bild: e, ...mehr }); else if (e) lege('plopp2', t, 0.6, { art: 'bild', bild: e }); return !!e; };
 
   plan.szenen.forEach((s, i) => {
-    nr = i; const a = s.start, z = s.ende, d = z - a, e = s.zeichen || [], b = s.bild || {}, stoss = s.stoesse?.[0] ?? a + 0.4, schild = s.schild?.start ?? stoss, kommt = a + 0.08, zahlDa = a + zaehlzeit(s);
-    let still = false; // ein durchgehendes Tippen ersetzt die einzelnen Wort-Geräusche
+    nr = i; if (nurText(s, plan.stil)) return; const a = s.start, z = s.ende, d = z - a, e = s.zeichen || [], b = s.bild || {}, stoss = s.stoesse?.[0] ?? a + 0.4, schild = s.schild?.start ?? stoss, kommt = a + 0.08, zahlDa = a + zaehlzeit(s);
     if (i) lege(reihum('schnitt', st.schnitt), a, st.laut, { seite: i % 2 ? 1 : -1 });
 
     // ----- Das Bild
@@ -97,20 +98,19 @@ export function planeGeraeusche(plan) {
       case 'kurve': { const ab = faellt(s), n = 5, schritt = plan.stil === 'neon' ? 0.1 : Math.max(0.7, d * 0.55) / 6; lege(ab ? 'abwaerts' : 'diagramm', a + 0.1, 0.7, { art: 'bild', bild: 'kurve' }); for (let j = 0; j < n; j++) lege(`stufe${ab ? n - j : j + 1}`, a + 0.1 + j * schritt, 0.45); if (plan.stil === 'schlicht') lege('bleistift', a + 0.05, 0.5, { bis: a + d * 0.6 }); if (e[0]) ding(e[0], a + Math.max(0.9, d * 0.6), z + 0.2, 0.7); break; }
       case 'flug': lege('rakete', a + 0.02, 1, { bis: z + 0.1, art: 'bild', bild: 'rakete' }); if (faellt(s)) lege('pfeiferunter', a + 0.3, 0.7); lege('pieps', a + 0.5, 0.4); break;
       case 'uhr': lege('ticken', a, 0.9, { bis: z, art: 'bild', bild: 'uhr' }); if (plan.stil === 'strich') lege('wecker', kommt, 0.8, { bis: z }); break;
-      case 'frage': lege('nachricht', kommt, 0.6); lege('frageton', Math.max(a + 0.5, Math.min(z - 0.6, stoss)), 0.8, { art: 'bild', bild: 'frage' }); if (plan.stil === 'schlicht' || plan.stil === 'schritte') { lege('tippen', a + 0.1, 0.45, { bis: s.woerter.at(-1).start + 0.2 }); still = true; } break;
+      case 'frage': lege('frageton', Math.max(a + 0.5, Math.min(z - 0.6, stoss)), 0.8, { art: 'bild', bild: 'frage' }); break;
       case 'kommentar': lege('tippen', a + 0.3 * d, 0.7, { bis: a + 0.6 * d, art: 'bild', bild: 'kommentar' }); lege('senden', a + 0.68 * d, 0.8); lege('plopp3', a + 0.8 * d, 0.7); lege('herz', a + 0.82 * d, 0.7, { bis: z }); break;
       // Wort über Bild: die Landschaft klingt die ganze Zeit, und was der Satz nennt, klingt dazu
       case 'welt': lege(WELTEN[s.gemalt] || 'wind', a, 0.55, { bis: z, art: 'bild', bild: s.gemalt }); if (e[0] && klangFuer(e[0])?.[0] !== WELTEN[s.gemalt]) ding(e[0], stoss, z + 0.2, 0.8); else if (HALTUNGEN[b.pose] && b.pose !== 'steht') lege(HALTUNGEN[b.pose], stoss, 0.7, { bis: z + 0.2, art: 'bild', bild: b.pose }); break;
       case 'gruppe': lege('zug', a, 0.6, { bis: z, art: 'bild', bild: 'bahn' }); if (e[0]) ding(e[0], stoss, z + 0.2, 0.7); break;
       case 'gesicht': lege('staunen', kommt, 0.9, { art: 'bild', bild: 'gesicht' }); lege('frageton', Math.max(a + 0.7, z - 0.8), 0.6); break;
       case 'figur': { const p = b.pose; lege('karteleg', kommt, 0.4); if (HALTUNGEN[p] && p !== 'steht') lege(HALTUNGEN[p], kommt + 0.05, 0.95, { bis: z + 0.1, art: 'bild', bild: p }); if (b.haelt) ding(b.haelt, a + 0.45, z + 0.2, 0.7); else if (e[0]) { lege('hieb5', a + 0.24, 0.5); ding(e[0], a + 0.28, z + 0.2, 0.8); } else if (!HALTUNGEN[p] || p === 'steht') lege('schritte', kommt, 0.6, { bis: a + 0.8, art: 'bild', bild: p }); if (s.nacht) lege('grillen', a, 0.4, { bis: z, art: 'bild', bild: 'nacht' }); if (b.art === 'gruppe') lege('staunen', a + 0.3, 0.5, { art: 'bild', bild: 'gruppe' }); break; }
-      case 'etiketten': s.etikett.forEach((w, j) => lege(['stempel', 'hieb5', 'hieb4', 'hieb2'][j % 4], w.start + 0.12, 0.75, { art: e[0] ? 'bewegung' : 'bild', bild: 'schild' })); if (e[0]) ding(e[0], a + 0.45, z + 0.2, 0.9); break;
-      case 'wort': case 'weg': case 'koerper': if (plan.stil === 'leucht' && s.form === 'weg') { lege('strichzug', a + 0.05, 0.4, { bis: a + 0.9 }); einDing(); break; }
-        if (plan.stil === 'schritte') { lege('fortschritt', a + 0.1, 0.6, { art: 'bild', bild: 'weg' }); lege(klangSatz(s), stoss, 0.7, { bis: z, art: 'bild', bild: 'satz' }); break; } lege('bass', stoss - 0.02, 0.85, { art: 'bild', bild: 'wort' }); lege(klangSatz(s), Math.min(stoss + 0.1, a + 0.4), 0.7, { bis: z + 0.1, art: 'bild', bild: 'satz' }); lege(['hieb1', 'hieb3', 'hieb2'][i % 3], stoss, 0.8); break;
+      case 'etiketten': ding(e[0], a + 0.45, z + 0.2, 0.9); break;
+      case 'weg': lege('strichzug', a + 0.05, 0.4, { bis: a + 0.9 }); einDing(); break;
       // ----- Ein einzelnes Ding, je Stil anders bewegt
       case 'umlauf': lege('drehen', kommt, 0.5); einDing(); break;
       case 'einzeln': case 'stein': lege(s.form === 'stein' ? 'hieb4' : 'plopp2', kommt, 0.5); einDing(); break;
-      case 'fenster': if (plan.stil === 'neon') { lege('tippen', s.woerter[0].start, 0.5, { bis: s.woerter.at(-1).start + 0.15 }); lege('eingabe', s.woerter.at(-1).start + 0.25, 0.7); still = true; ding(e[0], a + 0.2, z + 0.2); } else { lege('plopp1', a + 0.1, 0.5); lege('strichzug', a + 0.35, 0.3, { bis: a + 1.2 }); ding(e[0], a + 0.3, z + 0.2); } break;
+      case 'fenster': if (plan.stil === 'neon') { ding(e[0], a + 0.2, z + 0.2); } else { lege('plopp1', a + 0.1, 0.5); lege('strichzug', a + 0.35, 0.3, { bis: a + 1.2 }); ding(e[0], a + 0.3, z + 0.2); } break;
       case 'linie': lege(i % 2 ? 'strichzug' : 'bleistift', a + 0.02, 0.55, { bis: a + 0.85 }); lege('schalter', stoss, 0.6); ding(e[0], a + 0.2, z + 0.2); break;
       case 'geraet': lege('hochfahren', a + 0.05, 0.5); ding(e[0], a + 0.3, z + 0.2); break;
       case 'druck': for (let j = 0, n = Math.max(1, Math.round(Math.max(0.9, d * 0.55) / 0.72)); j < n; j++) lege('druckkopf', a + 0.6 + j * 0.72, 0.45); ding(e[0], a + 0.3, z + 0.2); break;
@@ -134,27 +134,37 @@ export function planeGeraeusche(plan) {
     }
     if (s.nein && ['einzeln', 'stein', 'umlauf', 'fenster', 'linie', 'geraet', 'druck', 'platine'].includes(s.form) && plan.stil !== 'schritte') nein(Math.max(a + 0.35, stoss) + 0.05);
     if (s.nein && plan.stil === 'farbrausch' && s.form === 'ding') nein(stoss + 0.05);
-    // Dauert ein Bild lange, meldet es sich noch einmal, sonst wird es still
-    // Entsteht ein Loch von mehr als 0,8 Sekunden, klingt das Bild der Szene mit dem nächsten Wort noch einmal, etwas leiser
-    const eigene = liste.filter(x => x.nr === i && x.art === 'bild' && !['wort', 'frage', 'weg', 'nacht', 'nein', 'kurve', 'zahl', 'wahl'].includes(x.bild)); let runde = 0;
+    // Entsteht ein Loch von mehr als 0,8 Sekunden, klingt das Bild der Szene etwas leiser noch einmal
+    const eigene = liste.filter(x => x.nr === i && x.art === 'bild' && !['frage', 'nacht', 'nein', 'kurve', 'zahl', 'wahl'].includes(x.bild)); let runde = 0;
     for (let mal = 0; mal < 4 && eigene.length && !s.tonne; mal++) {
       const da = liste.filter(x => x.nr === i && KLANG[x.k]).map(x => [x.t, Math.min(x.bis ?? Infinity, KLANG[x.k][2] ? x.bis ?? x.t + 2 : x.t + KLANG[x.k][0])]).sort((x, y) => x[0] - y[0]); let bis = a, loch = null;
       for (const [von, zu] of [...da, [z, z]]) { if (von - bis > 0.8) { loch = [bis, von]; break; } bis = Math.max(bis, zu); } if (!loch) break;
-      const w = s.woerter.find(x => x.start > loch[0] + 0.25 && x.start < loch[1] - 0.35), x = eigene[runde++ % eigene.length], t = w ? w.start : loch[0] + 0.4; lege(x.k, t, Math.max(0.45, x.laut * 0.7), { bis: s.nein ? Math.min(z, loch[1]) : z + 0.2, art: 'bild', bild: x.bild, seite: x.seite });
+      const x = eigene[runde++ % eigene.length]; lege(x.k, loch[0] + 0.4, Math.max(0.45, x.laut * 0.7), { bis: s.nein ? Math.min(z, loch[1]) : z + 0.2, art: 'nochmal', bild: x.bild, seite: x.seite });
     }
-    const wort = LAUTES.map(([k, r]) => [k, s.woerter.find(w => r.test(w.wort))]).find(([, w]) => w); if (wort && !liste.some(x => x.nr === i && x.k === wort[0])) lege(wort[0], wort[1].start, 0.85, { bis: z + 0.3, art: 'bild', bild: 'laut' });
-    // ----- Die Wörter und alles, was sonst noch auftaucht
-    if (!still) { let vor = -1; const w = s.gross || s.woerter.map((x, j) => ({ start: x.start, betont: x.betont && !s.woerter[j - 1]?.betont })); for (const x of w) { if (x.start - vor < 0.09) continue; vor = x.start; if (x.betont) lege(reihum('wichtig', st.wichtig), x.start, 0.42, { art: 'wort' }); else lege(reihum('wort', st.wort), x.start, 0.34, { art: 'wort' }); } }
     if (plan.etappen?.some(x => i && x.start === s.start)) { lege('erfolg', a + 0.05, 0.5); }
     if (s.schluss && plan.stil === 'neon' && d > 1.6) { lege('plopp2', z - 1.5, 0.6); lege('klick', z - 0.9, 0.8); lege('haken', z - 0.85, 0.6); }
   });
   // Letztes Bild klingt aus
-  lege('glanz', Math.max(0, ende - 1.6), 0.4);
+  if (plan.szenen.length && !nurText(plan.szenen.at(-1), plan.stil)) lege('glanz', Math.max(0, ende - 1.6), 0.4);
   // Derselbe Klang nicht zweimal kurz hintereinander in einer Szene (Haltung und Zeichen meinen oft dasselbe)
   liste.sort((x, y) => x.t - y.t); const letzter = new Map();
-  // Was zum Bild gehört, steht vorn: Bewegungen und Wörter werden leiser, solange es klingt
+  // Was zum Bild gehört, steht vorn: Bewegungen werden leiser, solange es klingt
   for (const x of liste) if (x.art !== 'bild' && liste.some(y => y.art === 'bild' && y.nr === x.nr && KLANG[y.k] && !['wort', 'nein'].includes(y.bild) && x.t > y.t - 0.12 && x.t < (KLANG[y.k][2] ? y.bis ?? y.t + 2 : y.t + KLANG[y.k][0]))) x.laut *= 0.55;
-  return liste.filter(x => { if (x.art !== 'bild') return true; const id = `${x.nr} ${x.k}`, vor = letzter.get(id); if (vor != null && x.t - vor < 0.9) return false; letzter.set(id, x.t); return true; });
+  return duenneAus(liste.filter(x => { if (x.art !== 'bild') return true; const id = `${x.nr} ${x.k}`, vor = letzter.get(id); if (vor != null && x.t - vor < 0.9) return false; letzter.set(id, x.t); return true; }), plan);
+}
+
+// Ein Viertel der Geräusche fällt weg, sonst wird es unruhig. Es trifft nur die Nebengeräusche (Schnitte, Bewegungen, Wiederholungen),
+// zuerst in den vollsten Szenen das leiseste. Was zum Bild gehört, bleibt immer. Tonleitern (stufe1 bis 5) fallen nur als Ganzes weg.
+const WENIGER = 0.25;
+function duenneAus(liste, plan) {
+  let zuViel = Math.round(liste.length * WENIGER); const gruppen = new Map(), voll = new Map();
+  for (const x of liste) { voll.set(x.nr, (voll.get(x.nr) || 0) + 1); if (x.art === 'bild') continue; const id = `${x.nr} ${x.art} ${x.k.replace(/\d+$/, '')}`; if (!gruppen.has(id)) gruppen.set(id, { nr: x.nr, teile: [], laut: 0 }); const g = gruppen.get(id); g.teile.push(x); g.laut = Math.max(g.laut, x.laut); }
+  const weg = new Set(), dicht = g => voll.get(g.nr) / Math.max(1, plan.szenen[g.nr].ende - plan.szenen[g.nr].start);
+  while (zuViel > 0) {
+    const wahl = [...gruppen.values()].filter(g => g.teile.length <= zuViel + 1).sort((x, y) => dicht(y) - dicht(x) || x.laut - y.laut)[0]; if (!wahl) break;
+    for (const [id, g] of gruppen) if (g === wahl) gruppen.delete(id); wahl.teile.forEach(x => weg.add(x)); voll.set(wahl.nr, voll.get(wahl.nr) - wahl.teile.length); zuViel -= wahl.teile.length;
+  }
+  return liste.filter(x => !weg.has(x));
 }
 
 // ---------- Laden und abspielen

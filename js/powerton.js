@@ -94,6 +94,8 @@ export async function mischePower(plan, rate) {
   }
   const fertig = await k.startRendering(); let max = 0.01; // Lautstärke angleichen, nichts übersteuert
   for (let c = 0; c < 2; c++) for (const v of fertig.getChannelData(c)) if (v > max || -v > max) max = Math.abs(v);
-  for (let c = 0; c < 2; c++) { const x = fertig.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] *= (plan.stumm ? 0.89 : 0.8) / max; }
+  // Ohne Stimme feste Lautstärke (25 % leiser als in Version 71), sonst würde das Angleichen leise Videos wieder laut ziehen
+  const faktor = plan.stumm && echt ? Math.min(0.31, 0.89 / max) : (plan.stumm ? 0.89 : 0.8) / max;
+  for (let c = 0; c < 2; c++) { const x = fertig.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] *= faktor; }
   return fertig;
 }
