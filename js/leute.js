@@ -3,23 +3,13 @@
 import { klemm, mische, ROT } from './bewegung.js';
 import { TATEN } from './taten.js';
 import { TATEN2 } from './taten2.js';
+import { besetzungFuer, KOPFMASS } from './typen.js';
 
 const KANTE = '#4a1c6e', KONTUR = '#17131a', WEISS = '#ffffff', ARM = 118, BEIN = 122, KOPF = 88;
 // In jedem Video spielen zwei verschiedene Personen: die Hauptfigur und der Zuschauer, der dazwischenruft.
 // frisur: kurz, locken, dutt, lang, glatze, bob, zopf, tuch. jacke: pulli (mit Kapuze), hemd, shirt, kittel, anzug, robe, ruestung, weste, raumanzug.
-export const LEUTE = [
-  { haut: '#f2b98f', wange: '#e98a6d', haar: '#4a2c1d', frisur: 'kurz', oben: '#2f6fed', oben2: '#1d4fb8', hose: '#3a4160', schuh: '#f7f3ea' },
-  { haut: '#8d5a3b', wange: '#a8583f', haar: '#1f1512', frisur: 'locken', oben: '#ff8a3d', oben2: '#d9641c', hose: '#4b6b8f', schuh: '#e5432b' },
-  { haut: '#f7cba6', wange: '#f09a84', haar: '#b5482a', frisur: 'dutt', oben: '#12a594', oben2: '#0b7a6e', hose: '#5a3d6b', schuh: '#ffd166' },
-  { haut: '#c98b5e', wange: '#c96a4c', haar: '#2a1a14', frisur: 'lang', oben: '#8b5cf6', oben2: '#6a3fd1', hose: '#2f4858', schuh: '#f7f3ea' },
-  { haut: '#e8b48a', wange: '#dd8a68', haar: '#1b1512', frisur: 'kurz', bart: true, brille: true, jacke: 'hemd', oben: '#e5432b', oben2: '#a82a18', hose: '#2f3a56', schuh: '#c98b5e' },
-  { haut: '#6f4329', wange: '#8f4a35', haar: '#17100d', frisur: 'bob', jacke: 'shirt', oben: '#ffd166', oben2: '#d9a32e', hose: '#3a6b8f', schuh: '#ffffff' },
-  { haut: '#fbd9bd', wange: '#f3a592', haar: '#e2b04a', frisur: 'zopf', jacke: 'shirt', oben: '#ff7fb0', oben2: '#d9548a', hose: '#40508f', schuh: '#ffffff' },
-  { haut: '#d9a274', wange: '#cf7a58', haar: '#2f6b6b', frisur: 'tuch', oben: '#d97a4a', oben2: '#ad562b', hose: '#4a3a5a', schuh: '#f7f3ea' },
-  { haut: '#a86f47', wange: '#b5614a', haar: '#17100d', frisur: 'kurz', hut: 'cap', hutfarbe: '#e5432b', jacke: 'shirt', oben: '#3fae5f', oben2: '#2b8246', hose: '#2b2f3a', schuh: '#ffffff' },
-  { haut: '#f0c09a', wange: '#e38f75', haar: '#8a5a34', frisur: 'lang', brille: true, jacke: 'hemd', oben: '#58b4ff', oben2: '#2d83cc', hose: '#5b4636', schuh: '#e5432b' },
-];
-export const wer = (saat, zuschauer) => LEUTE[(saat + (zuschauer ? 1 + Math.floor(saat / LEUTE.length) % (LEUTE.length - 1) : 0)) % LEUTE.length];
+// Keine feste Truppe mehr: jedes Video lost seine eigenen Leute (typen.js).
+export const wer = (saat, zuschauer) => besetzungFuer(saat)[zuschauer ? 1 : 0];
 // Wer sonst noch vorkommt: Berufe, Familie, Figuren aus alter Zeit. Gesicht und Haut wechseln mit dem Video, die Kleidung zeigt, wer es ist.
 const ROLLEN = {
   arzt: { jacke: 'kittel', oben: '#ffffff', oben2: '#9fc3d9', stetho: true, brille: true }, forscher: { jacke: 'kittel', oben: '#ffffff', oben2: '#b9c4cf', brille: true, wild: true }, lehrer: { jacke: 'hemd', oben: '#7d5033', oben2: '#5a3823', brille: true },
@@ -31,7 +21,7 @@ const ROLLEN = {
   mutter: { frisur: 'bob', jacke: 'hemd', oben: '#d9544a', oben2: '#a8362d' }, vater: { frisur: 'kurz', bart: true, jacke: 'hemd', oben: '#3f7a6b', oben2: '#2a584c' }, freund: {},
 };
 export const ROLLEN_NAMEN = Object.keys(ROLLEN);
-export const alsRolle = (rolle, saat) => { const r = ROLLEN[rolle]; if (!r) return null; const basis = LEUTE[(saat * 3 + 4 + ROLLEN_NAMEN.indexOf(rolle)) % LEUTE.length], { hut, hutfarbe, brille, ...rest } = basis; return { ...rest, ...(rolle === 'freund' ? { hut, hutfarbe, brille } : { bart: false, frisur: r.bart || basis.frisur === 'tuch' && r.hut ? 'kurz' : basis.frisur }), ...r, rolle }; };
+export const alsRolle = (rolle, saat) => { const r = ROLLEN[rolle]; if (!r) return null; const basis = besetzungFuer(saat)[2 + (ROLLEN_NAMEN.indexOf(rolle) % 8)], { hut, hutfarbe, brille, ...rest } = basis; return { ...rest, ...(rolle === 'freund' ? { hut, hutfarbe, brille } : { bart: false, frisur: r.bart || basis.frisur === 'tuch' && r.hut ? 'kurz' : basis.frisur }), ...r, rolle }; };
 
 function knick(a, b, l1, l2, seite) { // Ellbogen oder Knie
   const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01)), m = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * seite;
@@ -106,7 +96,7 @@ function kopf(m, x, y, dreh, p, art, t, laut, blick, auge, teil) {
   if (p.frisur === 'dutt' && !p.hut) m.form(p.haar, k(-v * 0.6, -r * 1.24, 42, 38));
   if (p.frisur === 'locken') { m.form(p.haar, g => { for (let i = 0; i < 9; i++) { const w = Math.PI * (0.98 + i * 0.13); k(Math.cos(w) * r * 0.98, Math.sin(w) * r * 0.92 - 8, 36)(g); } }); }
   if (p.frisur !== 'tuch') for (const q of [-1, 1]) if (q * blick < 0.6) m.form(p.haut, k(q * r * 0.98 - v * 0.4, 8, 17, 22));
-  m.form(p.haut, p.frisur === 'tuch' ? k(v * 0.4, 6, r * 0.8, r * 0.86) : k(0, 0, r, r * 0.98));
+  const [kx, ky] = KOPFMASS[p.typ?.kopf] || [1, 1]; m.form(p.haut, p.frisur === 'tuch' ? k(v * 0.4, 6, r * 0.8, r * 0.86) : k(0, 0, r * kx, r * 0.98 * ky));
   if (p.bart) m.form(p.haar, weg([-r * 0.99, 2], [-r * 1.02, r * 1.0, 0, r * 1.2], [r * 1.02, r * 1.0, r * 0.99, 2], [r * 0.82, r * 0.34, r * 0.42 + v, r * 0.3], [v, r * 0.2, -r * 0.42 + v, r * 0.3], [-r * 0.82, r * 0.34, -r * 0.99, 2]));
   // Haare vorn
   if (p.frisur === 'glatze' || p.frisur === 'tuch') { if (p.rolle === 'opa') for (const q of [-1, 1]) m.form(p.haar, k(q * r * 0.96, -14, 20, 30)); }
@@ -133,7 +123,9 @@ function kopf(m, x, y, dreh, p, art, t, laut, blick, auge, teil) {
     // Augenbrauen zeigen das Gefühl
     const br = { wut: [-34, -22], muede: [-30, -36], staunt: [-46, -46], schock: [-50, -44], freude: [-36, -40], denkt: [-34, -34], traurig: [-32, -48], gaehnt: [-36, -46], presst: [-32, -22], klappert: [-34, -44], streng: [-38, -26], ekel: [-34, -22], verliebt: [-40, -46] }[art] || [-38, -38];
     g.lineWidth = 8; for (const q of [-1, 1]) { const heb = art === 'denkt' && q > 0 ? -14 : 0; g.beginPath(); g.moveTo(q * 50, br[0] + (art === 'wut' ? -8 : 0) + heb); g.lineTo(q * 18, br[1] + heb); g.stroke(); }
-    g.strokeStyle = KONTUR; g.lineWidth = 5; g.beginPath(); g.arc(2, 18, 6, 0.3, Math.PI - 0.5); g.stroke(); // Nase
+    g.strokeStyle = KONTUR; g.lineWidth = 5; g.beginPath(); const nase = p.typ?.nase; // Nase: bei jeder Person anders
+    if (nase === 'knopf') g.ellipse(1, 18, 11, 9, 0, 0, 7); else if (nase === 'lang') { g.moveTo(0, 0); g.quadraticCurveTo(12, 22, -6, 28); } else if (nase === 'haken') { g.moveTo(-2, 2); g.quadraticCurveTo(24, 14, 0, 26); } else if (nase === 'breit') { g.moveTo(-13, 20); g.quadraticCurveTo(0, 33, 13, 20); } else if (nase === 'spitz') { g.moveTo(2, 4); g.lineTo(15, 22); g.lineTo(-3, 24); } else g.arc(2, 18, 6, 0.3, Math.PI - 0.5);
+    g.stroke(); if (p.typ?.extra === 'sprossen') { g.fillStyle = 'rgba(120,60,30,.55)'; for (const q of [-1, 1]) for (const [dx, dy] of [[40, 22], [52, 30], [60, 18]]) { g.beginPath(); g.arc(q * dx, dy, 3, 0, 7); g.fill(); } g.fillStyle = KONTUR; }
     // Mund
     const mund = (b, h, oben = 0) => { g.beginPath(); g.moveTo(-b, 42); g.quadraticCurveTo(0, 42 - oben, b, 42); g.quadraticCurveTo(b * 0.8, 42 + h * 1.5, 0, 42 + h * 1.5); g.quadraticCurveTo(-b * 0.8, 42 + h * 1.5, -b, 42); g.closePath(); g.fillStyle = '#6d1626'; g.fill(); if (h > 9) { g.save(); g.clip(); g.fillStyle = '#f2687a'; g.beginPath(); g.ellipse(0, 42 + h * 1.45, b * 0.62, h * 0.55, 0, 0, 7); g.fill(); g.fillStyle = WEISS; g.fillRect(-b, 40 - oben, b * 2, 7 + oben / 2); g.restore(); } g.lineWidth = 5; g.stroke(); };
     g.lineWidth = 7;
@@ -188,8 +180,8 @@ function hand(m, p, h, finger, nach) { m.form(p.haut, kreis(h[0], h[1], 24)); if
 // ding(x, y, gr) malt den Gegenstand in der Hand
 export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke = 2, ding = null, bunt = ROT, u = 2 } = {}) {
   if (malart.figur?.(g, person, t, x, y, zoom, pose, { laut, ding, u })) return;
-  const p = person, k = klemm(staerke / 10), m = mappe(g); let danach = null; zoom *= p.klein || 1;
-  g.save(); g.translate(x, y); g.scale(zoom, zoom);
+  const p = person, k = klemm(staerke / 10), m = mappe(g); let danach = null; zoom *= (p.klein || 1) * (p.typ?.gross || 1);
+  g.save(); g.translate(x, y); g.scale(zoom * (p.typ?.breit || 1) ** 0.55, zoom);
   const schatten = (mx, b) => { g.save(); g.globalAlpha *= 0.22; g.fillStyle = '#000'; g.beginPath(); g.ellipse(mx, 12, b, 22, 0, 0, 7); g.fill(); g.restore(); };
   if (pose === 'schlaeft') schlaeft(g, m, p, t, schatten, bunt);
   else if (liegt(pose)) stuetzt(m, p, t, pose, k, laut, schatten);

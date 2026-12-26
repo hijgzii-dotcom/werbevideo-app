@@ -74,7 +74,7 @@ export function besetzung(saat, { haupt = null, frau, frueher = false } = {}) { 
     f.hut = p.hut === 'astronaut' ? undefined : p.hut; f.hutfarbe = p.hutfarbe; f.stetho = p.stetho; f.stern = p.stern; f.klappe = p.klappe;
     // Ein bis zwei Merkmale, an denen man die Person sofort erkennt
     const zug = zieh('zug', jung ? ['sprossen', 'zahnluecke', 'brille', 'keins'] : w ? ['wimpern', 'lippen', 'brille', 'sprossen', 'ohrringe', 'fleck'] : ['schnauzer', 'vollbart', 'lippen', 'brille', 'stoppeln', 'fleck', 'buschig', 'ziegenbart']); f.zuege = new Set([zug]); if (w && !jung) f.zuege.add('wimpern'); if (frueher) f.zuege.delete('brille'); else if (p.brille && (beruf || alt)) f.zuege.add('brille'); if (p.bart && (beruf || rolle === 'opa' || rolle === 'vater')) f.zuege.add('vollbart'); if (alt) f.zuege.add('falten'); if (jung) f.zuege.add('sprossen');
-    f.breit = [0.92, 1, 1.05, 1.14][wuerfel(4)]; f.kopfform = [[1.04, 0.98], [1, 1.05], [1.09, 0.95], [1.02, 1]][wuerfel(4)]; f.gross = jung ? 1 : [0.95, 1, 1.03, 1.07][wuerfel(4)]; f.brillenform = wuerfel(2); f.auge = 0.94 + 0.05 * wuerfel(4); cast.set(key, f); return anzug(f);
+    f.breit = [0.84, 0.94, 1, 1.12, 1.28][wuerfel(5)]; f.kopfform = [[1.14, 0.92], [0.92, 1.12], [1.09, 0.95], [1.02, 1], [0.96, 1.06]][wuerfel(5)]; f.gross = jung ? 1 : [0.92, 0.97, 1, 1.05, 1.1][wuerfel(5)]; f.brillenform = wuerfel(2); f.auge = 0.94 + 0.05 * wuerfel(4); cast.set(key, f); return anzug(f);
   };
 }
 

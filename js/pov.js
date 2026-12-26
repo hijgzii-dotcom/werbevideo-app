@@ -5,7 +5,7 @@ import { W, H, klemm, aus, beide, feder, mische, flaeche } from './bewegung.js';
 import { INTER, ansichten, textBreite, zahlText, zaehlzeit, faellt, setzeTitel, maleTitel } from './grafik.js';
 import { gestalteComic } from './comic.js';
 import { ladePower } from './power.js';
-import { LEUTE } from './leute.js';
+import { besetzungFuer } from './typen.js';
 import { baukasten } from './pov3d.js';
 import { werkstatt, lichtsatz } from './puppen.js';
 import { dinge, gebaut } from './requisiten.js';
@@ -16,7 +16,7 @@ const schluessel = p => `${p.rolle || 'du'}${p.oben}${p.haut}${p.haar}`;
 
 // ---------- Welche Kamera zeigt welche Szene
 export function gestaltePov(plan) {
-  ansichten(plan); gestalteComic(plan); const sz = plan.szenen; const du = sz.map(s => s.bild?.person).find(p => p && !p.rolle) || LEUTE[plan.saat % LEUTE.length]; plan.du = du; let da = null, ort = '', nr = 0, nacht = false, nachtOrt = ''; plan.wahlSzene = sz.find(s => s.wahl) || null; plan.schildBis = Math.min(sz[0].ende, 2.6);
+  ansichten(plan); gestalteComic(plan); const sz = plan.szenen; const du = sz.map(s => s.bild?.person).find(p => p && !p.rolle) || besetzungFuer(plan.saat)[0]; plan.du = du; let da = null, ort = '', nr = 0, nacht = false, nachtOrt = ''; plan.wahlSzene = sz.find(s => s.wahl) || null; plan.schildBis = Math.min(sz[0].ende, 2.6);
   sz.forEach((s, i) => {
     const b = s.bild; if (s.ort !== ort) { ort = s.ort; da = null; } const andere = [b.person, b.partner, b.zweite?.person || b.zweite].filter(p => p?.haut && p !== du && (p.rolle || p !== b.person) && schluessel(p) !== schluessel(du)); if (andere[0]) da = andere[0];
     s.redet = /[“"„][^”"“]+[”"“]/.test(s.satz) || s.stimme === 'frage'; s.da = da; s.zweiter = andere[1] || null; const innen = ['auto', 'bahn', 'flugzeug'].includes(ort), dingE = b.haelt || b.icon || b.dazu || s.zeichen[0] || null; s.dingE = dingE;
@@ -56,7 +56,7 @@ export async function ladePov(plan) {
   const welt = { bilder, verloren: false, orte: new Map(), leute: new Map(), texturen: new Map() }; leinwand.addEventListener('webglcontextlost', () => { welt.verloren = true; }); const k = welt.kasten = baukasten(T), szene = welt.szene = new T.Scene();
   szene.add(new T.HemisphereLight('#ffffff', '#c9c4e6', 1.45)); const sonne = welt.sonne = new T.DirectionalLight('#fffaf0', 1.95); szene.add(sonne, sonne.target); welt.kamera = new T.PerspectiveCamera(SICHT, W / H, 0.05, 120); szene.add(welt.kamera);
   welt.ort = name => { if (!welt.orte.has(name)) { const o = k.ort(name); o.g.visible = false; szene.add(o.g); welt.orte.set(name, o); } return welt.orte.get(name); }; welt.mensch = p => { const s = schluessel(p); if (!welt.leute.has(s)) { const m = k.mensch(p); m.g.visible = false; szene.add(m.g); welt.leute.set(s, m); } return welt.leute.get(s); };
-  welt.menge = LEUTE.filter(p => schluessel(p) !== schluessel(plan.du)).slice(0, 6).map(p => { const m = k.mensch(p); m.g.visible = false; if (sz.some(s => s.sicht[0] === 'menge')) szene.add(m.g); return m; });
+  welt.menge = besetzungFuer(plan.saat).filter(p => schluessel(p) !== schluessel(plan.du)).slice(0, 6).map(p => { const m = k.mensch(p); m.g.visible = false; if (sz.some(s => s.sicht[0] === 'menge')) szene.add(m.g); return m; });
   // Dinge: das Symbol als Aufsteller mit fetter Kante, dreht sich immer zur Kamera
   // Was es als echte 3D-Form gibt, wird gebaut und mit derselben schwarzen Linie wie die Figuren gemalt
   const V = werkstatt(T, lichtsatz(T)), stoffe = new Map(), stoff = (f, { bild, durch = 1 } = {}) => { if (!bild && durch === 1) return k.toon(f); const key = `${f}${durch}`; if (!bild && stoffe.has(key)) return stoffe.get(key); const m = new T.MeshBasicMaterial({ color: f, ...(bild ? { map: bild, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : {}), transparent: true, opacity: durch, depthWrite: false, side: T.DoubleSide }); if (!bild) stoffe.set(key, m); return m; };
