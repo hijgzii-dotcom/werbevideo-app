@@ -2,6 +2,7 @@
 // Beide brauchen keine Quellen. Dafür achtet der Bot auf andere Dinge: nichts Blutiges, keine erfundenen Studien, und am Ende immer eine echte Wahl.
 import { frageKI, vielFrei } from './ki.js';
 import { gelernt } from './geschmack.js';
+import { stichworte } from './stellen.js';
 import { alsSzenen, waehleBilder } from './schreiber.js';
 import { naechsterKern, merkeKern } from './kerne.js';
 import { saubererBeat, textMaengel, strenger } from './skript.js';
@@ -224,25 +225,30 @@ ${texte.map((s, i) => `TEXT ${'AB'[i]}:\n${s.map((z, k) => `${k + 1}. ${rein(z.t
 ${texte.length > 1 ? 'besser: "A" oder "B". Bei welchem bleibst du bis zum Ende dran? Unlogische oder verwirrende Texte verlieren.\n' : ''}schwach: die 2 bis 4 schwächsten Zeilen im ${texte.length > 1 ? 'besseren ' : ''}Text: unverständlich, unlogisch, nichts Neues, ${art === 'geschichte' ? 'nicht spannend' : 'klingt wie ein Kalenderspruch'} oder so redet niemand. was = was genau stört, höchstens 12 Wörter, auf Deutsch.
 Sei streng, lob nichts. Antworte exakt so: {${texte.length > 1 ? '"besser":"A",' : ''}"schwach":[{"nr":4,"was":"..."}]}`;
 
-const lektorPrompt = (e, maengel, art, sprache) => `Du bist ein strenger Lektor für TikTok-Videos. ${art === 'geschichte' ? 'Diese erfundene Geschichte' : 'Diese Motivationsrede'} hat Fehler. Tausch nur die Zeilen aus, die einen Fehler haben. Alle anderen Zeilen bleiben Wort für Wort stehen, und deine neuen Zeilen müssen genau dazwischen passen.
+const lektorPrompt = (e, maengel, art, sprache) => `Du bist ein strenger Lektor für TikTok-Videos. ${art === 'geschichte' ? 'Diese erfundene Geschichte' : 'Diese Motivationsrede'} hat Fehler. Tausch nur die Zeilen aus, die einen Fehler haben. Alle anderen Zeilen bleiben Wort für Wort stehen, und deine neuen Zeilen müssen genau dazwischen passen. Der Inhalt der Zeile bleibt, sag ihn nur besser.
 FEHLER:
 ${maengel.map(m => `- ${m}`).join('\n')}
 
 REGELN:
 ${REGELN(sprache, art)}
-- Die erste Zeile hat höchstens 7 Wörter. Ist der Text zu kurz oder abgehackt, mach 3 bis 5 Zeilen länger (8 bis 11 Wörter) oder füg Zeilen ein.${art === 'geschichte' ? '\n- Nichts Blutiges, keine Waffen, keine Auflösung. Die Schlussfrage steht nicht in den Zeilen.\n- Es muss eine Geschichte bleiben, in der eine Zeile aus der anderen folgt, keine Liste von Bildern. Mindestens fünf Zeilen enthalten ein Verbindungswort (dann, aber, weil, als, wenn), mindestens vier Zeilen haben 8 Wörter oder mehr. Man versteht, wer da ist, was er will und warum man nicht einfach gehen kann.\n- Die letzten zwei Zeilen sagen, was jede Wahl kostet: Wenn du ..., dann ...' : '\n- Keine Studien, keine Prozente, keine Zitate. Am Ende eine Frage für die Kommentare und die Bitte, es jemandem zu schicken.'}
+- Die erste Zeile hat höchstens 7 Wörter. Ist der Text zu kurz oder abgehackt, mach 3 bis 5 Zeilen länger (8 bis 11 Wörter) oder füg bis zu 3 Zeilen ein. Sonst bleibt "dazu" leer.${art === 'geschichte' ? '\n- Nichts Blutiges, keine Waffen, keine Auflösung. Die Schlussfrage steht nicht in den Zeilen.\n- Es muss eine Geschichte bleiben, in der eine Zeile aus der anderen folgt, keine Liste von Bildern. Mindestens fünf Zeilen enthalten ein Verbindungswort (dann, aber, weil, als, wenn), mindestens vier Zeilen haben 8 Wörter oder mehr. Man versteht, wer da ist, was er will und warum man nicht einfach gehen kann.\n- Die letzten zwei Zeilen sagen, was jede Wahl kostet: Wenn du ..., dann ...' : '\n- Keine Studien, keine Prozente, keine Zitate. Am Ende eine Frage für die Kommentare und die Bitte, es jemandem zu schicken.'}
 
 ${art === 'geschichte' ? `DARUM GEHT ES: ${Object.values(e.plan || {}).map(x => kurz(x, 900)).join(' ')}
 DER ZUSCHAUER WÄHLT AM ENDE: „${e.wahl.join('“ oder „')}“
 Erfinde keine neuen Dinge oder Personen dazu.
+
+` : e.plan?.kern ? `DER INHALT steht fest und bleibt so, auch das Bild:
+${e.plan.kern}
 
 ` : ''}TEXT:
 ${e.szenen.map((z, i) => `${i + 1}. ${z.stimme === 'jammern' ? 'G' : 'S'}: ${z.text}`).join('\n')}
 
 Antworte exakt so, höchstens 7 Einträge zusammen: {"ersatz":[{"nr":3,"text":"neue Zeile 3"}, ...],"dazu":[{"nach":5,"text":"neue Zeile zwischen 5 und 6"}]}`;
 // Setzt die neuen Zeilen ein. Was der Lektor nicht nennt, bleibt unberührt, sonst schleift er gute Zeilen ab.
-export function setzeEin(szenen, daten, sprache) {
-  const text = x => kurz(x?.text, 160), ersatz = new Map((Array.isArray(daten?.ersatz) ? daten.ersatz : []).slice(0, 8).filter(x => text(x).length > 5).map(x => [+x.nr, text(x)])), dazu = (Array.isArray(daten?.dazu) ? daten.dazu : []).slice(0, 4).filter(x => text(x).length > 5);
+// fest: Zeilen mit einem gemessenen Fehler. Steht die Geschichte schon fest (Kern), darf eine bloße Geschmacksfrage den Inhalt einer Zeile nicht austauschen, sonst fehlt später der Grund.
+export function setzeEin(szenen, daten, sprache, fest = null) {
+  const bleibt = (nr, neu) => { const da = new Set(stichworte(rein(neu))); return !fest || fest.has(nr) || stichworte(rein(szenen[nr - 1]?.text || '')).some(w => da.has(w)); };
+  const text = x => kurz(x?.text, 160), ersatz = new Map((Array.isArray(daten?.ersatz) ? daten.ersatz : []).slice(0, 8).filter(x => text(x).length > 5 && bleibt(+x.nr, text(x))).map(x => [+x.nr, text(x)])), dazu = (Array.isArray(daten?.dazu) ? daten.dazu : []).slice(0, szenen.reduce((n, z) => n + z.text.split(/\s+/).length, 0) < 85 ? 3 : 0).filter(x => text(x).length > 5);
   return alsSzenen({ zeilen: szenen.flatMap((s, i) => [{ wer: s.stimme === 'jammern' ? 'G' : 'S', text: ersatz.get(i + 1) || s.text }, ...dazu.filter(x => +x.nach === i + 1).map(x => ({ wer: 'S', text: text(x) }))]) }, sprache);
 }
 
@@ -288,7 +294,7 @@ export async function schreibeArt(einstellungen, art, thema, sprache, melde) {
     const maengel = maengelArt(e.szenen, art, sprache), alle = [...(runde ? [] : kritik), ...maengel]; if (alle.length < 1 + runde) break;
     melde(`Der Entwurf hat ${alle.length} Schwächen, die KI bessert die Zeilen nach …`);
     try {
-      const neu = setzeEin(e.szenen, (await frage(lektorPrompt(e, alle, art, sprache), { temperatur: 0.6, nichtModell: e.modell, start: runde + 1 })).daten, sprache), n = maengelArt(neu, art, sprache).length;
+      const neu = setzeEin(e.szenen, (await frage(lektorPrompt(e, alle, art, sprache), { temperatur: 0.6, nichtModell: e.modell, start: runde + 1 })).daten, sprache, e.plan?.kern ? new Set(maengel.map(m => +(m.match(/^Zeile (\d+)/) || [])[1])) : null), n = maengelArt(neu, art, sprache).length;
       if (neu.length >= e.szenen.length && n <= maengel.length) e = { ...e, szenen: neu };
     } catch (f) { melde(`Überarbeitung übersprungen: ${f.message}`); break; }
   }
@@ -296,6 +302,6 @@ export async function schreibeArt(einstellungen, art, thema, sprache, melde) {
   let szenen = e.szenen.filter(s => !verbotenes(art).test(rein(s.text))); if (szenen.length < 9) throw new Error('Der Text war zu brutal oder voller erfundener Zahlen. Bitte noch einmal versuchen.');
   if (geschichte) { while (szenen.length > 9 && /\?\W*$/.test(szenen.at(-1).text)) szenen.pop(); szenen.push(saubererBeat({ text: FRAGE[sprache](...e.wahl), stimme: 'laut', bild: { art: 'figur', pose: 'wundert' } })); } // Die Wahl schreibt der Bot, damit sie immer lesbar auf zwei Karten passt
   if (kern) merkeKern(kern.id);
-  const b = await waehleBilder(frage, szenen, sprache, false, melde); szenen = strenger(b.szenen, sprache).map(s => ({ ...s, warnung: [] }));
+  const b = await waehleBilder(frage, szenen, sprache, false, melde); szenen = strenger(b.szenen, sprache).map(s => ({ ...s, ...(kern?.ort && s.bild ? { bild: { ...s.bild, ort: kern.ort } } : {}), warnung: [] }));
   return { thema: thema || e.titel || ARTEN[art].split(' (')[0], art, sprache, stil: 'power', szenen, geprueft: true, erfunden: geschichte, beschreibung: b.beschreibung, hashtags: b.hashtags, quellen: [], anbieter: e.anbieter, modell: e.modell };
 }

@@ -34,7 +34,9 @@ const K = 'wva.kerne', lies = () => { try { return JSON.parse(localStorage.getIt
 export function naechsterKern(art, sprache, zufall = Math.random) {
   const liste = art === 'geschichte' ? GESCHICHTEN : REDEN, war = lies(), frei = liste.filter(k => !war.includes(`${art}:${k[0]}`));
   const k = frei.length ? frei[Math.floor(zufall() * frei.length)] : liste.reduce((a, b) => (war.lastIndexOf(`${art}:${b[0]}`) < war.lastIndexOf(`${art}:${a[0]}`) ? b : a)), id = `${art}:${k[0]}`;
-  return { id, ...(art === 'geschichte' ? { wahl: sprache === 'en' ? [k[4], k[7]] : [k[5], k[8]], text: `Lage: ${k[1]}\nDruck: ${k[2]}\nWende: ${k[3]}\nPreis von „${sprache === 'en' ? k[4] : k[5]}“: ${k[6]}\nPreis von „${sprache === 'en' ? k[7] : k[8]}“: ${k[9]}` } : { text: `Schwäche: ${k[1]}\nBeweis: ${k[2]}\nWende: ${k[3]}\nSchritt: ${k[4]}\nBild: ${k[5]}` }) };
+  return { id, ...(art === 'geschichte' ? { ort: ORT[k[0]], wahl: sprache === 'en' ? [k[4], k[7]] : [k[5], k[8]], text: `Lage: ${k[1]}\nDruck: ${k[2]}\nWende: ${k[3]}\nPreis von „${sprache === 'en' ? k[4] : k[5]}“: ${k[6]}\nPreis von „${sprache === 'en' ? k[7] : k[8]}“: ${k[9]}` } : { text: `Schwäche: ${k[1]}\nBeweis: ${k[2]}\nWende: ${k[3]}\nSchritt: ${k[4]}\nBild: ${k[5]}` }) };
 }
+// Wo die Geschichte spielt, damit der Ort im Bild von Anfang bis Ende stimmt
+const ORT = { zimmer: 'schlafzimmer', konto: 'flur', babyphon: 'wohnzimmer', letzter: 'bahn', freundin: 'flur', spiegel: 'bad', aufnahme: 'bahn', pruefung: 'schlafzimmer', nummer: 'kueche', insel: 'flur', doppelt: 'strasse', knopf: 'flur', zeugin: 'laden', karte: 'strasse' };
 export const merkeKern = id => { try { localStorage.setItem(K, JSON.stringify([...lies().filter(x => x !== id), id].slice(-60))); } catch { /* voll oder gesperrt: dann kommt ein Kern eben öfter */ } };
 export const alleKerne = { geschichte: GESCHICHTEN, motivation: REDEN };
