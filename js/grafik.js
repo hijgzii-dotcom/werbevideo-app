@@ -99,3 +99,8 @@ export function schildVon(woerter, max = 24) {
   if (z === a && a > 0 && !/[.,!?…]$/.test(woerter[a - 1].wort) && !istFuell(rein(woerter[a - 1].wort))) { a--; if (lang() > max) a++; }
   return { text: woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' '), start: woerter[a].start };
 }
+
+// Zu jedem Zeichen einer Reihe das Wort, das wirklich dazu gehört; gibt es keins, bleibt es ohne Namen
+export function namenZu(s, max = 3) {
+  const da = new Set(); return s.zeichen.slice(0, max).map(e => { const w = s.woerter.find(x => !da.has(x) && dinge(rein(x.wort), s.sprache)[0]?.icon === e); if (!w) return ''; da.add(w); const t = rein(w.wort); return t[0].toUpperCase() + t.slice(1); });
+}

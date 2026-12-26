@@ -412,7 +412,7 @@ const LINIEN = `
 const PFAD = new Map(); for (const z of LINIEN.trim().split('\n')) { const i = z.indexOf('='), linien = z.slice(i + 1).split('|'); for (const e of z.slice(0, i).split(' ')) PFAD.set(e, linien); }
 const gebaut = new Map(), flach = new Map(), farbig = new Map();
 const pfade = e => { if (!gebaut.has(e)) gebaut.set(e, PFAD.get(e)?.map(d => new Path2D(d)) || null); return gebaut.get(e); };
-export const alsLinie = e => PFAD.has(e);
+export const alsLinie = e => PFAD.has(e), linienVon = e => PFAD.get(e) || [];
 
 // Lädt nur, was es hier nicht als Linie gibt
 export async function ladeLinien(zeichen) {
