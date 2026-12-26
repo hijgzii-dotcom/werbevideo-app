@@ -41,7 +41,7 @@ export function waehleShots(s, i, davor) {
 const EINLEITUNG = /^(so,? |okay,? |also,? |und |and |now |jetzt )?(what would you (do|pick|choose)|would you|are you|do you|is it|be honest|which one|was würdest du (tun|machen)|bist du|würdest du|ist es|machst du|sei ehrlich)\W*/i;
 export function wahlAus(text) {
   const satz = String(text).replace(/\*/g, '').split(/(?<=[.!?…])\s+/).find(x => /\?$/.test(x) && /\b(or|oder)\b/i.test(x)); if (!satz) return null;
-  const [a, b, mehr] = satz.replace(EINLEITUNG, '').replace(/[“”„"?]/g, '').split(/,?\s+(?:or|oder)\s+/i).map(x => x.trim().replace(/^(an?|the|der|die|das|eine?r?)\s+/i, ''));
+  const [a, b, mehr] = satz.replace(EINLEITUNG, '').replace(/[“”„"?]/g, '').split(/,?\s+(?:or|oder)\s+/i).map(x => x.trim().replace(/^(do|would|will|should|are|did|can) you\s+|^(willst|würdest|wirst|sollst|bist|kannst) du\s+/i, '').replace(/^(an?|the|der|die|das|eine?r?)\s+/i, ''));
   return !mehr && !/,/.test(a) && a && b && [a, b].every(x => x.length <= 26 && x.split(/\s+/).length <= 4) && a.toLowerCase() !== b.toLowerCase() ? [a, b] : null;
 }
 
