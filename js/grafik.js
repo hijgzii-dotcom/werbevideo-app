@@ -88,3 +88,14 @@ export function wechsel(sz, t, vor, nach) {
   let nr = sz.findIndex(s => t < s.ende); if (nr < 0) nr = sz.length - 1; const s = sz[nr], n = sz[nr + 1], v = sz[nr - 1];
   if (n && t > s.ende - vor) return [s, n, klemm((t - n.start + vor) / (vor + nach))]; if (v && t < s.start + nach) return [v, s, klemm((t - s.start + vor) / (vor + nach))]; return [s, s, 0];
 }
+
+// Kurze Schilder: das Wort ohne Satzzeichen und der wichtigste Teil des Satzes
+export const rein = w => w.replace(/[.,!?…:;"“”„]+$/g, '').replace(/^["“„]+/, '');
+
+// Das Schild: die ein bis vier Wörter, um die es im Satz geht
+export function schildVon(woerter, max = 24) {
+  const b = woerter.findIndex(w => w.betont); let a = b < 0 ? woerter.length - 1 : b, z = a; const lang = () => woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' ').length;
+  while (z + 1 < woerter.length && !/[.,!?…]$/.test(woerter[z].wort) && z - a < 3) { z++; if (lang() > max) { z--; break; } } while (z > a && istFuell(rein(woerter[z].wort))) z--;
+  if (z === a && a > 0 && !/[.,!?…]$/.test(woerter[a - 1].wort) && !istFuell(rein(woerter[a - 1].wort))) { a--; if (lang() > max) a++; }
+  return { text: woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' '), start: woerter[a].start };
+}
