@@ -21,7 +21,7 @@ const schreib = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const neuerPlan = p => (p && !p.stand && p.werbung === 3 && p.normal === 2 ? { ...p, werbung: 2 } : p || {});
 // Vor den Hauptstimmen gab es nur eine einzige ElevenLabs-Stimme.
 const alteStimme = e => (e.elevenStimme?.id ? [{ dienst: 'elevenlabs', ...e.elevenStimme }] : []);
-const FESTE = ['neon', 'buehne', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte']; // wer früher einen anderen Stil fest gewählt hatte, bekommt wieder die Wahl des Bots
+const FESTE = ['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte']; // wer früher einen anderen Stil fest gewählt hatte, bekommt wieder die Wahl des Bots
 export const ladeEinstellungen = () => { const e = lies(K.einst, {}); return { ...STANDARD, ...e, videoStil: e.stileDa && FESTE.includes(e.videoStil) ? e.videoStil : STANDARD.videoStil, stileDa: true, /* seit den vielen Unterstilen wählt der Bot, alte feste Wahl gilt nicht mehr */ hauptstimmen: e.hauptstimmen || alteStimme(e), schluessel: { ...STANDARD.schluessel, ...(e.schluessel || {}) }, googleStimme: { ...STANDARD.googleStimme, ...(e.googleStimme || {}) }, plan: { ...STANDARD.plan, ...neuerPlan(e.plan) } }; };
 // Zugang zur Google-Stimme oder null, wenn sie nicht eingerichtet ist
 export const googleZugang = () => { const e = ladeEinstellungen(); return e.googleStimme.frei && e.schluessel.google ? { key: e.schluessel.google, stimme: e.googleStimme.name } : null; };
