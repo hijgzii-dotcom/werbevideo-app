@@ -117,7 +117,7 @@ function nein(x, s, u) { if (!x) return; const p = u - Math.max(0.35, (s.stoesse
 
 // ---------- Welt aufbauen
 export async function ladeBuehne(plan) {
-  T ||= await import('./lib/three-auswahl.min.mjs');
+  T ||= await import('./lib/three-auswahl-2.min.mjs');
   const symbole = await lade3d(plan.szenen.flatMap(s => s.zeichen));
   if (r3) { r3.dispose(); r3.forceContextLoss(); } // der Speicher vom letzten Video wird frei
   const leinwand = flaeche(W, H); r3 = new T.WebGLRenderer({ canvas: leinwand, alpha: true, antialias: true, powerPreference: 'high-performance' }); r3.setSize(W, H, false); r3.autoClear = false; r3.setClearColor(0, 0);

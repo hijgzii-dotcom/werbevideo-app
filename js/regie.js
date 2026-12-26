@@ -62,7 +62,7 @@ export function fuehreRegie(plan) {
     if (s.bild?.pose === 'schmerz' && /\b(itch|juck)/i.test(satz(s))) s.bild = { ...s.bild, pose: 'kratzt' };
   });
   // Spielt der Text vor 1860, stehen die Leute im alten Dorf und tragen einfache alte Kleidung
-  const jahr = Math.min(...sz.flatMap(s => [s.bild?.jahr, ...(satz(s).match(/\b1[0-8]\d\d\b/g) || [])]).map(Number).filter(j => j > 999), 9999), frueher = jahr < 1860, alt = o => (frueher && MODERN.has(o) ? 'dorf' : o);
+  const jahr = Math.min(...sz.flatMap(s => [s.bild?.jahr, ...(satz(s).match(/\b1[0-8]\d\d\b/g) || [])]).map(Number).filter(j => j > 999), 9999), frueher = plan.frueher = jahr < 1860, alt = o => (frueher && MODERN.has(o) ? 'dorf' : o);
   const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : alt(o)));
   sz.forEach((s, i) => { if (s.bild?.art === 'tier' && !echte[i]) echte[i] = TIER_ORT[s.bild.icon] || null; });
   sz.forEach((s, i) => { // Sagt der Satz, was die Person tut, dann tut sie es auch

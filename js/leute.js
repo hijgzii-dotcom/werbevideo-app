@@ -4,7 +4,7 @@ import { klemm, mische, ROT } from './bewegung.js';
 import { TATEN } from './taten.js';
 import { TATEN2 } from './taten2.js';
 
-const KONTUR = '#17131a', WEISS = '#ffffff', ARM = 118, BEIN = 122, KOPF = 88;
+const KANTE = '#4a1c6e', KONTUR = '#17131a', WEISS = '#ffffff', ARM = 118, BEIN = 122, KOPF = 88;
 // In jedem Video spielen zwei verschiedene Personen: die Hauptfigur und der Zuschauer, der dazwischenruft.
 // frisur: kurz, locken, dutt, lang, glatze, bob, zopf, tuch. jacke: pulli (mit Kapuze), hemd, shirt, kittel, anzug, robe, ruestung, weste, raumanzug.
 export const LEUTE = [
@@ -59,11 +59,12 @@ const POSEN = {
   ...TATEN, ...TATEN2,
 };
 export const LEUTE_POSEN = [...Object.keys(POSEN), 'schlaeft', 'liegestuetz', 'zittert'];
+export const gelenke = (pose, t, u = 2) => (POSEN[pose] || POSEN.steht)(t, u); // nur die Gelenkpunkte, für Strichmännchen
 export const liegt = pose => pose === 'liegestuetz' || pose === 'zittert' || pose === 'schlaeft';
 
 // ---------- Formen sammeln und zeichnen: weißer Rand um die ganze Figur wie bei einem Aufkleber, dunkle Linie um jedes Teil
 // Der Comic-Stil malt ohne weißen Rand und mit Licht: oben links hell, unten rechts dunkel, damit alles rund wirkt.
-export const malart = { rand: true, weich: false };
+export const malart = { rand: true, weich: false, kontur: true }; // kontur false = nur eine zarte Kante statt der schwarzen Linie
 const umriss = weg => {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const pt = (x, y) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); };
   weg({ moveTo: pt, lineTo: pt, quadraticCurveTo: (q, r, x, y) => { pt(q, r); pt(x, y); }, bezierCurveTo: (q, r, v, w, x, y) => { pt(q, r); pt(v, w); pt(x, y); }, ellipse: (x, y, rx, ry) => { pt(x - rx, y - ry); pt(x + rx, y + ry); }, arc: (x, y, r) => { pt(x - r, y - r); pt(x + r, y + r); }, rect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, roundRect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, closePath() {} });
@@ -84,7 +85,7 @@ function mappe(g) {
     fertig() {
       g.lineCap = g.lineJoin = 'round';
       if (malart.rand) for (const x of liste) if (!x.innen) x.mal(30, WEISS);
-      for (const x of liste) if (x.innen) { g.save(); x.innen(g); g.restore(); } else { x.mal(malart.rand ? 12 : 8, KONTUR); x.mal(0, x.farbe); if (malart.weich) x.hell(); }
+      for (const x of liste) if (x.innen) { g.save(); x.innen(g); g.restore(); } else { if (malart.kontur) x.mal(malart.rand ? 12 : 8, KONTUR); else x.mal(5, KANTE); x.mal(0, x.farbe); if (malart.weich) x.hell(); }
     },
   };
 }
@@ -149,11 +150,14 @@ function kopf(m, x, y, dreh, p, art, t, laut, blick, auge, teil) {
     else { g.beginPath(); if (art === 'muede') g.arc(0, 62, 18, Math.PI + 0.5, -0.5); else if (art === 'denkt') { g.moveTo(-14, 48); g.lineTo(16, 43); } else g.arc(0, 32, 22, 0.55, Math.PI - 0.55); g.stroke(); }
     if (p.brille) { g.strokeStyle = KONTUR; g.lineWidth = 8; for (const q of [-1, 1]) { g.beginPath(); g.roundRect(q * 34 - 27, -32, 54, 54, 22); g.save(); g.globalAlpha *= 0.18; g.fillStyle = WEISS; g.fill(); g.restore(); g.stroke(); } g.beginPath(); g.moveTo(-7, -6); g.lineTo(7, -6); g.moveTo(-61, -8); g.lineTo(-r + 6, -14); g.moveTo(61, -8); g.lineTo(r - 6, -14); g.stroke(); }
   });
-  if (p.hut) HUETE[p.hut]?.({ m, r, k, weg, v, p, an, dreh, t });
+  if (p.hut) HUETE[p.hut]?.({ x, y, m, r, k, weg, v, p, an, dreh, t });
 }
 
 // Hüte sitzen über den Augenbrauen. Alle Punkte liegen im Koordinatensystem des Kopfes.
 const HUETE = {
+  haube: ({ m, r, weg, p, x, y, dreh }) => { m.form('#efe4cb', weg([-r * 1.02, r * 0.52], [-r * 1.36, -r * 1.3, 0, -r * 1.36], [r * 1.36, -r * 1.3, r * 1.02, r * 0.52], [r * 0.82, r * 0.5], [r * 0.98, -r * 0.62, r * 0.3, -r * 0.74], [0, -r * 0.78, -r * 0.3, -r * 0.74], [-r * 0.98, -r * 0.62, -r * 0.82, r * 0.5])); m.innen(g => { g.translate(x, y); g.rotate(dreh); g.strokeStyle = p.hutfarbe || '#a8332a'; g.lineWidth = 9; g.beginPath(); g.moveTo(-r * 0.99, r * 0.34); g.bezierCurveTo(-r * 1.12, -r * 1.24, r * 1.12, -r * 1.24, r * 0.99, r * 0.34); g.stroke(); }); },
+  barett: ({ m, r, weg, p }) => { m.form(p.hutfarbe || '#3d5a3a', weg([-r * 1.02, -r * 0.6], [-r * 1.6, -r * 1.35, -r * 0.2, -r * 1.42], [r * 1.5, -r * 1.5, r * 1.02, -r * 0.6], [0, -r * 0.92, -r * 1.02, -r * 0.6])); m.form('#efe4cb', weg([r * 0.62, -r * 0.92], [r * 0.9, -r * 1.7, r * 1.62, -r * 2.0], [r * 1.24, -r * 1.3, r * 0.76, -r * 0.88])); },
+  gugel: ({ m, r, weg, p }) => m.form(p.hutfarbe || '#6b4a2f', weg([-r * 1.06, r * 0.42], [-r * 1.4, -r * 1.3, 0, -r * 1.4], [r * 1.4, -r * 1.3, r * 1.06, r * 0.42], [r * 0.84, r * 0.5], [r * 0.94, -r * 0.58, 0, -r * 0.7], [-r * 0.94, -r * 0.58, -r * 0.84, r * 0.5])),
   krone: ({ m, r, weg, k }) => { m.form('#ffc42e', weg([-r * 0.86, -r * 0.55], [-r * 0.98, -r * 1.55], [-r * 0.46, -r * 1.15], [0, -r * 1.72], [r * 0.46, -r * 1.15], [r * 0.98, -r * 1.55], [r * 0.86, -r * 0.55], [0, -r * 0.78, -r * 0.86, -r * 0.55])); for (const [x, f] of [[-0.45, '#e5432b'], [0, '#2f6fed'], [0.45, '#e5432b']]) m.form(f, k(x * r, -r * 0.92, 9)); },
   koch: ({ m, r, k, weg }) => { for (const [x, y, q] of [[-0.55, -1.5, 0.5], [0.55, -1.5, 0.5], [0, -1.72, 0.56]]) m.form('#ffffff', k(x * r, y * r, q * r)); m.form('#ffffff', weg([-r * 0.84, -r * 0.55], [-r * 0.8, -r * 1.4], [r * 0.8, -r * 1.4], [r * 0.84, -r * 0.55], [0, -r * 0.8, -r * 0.84, -r * 0.55])); },
   polizei: ({ m, r, weg, k }) => { m.form('#2b4a8f', weg([-r * 0.92, -r * 0.62], [-r * 1.2, -r * 1.42, 0, -r * 1.55], [r * 1.2, -r * 1.42, r * 0.92, -r * 0.62])); m.form('#15171d', weg([-r * 0.92, -r * 0.6], [0, -r * 0.86, r * 0.92, -r * 0.6], [r * 0.7, -r * 0.28, 0, -r * 0.42], [-r * 0.7, -r * 0.28, -r * 0.92, -r * 0.6])); m.form('#ffc42e', k(0, -r * 1.08, 17)); },
@@ -193,11 +197,11 @@ export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke =
     if (q.dx) g.translate(q.dx, 0); q.dahinter?.(g, p); g.save(); if (Math.abs(q.dreh) > 0.6) { if (!q.davor || q.unten > 0) schatten(q.dreh > 0 ? 300 : -300, 300 * Math.min(1, Math.abs(q.dreh))); } else if (!q.dahinter) schatten(0, 175 - hoch * 0.8);
     g.translate(0, -hoch - (q.unten || 0)); if (q.dreh) g.rotate(q.dreh); q.hinten?.(m); danach = () => { g.restore(); q.davor?.(g, p); };
     if (q.stuhl) { m.linie(bunt, 30, [-150, -350], [-140, -118], [58, -118]); m.linie(bunt, 22, [-128, -118], [-142, 0]); m.linie(bunt, 22, [44, -118], [54, 0]); }
-    const seitlich = q.lauf || q.stuhl, dicke = 48 + 30 * k, oben = q.nackt ? p.haut : p.oben, saum = q.nackt ? p.haut : p.oben2;
+    const seitlich = q.lauf || q.stuhl, dicke = 48 + 30 * k, oben = q.nackt ? p.haut : p.oben, aermel = q.nackt ? p.haut : p.aermel || p.oben, saum = q.nackt ? p.haut : p.saum || p.oben2;
     const arm = i => {
       const s = [H[0] + (i ? 1 : -1) * (seitlich ? 16 : 56 + 12 * k), H[1] + 32], h = reicht(s, q.haende[i], ARM * 2 - 4), e = seitlich ? knick(s, h, ARM, ARM, 1) : ellbogen(s, h, i ? 1 : -1);
       if (ding && i && !q.vorArm) ding(h[0] + 34, h[1] - 60, 190); // hinter der Hand, damit sie ihn greift
-      hand(m, p, h, q.finger && i, [h[0] - e[0], h[1] - e[1]]); m.linie(oben, dicke, s, e, [mische(e[0], h[0], 0.8), mische(e[1], h[1], 0.8)]);
+      hand(m, p, h, q.finger && i, [h[0] - e[0], h[1] - e[1]]); m.linie(aermel, dicke, s, e, [mische(e[0], h[0], 0.8), mische(e[1], h[1], 0.8)]);
       m.innen(g => { g.strokeStyle = saum; g.lineWidth = 9; const w = Math.atan2(h[1] - e[1], h[0] - e[0]) + Math.PI / 2, cx = mische(e[0], h[0], 0.8), cy = mische(e[1], h[1], 0.8), b = dicke / 2 - 7; g.beginPath(); g.moveTo(cx - Math.cos(w) * b, cy - Math.sin(w) * b); g.lineTo(cx + Math.cos(w) * b, cy + Math.sin(w) * b); g.stroke(); }); // Bündchen
     };
     const dreh = (q.kopf || 0) + 0.03 * Math.sin(t * 9) * laut, vorn = q.vorn ?? ['erschrickt', 'denkt', 'handy', 'fluestert'].includes(pose);
@@ -215,10 +219,18 @@ export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke =
     const rumpf = g => { g.moveTo(H[0] - b + 14, H[1] + 14); g.quadraticCurveTo(H[0], H[1] - 6, H[0] + b - 14, H[1] + 14); g.lineTo(U[0] + ub - 10, U[1] + 8); g.lineTo(U[0] - ub + 10, U[1] + 8); g.closePath(); };
     m.form(oben, rumpf, 26);
     if (['robe', 'kittel', 'fell'].includes(art)) m.form(oben, g => { g.moveTo(U[0] - ub + 4, U[1] - 20); g.lineTo(U[0] + ub - 4, U[1] - 20); const u = art === 'robe' ? 190 : 88; g.lineTo(U[0] + ub + 22, U[1] + u); if (art === 'fell') for (let i = 1; i < 6; i++) g.lineTo(U[0] + ub + 22 - i * (ub * 2 + 44) / 6, U[1] + u - (i % 2 ? 30 : 0)); g.lineTo(U[0] - ub - 22, U[1] + u); g.closePath(); }, 10);
+    if (['mieder', 'wams'].includes(art)) { // alte Zeit: langer Rock oder kurzer Wams, beides schwingt mit den Beinen mit
+      const rock = art === 'mieder', lang = rock ? 158 : 46, weit = rock ? 74 : 26, schw = klemm((q.fuesse[0][0] + q.fuesse[1][0]) * 0.18, -46, 46) + 14 * Math.sin(t * 6), y0 = my(0.8), y1 = U[1] + lang;
+      m.form(rock ? p.rock : p.oben, g => { g.moveTo(U[0] - ub + 6, y0); g.lineTo(U[0] + ub - 6, y0); g.quadraticCurveTo(U[0] + ub + weit * 0.45, U[1] + lang * 0.3, U[0] + ub + weit + schw, y1); g.quadraticCurveTo(U[0] + schw, y1 + 26, U[0] - ub - weit + schw, y1); g.quadraticCurveTo(U[0] - ub - weit * 0.45, U[1] + lang * 0.3, U[0] - ub + 6, y0); g.closePath(); }, 8);
+      m.innen(g => { g.strokeStyle = 'rgba(30,12,8,.34)'; g.lineWidth = 5; if (rock) for (const z of [-0.66, -0.3, 0.08, 0.44, 0.74]) { g.beginPath(); g.moveTo(U[0] + z * ub, y0 + 16); g.quadraticCurveTo(U[0] + z * (ub + 26), U[1] + lang * 0.4, U[0] + z * (ub + weit) + schw, y1 + 4); g.stroke(); } g.fillStyle = 'rgba(30,8,20,.2)'; g.beginPath(); g.moveTo(U[0] + ub * 0.5, y0 + 6); g.lineTo(U[0] + ub - 4, y0 + 6); g.lineTo(U[0] + ub + weit - 6 + schw, y1 - 2); g.lineTo(U[0] + ub * 0.7 + schw, y1 + 8); g.closePath(); g.fill(); });
+      m.linie('#4a2c1c', 16, [U[0] - ub + 2, y0], [U[0] + ub - 2, y0]); if (rock) m.form('#8a5a34', g => { g.moveTo(U[0] + 30, y0 + 6); g.quadraticCurveTo(U[0] + 14, y0 + 62, U[0] + 36, y0 + 64); g.quadraticCurveTo(U[0] + 60, y0 + 60, U[0] + 44, y0 + 6); g.closePath(); }); // Gürtel mit Beutel
+    }
     m.innen(g => {
       g.strokeStyle = p.oben2; g.fillStyle = p.oben2; g.lineCap = 'round'; const kragen = (f, d = 14) => { g.strokeStyle = f; g.lineWidth = d; g.beginPath(); g.ellipse(H[0] + v * 0.5, H[1] + 4, 36, 18, 0, 0.1, Math.PI - 0.1); g.stroke(); }, zug = (d, ...pt) => { g.lineWidth = d; g.beginPath(); g.moveTo(...pt[0]); for (const e of pt.slice(1)) g.lineTo(...e); g.stroke(); }, knoepfe = (f, n = 4) => { g.fillStyle = f; for (let i = 0; i < n; i++) { const z = 0.28 + i * 0.2; g.beginPath(); g.arc(mx(z) + v, my(z), 6, 0, 7); g.fill(); } };
       const clip = () => { g.save(); g.beginPath(); rumpf(g); g.clip(); };
       if (art === 'haut') return;
+      if (art === 'mieder') { g.fillStyle = '#2c1a16'; g.beginPath(); g.moveTo(H[0] - 25 + v, H[1] + 6); g.lineTo(H[0] + 25 + v, H[1] + 6); g.lineTo(mx(0.76) + 17 + v, my(0.76)); g.lineTo(mx(0.76) - 17 + v, my(0.76)); g.closePath(); g.fill(); g.strokeStyle = '#f0e4c8'; for (let i = 0; i < 4; i++) { const z = 0.2 + i * 0.15; zug(4, [mx(z) - 17 + v, my(z)], [mx(z) + 17 + v, my(z + 0.1)]); zug(4, [mx(z) + 17 + v, my(z)], [mx(z) - 17 + v, my(z + 0.1)]); } kragen('#f0e4c8', 12); return; }
+      if (art === 'wams') { zug(5, [mx(0.05) + v, my(0.08)], [mx(0.76) + v, my(0.76)]); g.strokeStyle = '#f0e4c8'; for (let i = 0; i < 4; i++) zug(4, [mx(0.16 + i * 0.16) - 11 + v, my(0.16 + i * 0.16)], [mx(0.16 + i * 0.16) + 11 + v, my(0.16 + i * 0.16)]); kragen('#f0e4c8', 12); return; }
       if (art === 'pulli') {
         zug(12, [U[0] - ub + 8, U[1] + 8], [U[0] + ub - 8, U[1] + 8]); // Bund
         zug(7, [mx(0.95) - 32 + v, U[1] - 14], [mx(0.7) - 22 + v, U[1] - 62], [mx(0.7) + 22 + v, U[1] - 62], [mx(0.95) + 32 + v, U[1] - 14]); kragen(p.oben2); // Tasche, Kapuze

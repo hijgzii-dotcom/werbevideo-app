@@ -8,6 +8,11 @@ import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
 import { gestalteTypo, zeichneTypo, ladeSchriftTypo } from './typo.js';
 import { gestalteComic, zeichneComic } from './comic.js';
+import { gestalteChronik, zeichneChronik, ladeChronik, ladeSchriftChronik } from './chronik.js';
+import { gestalteFarbrausch, zeichneFarbrausch, ladeFarbrausch } from './farbrausch.js';
+import { gestalteSchritte, zeichneSchritte, ladeSchritte } from './schritte.js';
+import { gestaltePov, zeichnePov, ladePov } from './pov.js';
+import { gestalteStrich, zeichneStrich, ladeStrich } from './strich.js';
 import { gestalteBuehne, zeichneBuehne, ladeBuehne, kannBuehne } from './buehne.js';
 import { gestalteLeucht, zeichneLeucht, ladeLeucht } from './leucht.js';
 import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
@@ -22,11 +27,17 @@ const STILE = {
   comic: { gestalte: gestalteComic, zeichne: zeichneComic, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) },
   power: { gestalte, zeichne: zeichnePower, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) },
   typo: { gestalte: gestalteTypo, zeichne: zeichneTypo, schrift: ladeSchriftTypo, bilder: p => ladePower(p.szenen.map(s => ({ bild: { icons: s.zeichen } }))) },
+  chronik: { gestalte: gestalteChronik, zeichne: zeichneChronik, schrift: ladeSchriftChronik, bilder: ladeChronik },
+  farbrausch: { gestalte: gestalteFarbrausch, zeichne: zeichneFarbrausch, schrift: ladeSchrift, bilder: ladeFarbrausch },
+  schritte: { gestalte: gestalteSchritte, zeichne: zeichneSchritte, schrift: ladeSchrift, bilder: ladeSchritte },
+  pov: { gestalte: gestaltePov, zeichne: zeichnePov, schrift: ladeSchrift, bilder: ladePov },
+  strich: { gestalte: gestalteStrich, zeichne: zeichneStrich, schrift: ladeSchrift, bilder: ladeStrich },
   buehne: { gestalte: gestalteBuehne, zeichne: zeichneBuehne, schrift: ladeSchrift, bilder: ladeBuehne },
   leucht: { gestalte: gestalteLeucht, zeichne: zeichneLeucht, schrift: ladeSchrift, bilder: ladeLeucht },
   neon: { gestalte: gestalteNeon, zeichne: zeichneNeon, schrift: ladeSchrift, bilder: ladeNeon },
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
 };
+const OHNE_3D = { buehne: 'neon', pov: 'comic' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
 export const imTakt = stil => stil in STILE; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
@@ -70,7 +81,7 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   if (takt.drop > plan.dauer - 2) takt.drop = null;
   const puls = new Float32Array(plan.huelle.length); let j = -1;
   for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
-  return (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  return (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
 function aufTakt(t, { schlaege }) {
@@ -204,7 +215,7 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
 const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {
-  if (skript.stil === 'buehne' && !kannBuehne()) skript = { ...skript, stil: 'neon' }; // Handys ohne 3D-Grafik bekommen den ähnlichsten Stil
+  if (OHNE_3D[skript.stil] && !kannBuehne()) skript = { ...skript, stil: OHNE_3D[skript.stil] }; // Handys ohne 3D-Grafik bekommen den ähnlichsten Stil
   const power = imTakt(skript.stil), saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
   if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
   melde('Stimme wird vorbereitet …');
@@ -215,8 +226,8 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   if (power) await STILE[skript.stil].schrift(); // Zeilenumbruch braucht die echte Schrift
   try { return await baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch); }
   catch (e) { // Handy nimmt der App die 3D-Grafik weg (zum Beispiel im Hintergrund): Stimme behalten, im ähnlichsten Stil neu malen
-    if (skript.stil !== 'buehne' || abbruch?.aborted) throw e; console.warn('3D-Bühne abgebrochen', e); melde('3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „Neon“ gebaut …');
-    return baueBilder({ ...skript, stil: 'neon' }, saetze, { ton, rate, laute, musik, wer }, melde, abbruch);
+    if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${skript.stil === 'pov' ? 'Comic' : 'Neon'}“ gebaut …`);
+    return baueBilder({ ...skript, stil: OHNE_3D[skript.stil] }, saetze, { ton, rate, laute, musik, wer }, melde, abbruch);
   }
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
