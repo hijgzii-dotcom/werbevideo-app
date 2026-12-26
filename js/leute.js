@@ -64,7 +64,7 @@ export const liegt = pose => pose === 'liegestuetz' || pose === 'zittert' || pos
 
 // ---------- Formen sammeln und zeichnen: weißer Rand um die ganze Figur wie bei einem Aufkleber, dunkle Linie um jedes Teil
 // Der Comic-Stil malt ohne weißen Rand und mit Licht: oben links hell, unten rechts dunkel, damit alles rund wirkt.
-export const malart = { rand: true, weich: false, kontur: true }; // kontur false = nur eine zarte Kante statt der schwarzen Linie
+export const malart = { rand: true, weich: false, kontur: true, figur: null }; // figur = andere Zeichenart für Personen, kontur false = nur eine zarte Kante statt der schwarzen Linie
 const umriss = weg => {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const pt = (x, y) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); };
   weg({ moveTo: pt, lineTo: pt, quadraticCurveTo: (q, r, x, y) => { pt(q, r); pt(x, y); }, bezierCurveTo: (q, r, v, w, x, y) => { pt(q, r); pt(v, w); pt(x, y); }, ellipse: (x, y, rx, ry) => { pt(x - rx, y - ry); pt(x + rx, y + ry); }, arc: (x, y, r) => { pt(x - r, y - r); pt(x + r, y + r); }, rect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, roundRect: (x, y, w, h) => { pt(x, y); pt(x + w, y + h); }, closePath() {} });
@@ -187,6 +187,7 @@ function hand(m, p, h, finger, nach) { m.form(p.haut, kreis(h[0], h[1], 24)); if
 
 // ding(x, y, gr) malt den Gegenstand in der Hand
 export function maleMensch(g, person, t, x, y, zoom, pose, { laut = 0, staerke = 2, ding = null, bunt = ROT, u = 2 } = {}) {
+  if (malart.figur?.(g, person, t, x, y, zoom, pose, { laut, ding, u })) return;
   const p = person, k = klemm(staerke / 10), m = mappe(g); let danach = null; zoom *= p.klein || 1;
   g.save(); g.translate(x, y); g.scale(zoom, zoom);
   const schatten = (mx, b) => { g.save(); g.globalAlpha *= 0.22; g.fillStyle = '#000'; g.beginPath(); g.ellipse(mx, 12, b, 22, 0, 0, 7); g.fill(); g.restore(); };
