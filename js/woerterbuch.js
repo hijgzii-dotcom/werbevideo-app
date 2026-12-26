@@ -39,7 +39,7 @@ export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
 💍|earring bracelet jewelry necklace|ohrring armband schmuck halskette
 👛|wallet purse|geldbeutel portemonnaie brieftasche
 👖|belt pocket zipper|gürtel hosentasche reißverschluss
-👕|sleeve collar button shirt sweater cotton|ärmel kragen knopf hemd pullover baumwolle
+👕|sleeve collar shirt sweater cotton|ärmel kragen knopf hemd pullover baumwolle
 👟|shoelace sneaker sole|schnürsenkel turnschuh sohle
 👠|heel heels|absatz stöckelschuh
 🦶|ankle foot|knöchel ferse fußsohle
