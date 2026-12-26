@@ -6,6 +6,7 @@ import { INTER, ansichten, textBreite, setzeTitel, maleTitel, lade3d, zahlText, 
 import { alsLinie, linienbild, linienVon } from './linienbild.js';
 import { werkstatt, lichtsatz } from './puppen.js';
 import { dinge, gebaut } from './requisiten.js';
+import { ladeSchriftComic3d } from './comic3d.js';
 
 const VOR = 0.3, NACH = 0.26, ABSTAND = 12, BLICK = 16.5, TON = [['#0fb5a6', '#5dfbe6'], ['#e07a10', '#ffc83d'], ['#c51d3f', '#ff7a8c'], ['#1f5df0', '#7cc4ff'], ['#1c9a45', '#8dff9d'], ['#8a2be0', '#d9a2ff']]; // Licht der Rückwand, helle Farbe für Schrift und Kanten
 const MENSCH = /^[\u{1F645}-\u{1F64F}\u{1F6B6}\u{1F9CD}-\u{1F9CF}\u{1F926}\u{1F930}-\u{1F93E}\u{1F937}\u{1F3C3}-\u{1F3CC}\u{1F57A}\u{1F483}\u{1F466}-\u{1F487}\u{1F9D1}-\u{1F9DF}]/u; // Menschen bleiben flacher, sonst verzieht die Wölbung das Gesicht
@@ -127,7 +128,8 @@ function nein(x, s, u) { if (!x) return; const p = u - Math.max(0.35, (s.stoesse
 
 // ---------- Welt aufbauen
 export async function ladeBuehne(plan) {
-  T ||= await import('./lib/three-auswahl-2.min.mjs');
+  T ||= await import('./lib/three-auswahl-2.min.mjs'); await ladeSchriftComic3d().catch(() => {}); // Schrift auf den gebauten Dingen
+ 
   const alle = plan.szenen.flatMap(s => [...s.zeichen, ...(s.wahlBild || [])]).filter(Boolean), symbole = await lade3d(alle);
   if (r3) { r3.dispose(); r3.forceContextLoss(); } // der Speicher vom letzten Video wird frei
   const leinwand = flaeche(W, H); r3 = new T.WebGLRenderer({ canvas: leinwand, alpha: true, antialias: true, powerPreference: 'high-performance' }); r3.setSize(W, H, false); r3.autoClear = false; r3.setClearColor(0, 0);
