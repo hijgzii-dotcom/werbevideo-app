@@ -56,11 +56,11 @@ const FORM = {
   welt(g, s, u, t, b, d) { setzeSaat(s.wer); setzeWer(s.nr); WELT[s.gemalt](g, u, t, klemm(u / d)); tiefe(g, s.gemalt, t, s.wer + s.nr); },
 };
 
-// ---------- Das eine Wort kehrt die Farben hinter sich um. Ein weicher dunkler Schein darunter hält es auch auf mittleren Tönen lesbar
+// ---------- Das eine Wort kehrt die Farben hinter sich um. Der dunkle Rand hält es auch auf Mond, Segel und Neonrohr lesbar
 const messer = flaeche(8, 8).getContext('2d'), breit = s => { messer.font = '800 100px WvaRubik'; return messer.measureText(s).width / 100; };
 function wort(g, s, t) {
   const w = s.gross.findLast(x => t >= x.start - 0.04); if (!w) return; const u = t - w.start + 0.04, gr = Math.min(w.betont ? 236 : 200, 930 / breit(w.text)) * (s.form === 'zahl' ? 0.7 : 1), y = s.form === 'zahl' ? 1330 : MITTE, z = mische(1.08, 1, aus(u / 0.1)) + 0.02 * klemm(u / 0.8);
-  g.save(); g.translate(W / 2, y); g.scale(z, z); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.shadowColor = 'rgba(14,0,50,.75)'; g.shadowBlur = 40; g.fillStyle = 'rgba(14,0,50,.2)'; g.fillText(w.text, 0, gr * 0.35); g.restore(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff3c4'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.72; g.fillText(w.text, 0, gr * 0.35); g.restore();
+  g.save(); g.translate(W / 2, y); g.scale(z, z); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.shadowColor = 'rgba(14,0,50,.75)'; g.shadowBlur = 40; g.strokeStyle = 'rgba(24,4,78,.82)'; g.lineJoin = 'round'; g.lineWidth = gr * 0.1; g.strokeText(w.text, 0, gr * 0.35); g.restore(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff3c4'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.86; g.fillText(w.text, 0, gr * 0.35); g.restore();
 }
 function szene(g, plan, s, t, b) {
   const u = t - s.start + 0.08, d = s.ende - s.start; g.save(); const st = s.stoesse.reduce((m, z) => Math.max(m, t >= z ? Math.exp(-(t - z) * 6) : 0), 0), z = 1 + 0.05 * klemm(u / d) + 0.02 * st; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); s.stoss = st; FORM[s.form](g, s, u, t, b, d); g.restore();
@@ -68,13 +68,14 @@ function szene(g, plan, s, t, b) {
   if (plan.stumm) { s.mitlesen ||= setzeTitel(s.woerter, 880, 230, 64, 800); maleTitel(g, s.mitlesen, 1430, t, { text: '#e9e4ff', laut: '#fff3c4' }, { art: 'steig', schatten: 'rgba(10,0,40,.9)' }); } // ein einzelnes Wort versteht ohne Stimme keiner
 }
 
+const STIMMUNG = new Set(['meer', 'berg', 'wald', 'weltall', 'hoehle', 'wach', 'bahn', 'park']); // Welten, die nur zum Gefühl eines Satzes passen
 export function gestalteFarbrausch(plan) {
   ansichten(plan); let welt = plan.saat; const benutzt = []; let dingeAmStueck = 0; const voll = new Set(['uhr', 'gegen', 'kette', 'zahl', 'wahl']);
   plan.szenen.forEach((s, i) => {
     // Gegenstände, die der Satz wirklich nennt, stehen in einer Landschaft. Alles andere wird eine gemalte Welt
-    const b = s.bild || {}, mensch = !b.art || ['figur', 'mit', 'gedanke', 'innen', 'liste'].includes(b.art) && !s.not && !dinge(s.satz, s.sprache).some(x => x.icon === s.zeichen[0]), gemalt = weltPasst(s.satz);
+    const b = s.bild || {}, benannt = dinge(s.satz, s.sprache).some(x => x.icon === s.zeichen[0]), mensch = !b.art || ['figur', 'mit', 'gedanke', 'innen', 'liste'].includes(b.art) && !s.not && !benannt, passend = weltPasst(s.satz), gemalt = benannt && (!i || STIMMUNG.has(passend)) ? null : passend; // „allein in einem Haus“: Das Haus schlägt das Schiff im Sturm
     // Zwei Ketten hintereinander sehen gleich aus: Die zweite zeigt nur ihr wichtigstes Ding
-    if (s.ansicht === 'kette' && plan.szenen[i - 1]?.form === 'kette') { s.ansicht = 'ding'; s.zeichen = s.zeichen.slice(0, 1); } s.form = voll.has(s.ansicht) ? s.ansicht : s.ansicht === 'kurve' ? 'flug' : s.ansicht === 'frage' ? (i % 2 ? 'gesicht' : 'welt') : b.art === 'gruppe' ? 'gruppe' : mensch || !s.zeichen.length || (gemalt && !benutzt.slice(-3).includes(gemalt) || dingeAmStueck > 2) && !s.nein ? 'welt' : 'ding'; dingeAmStueck = s.form === 'ding' ? dingeAmStueck + 1 : 0; s.wer = plan.saat; s.welt = welt; if (s.form === 'ding') welt++;
+    if (s.ansicht === 'kette' && plan.szenen[i - 1]?.form === 'kette') { s.ansicht = 'ding'; s.zeichen = s.zeichen.slice(0, 1); } s.form = voll.has(s.ansicht) ? s.ansicht : s.ansicht === 'kurve' ? 'flug' : s.ansicht === 'frage' ? (i % 2 ? 'gesicht' : 'welt') : b.art === 'gruppe' ? 'gruppe' : mensch || !s.zeichen.length || (gemalt && !benutzt.slice(-3).includes(gemalt) || dingeAmStueck > (benannt ? 4 : 2)) && !s.nein ? 'welt' : 'ding'; dingeAmStueck = s.form === 'ding' ? dingeAmStueck + 1 : 0; s.wer = plan.saat; s.welt = welt; if (s.form === 'ding') welt++;
     if (s.form === 'welt') { s.gemalt = weltFuer(s.satz, benutzt, plan.saat); if (s.gemalt === 'bahn') s.form = 'gruppe'; } benutzt.push(s.form === 'gruppe' || s.form === 'gesicht' ? 'bahn' : s.gemalt || s.form);
     // sehr kurze Wörter bleiben mit dem nächsten zusammen, sonst flackert es
     s.gross = []; for (const [k, w] of s.woerter.entries()) { const text = w.wort.toUpperCase().replace(/[“”"„.,;:—–]/g, ''), l = s.gross.at(-1); if (!text) continue; const kurz = l && !l.betont && l.text.length <= 4 && w.start - l.start < 0.24 && l.text.length + text.length <= 9; if (kurz) { l.text += ` ${text}`; l.betont ||= w.betont; } else s.gross.push({ text, start: k ? w.start : Math.min(w.start, s.start + 0.02), betont: w.betont }); }

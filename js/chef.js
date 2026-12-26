@@ -24,8 +24,14 @@ spass = würde man es weitererzählen? (nur Fakten = 3, eine freche Zeile = 5, m
 ende = will man antworten? (nur „folge mir“ = 2, eine Frage = 5, eine Frage, über die sich zwei Freunde streiten = 8)
 Antworte exakt so: {"zeilen":[{"nr":1,"urteil":"gut","neu":""},{"nr":2,"urteil":"sprung","neu":"..."}, ...],"noten":{"anfang":6,"verstanden":7,"spass":4,"ende":5}}`;
 
+// „Is it the mouth or the brain?“ „Choose: Mouth or Brain?“ Zweimal dieselbe Frage am Schluss: Die erste fliegt raus.
+export const ohneDoppelfrage = szenen => szenen.filter((s, i) => {
+  const n = szenen[i + 1]; if (i < szenen.length - 4 || !n || [s, n].some(x => x.stimme === 'frage' || !/\?/.test(x.text))) return true;
+  const a = stichworte(ohneStern(s.text)), b = stichworte(ohneStern(n.text)); return !(a.length > 1 && a.every(w => b.includes(w)));
+});
 // Fragen, umsetzen, melden. Fällt die KI aus, bleibt der Text, wie er ist, und chef ist null.
 export async function chefPruefung({ szenen, thema, sprache, art, quelltext = '', mindestens, frage, neueBilder }, melde) {
+  szenen = ohneDoppelfrage(szenen);
   try {
     melde('Der Chef-Prüfer liest den fertigen Text …');
     const u = chefUrteil(szenen, (await frage(chefPrompt(szenen, thema, sprache, art))).daten, { sprache, quelltext, mindestens, art });
