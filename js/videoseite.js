@@ -285,7 +285,7 @@ function zeigeFertig(entwurf, blob) {
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
   if (power) { // gleicher Text, anderer Unterstil
-    const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil]}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
+    const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil] || 'ein früherer'}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
     karte.append(l, knopf('gross zweit', 'Dasselbe Video in diesem Stil bauen', () => uebernimm(skript.variante || 0, wahl.value)));
   }
   inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
