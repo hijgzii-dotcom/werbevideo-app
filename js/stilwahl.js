@@ -3,7 +3,7 @@ import { ladeEinstellungen } from './speicher.js';
 import { kannBuehne } from './buehne.js';
 
 export const STIL_NAMEN = {
-  comic: 'Comic (Szenen mit Figuren)', pov: 'Ich-Sicht (3D, durch deine Augen)', chronik: 'Chronik (alte Zeit, Pergament und Karten)',
+  comic: 'Comic (3D-Figuren wie im Trickfilm)', pov: 'Ich-Sicht (3D, durch deine Augen)', chronik: 'Chronik (alte Zeit, Pergament und Karten)',
   strich: 'Plakat (Strichmännchen in kräftigen Farben)', farbrausch: 'Wort über Bild (Riesenwort, violett und blau)', leucht: 'Leucht (weiße Zeichen auf Schwarz)', schritte: 'Schritt für Schritt (Karten in Grün und Rot)',
   buehne: '3D-Bühne (Kamera fliegt durch echtes 3D)', neon: 'Neon (glänzende Dinge, bunte Lichter)', schlicht: 'Schlicht (viel Platz, klare Schrift)', typo: 'Typo (fliegende Riesenwörter)', power: 'Power (Figuren mit riesiger Schrift)',
 };

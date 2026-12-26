@@ -8,6 +8,7 @@ import { zerlege, saetzeVon, gewicht } from './sprechtext.js';
 import { gestalte, zeichnePower, ladePower, ladeSchriftPower } from './power.js';
 import { gestalteTypo, zeichneTypo, ladeSchriftTypo } from './typo.js';
 import { gestalteComic, zeichneComic } from './comic.js';
+import { gestalteComic3d, zeichneComic3d, ladeComic3d, ladeSchriftComic3d } from './comic3d.js';
 import { gestalteChronik, zeichneChronik, ladeChronik, ladeSchriftChronik } from './chronik.js';
 import { gestalteFarbrausch, zeichneFarbrausch, ladeFarbrausch } from './farbrausch.js';
 import { gestalteSchritte, zeichneSchritte, ladeSchritte } from './schritte.js';
@@ -24,7 +25,8 @@ import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatA
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
 // Die Stile im Takt: gestalte = Szenen aufteilen, zeichne = ein Bild malen, schrift und bilder = was vorher geladen wird
 const STILE = {
-  comic: { gestalte: gestalteComic, zeichne: zeichneComic, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) },
+  comic: { gestalte: gestalteComic3d, zeichne: zeichneComic3d, schrift: ladeSchriftComic3d, bilder: ladeComic3d },
+  comic2d: { gestalte: gestalteComic, zeichne: zeichneComic, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) }, // nur für Geräte ohne 3D-Grafik
   power: { gestalte, zeichne: zeichnePower, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) },
   typo: { gestalte: gestalteTypo, zeichne: zeichneTypo, schrift: ladeSchriftTypo, bilder: p => ladePower(p.szenen.map(s => ({ bild: { icons: s.zeichen } }))) },
   chronik: { gestalte: gestalteChronik, zeichne: zeichneChronik, schrift: ladeSchriftChronik, bilder: ladeChronik },
@@ -37,7 +39,7 @@ const STILE = {
   neon: { gestalte: gestalteNeon, zeichne: zeichneNeon, schrift: ladeSchrift, bilder: ladeNeon },
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
 };
-const OHNE_3D = { buehne: 'neon', pov: 'comic' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
+const OHNE_3D = { buehne: 'neon', pov: 'comic2d', comic: 'comic2d' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
 export const imTakt = stil => stil in STILE; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
@@ -226,7 +228,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   if (power) await STILE[skript.stil].schrift(); // Zeilenumbruch braucht die echte Schrift
   try { return await baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch); }
   catch (e) { // Handy nimmt der App die 3D-Grafik weg (zum Beispiel im Hintergrund): Stimme behalten, im ähnlichsten Stil neu malen
-    if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${skript.stil === 'pov' ? 'Comic' : 'Neon'}“ gebaut …`);
+    if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${OHNE_3D[skript.stil] === 'neon' ? 'Neon' : 'Comic, flach gezeichnet'}“ gebaut …`);
     return baueBilder({ ...skript, stil: OHNE_3D[skript.stil] }, saetze, { ton, rate, laute, musik, wer }, melde, abbruch);
   }
 }

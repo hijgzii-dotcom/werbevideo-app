@@ -3,9 +3,9 @@ import { klemm, aus, mische, streu, flaeche } from './bewegung.js';
 import { gelenke, liegt } from './leute.js';
 
 const M = 0.0031; // Bildpunkte der gezeichneten Haltungen in Meter
-export function baukasten(T) {
+export function baukasten(T, { stoff = null, ohneRand = false } = {}) { // der Comic-Stil bringt sein eigenes Licht mit und braucht hinten keine Linien
   const stufen = (() => { const c = flaeche(8, 1), g = c.getContext('2d'); g.fillStyle = '#4a4a4a'; g.fillRect(0, 0, 4, 1); g.fillStyle = '#ffffff'; g.fillRect(4, 0, 4, 1); const x = new T.CanvasTexture(c); x.minFilter = x.magFilter = T.NearestFilter; x.generateMipmaps = false; return x; })();
-  const stoffe = new Map(), toon = f => { if (!stoffe.has(f)) stoffe.set(f, new T.MeshToonMaterial({ color: f, gradientMap: stufen })); return stoffe.get(f); };
+  const stoffe = new Map(), toon = stoff || (f => { if (!stoffe.has(f)) stoffe.set(f, new T.MeshToonMaterial({ color: f, gradientMap: stufen })); return stoffe.get(f); });
   // Außenlinie: dieselbe Form noch einmal von innen, auf dem Bildschirm überall gleich breit nach außen geschoben
   const kante = new T.MeshBasicMaterial({ color: '#0d0a12', side: T.BackSide }); kante.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glatt;').replace('#include <project_vertex>', '#include <project_vertex>\nvec2 raus = (normalMatrix * glatt).xy; float lang = length(raus); if (lang > 0.0001) raus /= lang; gl_Position.xy += raus * vec2(0.0092, 0.0052) * clamp(2.6 / gl_Position.w, 0.3, 1.0) * gl_Position.w;'); };
   function mitGlatt(geo) { // eine gemeinsame Richtung je Ecke, sonst reißt die Linie an Kanten auf
@@ -14,7 +14,7 @@ export function baukasten(T) {
   }
   const F = Object.fromEntries(Object.entries({ kiste: new T.BoxGeometry(1, 1, 1), kugel: new T.SphereGeometry(1, 24, 16), kappe: new T.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, 1.72), zyl: new T.CylinderGeometry(1, 1, 1, 22), kegel: new T.CylinderGeometry(0, 1, 1, 18), stumpf: new T.CylinderGeometry(0.72, 1, 1, 20), ring: new T.TorusGeometry(1, 0.16, 8, 30), reif: new T.TorusGeometry(1, 0.075, 6, 30), bogen: new T.TorusGeometry(1, 0.2, 6, 16, Math.PI) }).map(([k, g]) => [k, mitGlatt(g)]));
   const flach = new T.PlaneGeometry(1, 1);
-  const teil = (form, f, [x, y, z] = [0, 0, 0], gr = 1, { rot, rand = true } = {}) => { const g = new T.Mesh(F[form], toon(f)); g.position.set(x, y, z); Array.isArray(gr) ? g.scale.set(...gr) : g.scale.setScalar(gr); if (rot) g.rotation.set(...rot); if (rand) { const k = new T.Mesh(F[form], kante); g.add(k); } return g; };
+  const teil = (form, f, [x, y, z] = [0, 0, 0], gr = 1, { rot, rand = true } = {}) => { const g = new T.Mesh(F[form], toon(f)); g.position.set(x, y, z); Array.isArray(gr) ? g.scale.set(...gr) : g.scale.setScalar(gr); if (rot) g.rotation.set(...rot); if (rand && !ohneRand) { const k = new T.Mesh(F[form], kante); g.add(k); } return g; };
   const eben = (f, x, y, z, b, h, { rot, deck = 1 } = {}) => { const m = new T.Mesh(flach, new T.MeshBasicMaterial({ color: f, transparent: deck < 1, opacity: deck, depthWrite: deck === 1, side: T.DoubleSide })); m.position.set(x, y, z); m.scale.set(b, h, 1); if (rot) m.rotation.set(...rot); return m; };
   const oben = new T.Vector3(0, 1, 0), v1 = new T.Vector3();
   const setze = (m, a, b) => { v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v1.length() || 0.001; m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.y = l; m.quaternion.setFromUnitVectors(oben, v1.multiplyScalar(1 / l)); };

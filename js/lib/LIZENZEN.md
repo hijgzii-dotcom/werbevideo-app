@@ -5,12 +5,13 @@
 | mediabunny, @mediabunny/aac-encoder | MP4 bauen | MPL-2.0 | https://github.com/Vanilagy/mediabunny |
 | onnxruntime-web 1.18.0 | Stimme berechnen | MIT | https://github.com/microsoft/onnxruntime |
 | piper_phonemize | Text in Laute | MIT, enthält espeak-ng (GPL-3.0-or-later) | https://github.com/rhasspy/piper-phonemize, https://github.com/espeak-ng/espeak-ng |
-| three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl-2.min.mjs` gebündelt) | 3D-Bühne und Ich-Sicht | MIT | https://github.com/mrdoob/three.js |
+| three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl-2.min.mjs` gebündelt) | 3D-Bühne, Ich-Sicht und Comic | MIT | https://github.com/mrdoob/three.js |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
 | Anton (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/googlefonts/AntonFont |
 | Cinzel (Gewicht 900, nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/NDISCOVER/Cinzel |
 | IM Fell English Italic (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English |
+| M PLUS Rounded 1c (Gewicht 800, `mplus-rund-800.woff2`) | Schrift im Comic | OFL-1.1 | https://github.com/coz-m/MPLUS_FONTS |
 | DM Serif Display Italic | Schrift | OFL-1.1 | https://github.com/googlefonts/dm-fonts |
 
 Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
