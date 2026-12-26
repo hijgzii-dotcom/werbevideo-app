@@ -9,12 +9,13 @@ import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
 import { videoSprache } from './laender.js';
 import { auftrag, claudeLink, liesAntwort } from './claude.js';
+import { TON } from './tonwahl.js';
 import { holeMusik, merkeSong, vergissSong, songInfo, songDatei } from './musik.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const knopf = (cls, text, tun) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', tun); return b; };
 const box = document.querySelector('#videoseite'), inhalt = document.querySelector('#videoInhalt');
-const SPEICHER = 'wva-video-1', ADRESSE = './letztes-video.mp4', TON = './letzter-ton';
+const SPEICHER = 'wva-video-1', ADRESSE = './letztes-video.mp4', TON_ABLAGE = './letzter-ton';
 let lauf = null, url = null, nachFertig = () => {};
 
 // Das letzte Video bleibt auf dem Gerät, falls das Handy die App beim Wechsel zu TikTok schließt.
@@ -24,8 +25,8 @@ const loescheVideo = async () => { try { await (await caches.open(SPEICHER)).del
 
 // Die Aufnahme aus einer anderen App bleibt auch da, damit „Andere Farben" ohne neues Hochladen geht.
 let tonDatei = null;
-const merkeTon = async datei => { tonDatei = datei; try { await (await caches.open(SPEICHER)).put(TON, new Response(datei)); } catch { /* dann nur bis zum Schließen */ } };
-const holeTon = async () => { if (tonDatei) return tonDatei; try { return (tonDatei = await (await (await caches.open(SPEICHER)).match(TON))?.blob()); } catch { return null; } };
+const merkeTon = async datei => { tonDatei = datei; try { await (await caches.open(SPEICHER)).put(TON_ABLAGE, new Response(datei)); } catch { /* dann nur bis zum Schließen */ } };
+const holeTon = async () => { if (tonDatei) return tonDatei; try { return (tonDatei = await (await (await caches.open(SPEICHER)).match(TON_ABLAGE))?.blob()); } catch { return null; } };
 
 function oeffne(titel) {
   document.querySelector('#videoTitel').textContent = titel;
@@ -44,7 +45,7 @@ const dateiname = thema => `${thema.toLowerCase().replace(/ä/g, 'ae').replace(/
 async function arbeite(tun, nochmal, nurText = false) {
   if (lauf) return;
   const steuer = lauf = new AbortController(), schritte = el('ol', 'schritte'), karte = el('div', 'karte');
-  karte.append(schritte, el('p', 'klein-text abstand', `${inApp ? 'Du kannst die App verlassen oder den Bildschirm ausschalten, sie arbeitet weiter und meldet sich. Wisch sie nur nicht weg.' : `Lass die App offen, bis ${nurText ? 'der Text' : 'das Video'} fertig ist.`}${nurText ? ' Das dauert ungefähr 1 bis 3 Minuten.' : ' Beim ersten Mal werden ca. 110 MB geladen, am besten im WLAN.'}`));
+  karte.append(schritte, el('p', 'klein-text abstand', `${inApp ? 'Du kannst die App verlassen oder den Bildschirm ausschalten, sie arbeitet weiter und meldet sich. Wisch sie nur nicht weg.' : `Lass die App offen, bis ${nurText ? 'der Text' : 'das Video'} fertig ist.`}${nurText ? ' Das dauert ungefähr 1 bis 3 Minuten.' : ` Beim ersten Mal werden ${TON.stimme ? 'ca. 110 MB' : 'ein paar Megabyte'} geladen, am besten im WLAN.`}`));
   inhalt.replaceChildren(karte);
   // Prozentangaben überschreiben ihre eigene Zeile, statt die Liste zu füllen.
   let art = '', sagHandy = () => {};
@@ -62,18 +63,18 @@ async function arbeite(tun, nochmal, nurText = false) {
 
 const baue = entwurf => arbeite(async (melde, signal) => {
   await loescheVideo();
-  const eigen = entwurf.tonText && entwurf.tonText === sprechtext(entwurf.skript) ? await holeTon() : null;
-  const musik = imTakt(entwurf.skript.stil) ? await holeMusik(melde) : null;
+  const eigen = TON.stimme && entwurf.tonText && entwurf.tonText === sprechtext(entwurf.skript) ? await holeTon() : null;
+  const musik = TON.musik && imTakt(entwurf.skript.stil) ? await holeMusik(melde) : null;
   const v = await baueVideo(entwurf.skript, melde, signal, { musik, hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', videoart: t.art, idee: t.idee, hook: t.hook, punkte: t.punkte });
     entwurf.imLogbuch = true;
   }
   S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob); return 'Dein Video ist fertig. Tippe hier, um es anzusehen.';
-}, () => (entwurf.tonText ? frageNachTon(entwurf) : baue(entwurf)));
+}, () => (TON.stimme && entwurf.tonText ? frageNachTon(entwurf) : baue(entwurf)));
 
 // ---------- Stimme aus einer anderen App
 function tonFelder(entwurf) {
@@ -97,7 +98,7 @@ function frageNachTon(entwurf) {
     knopf('gross zweit', 'Ohne eigene Datei: Bot spricht selbst', () => { delete entwurf.tonText; S.speichereEntwurf(entwurf); baue(entwurf); }));
   inhalt.replaceChildren(karte); box.scrollTop = 0;
 }
-const mitDatei = () => S.ladeEinstellungen().stimmQuelle === 'datei';
+const mitDatei = () => TON.stimme && S.ladeEinstellungen().stimmQuelle === 'datei';
 
 export function machVideo(thema, fertig) {
   nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
@@ -241,6 +242,8 @@ function zeigeFertig(entwurf, blob) {
   if (wer) karte.append(el('p', 'klein-text abstand', `${entwurf.hinweis ? `${entwurf.hinweis} ` : ''}Gesprochen von ${wer}.`));
   else if (entwurf.stimme === 'datei') karte.append(el('p', 'klein-text abstand', 'Gesprochen mit deiner Tondatei.'));
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
+  if (entwurf.stimme === 'aus') karte.append(el('p', 'klein-text abstand', 'Stimme und Musik sind gerade ausgeschaltet. Du hörst nur die Geräusche zu den Bildern.'));
+  if (entwurf.geraeuscheFehlen) karte.append(el('p', 'achtung', `${entwurf.geraeuscheFehlen} Geräusche konnten nicht geladen werden. Prüfe dein Internet und tippe auf „Neu bauen“.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (skript.vonClaude) karte.append(el('p', skript.quellen.length ? 'klein-text abstand' : 'achtung', skript.quellen.length ? `Der Text ist von Claude. Der Bot hat ihn nicht selbst geprüft, öffne vor dem Posten mindestens eine Quelle unten.${skript.zahlen.length ? ` Achte auf diese Zahlen: ${skript.zahlen.join(', ')}.` : ''}` : 'Claude hat keine Quelle genannt. Prüfe den Text, bevor du ihn postest.'));
   if (skript.erfunden) karte.append(el('p', 'klein-text abstand', 'Diese Geschichte ist erfunden. Das steht auch im Text für den Beitrag, lass es dort stehen.'));
@@ -260,7 +263,7 @@ function zeigeFertig(entwurf, blob) {
     try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); }
     kopieren.textContent = 'Kopiert ✓'; setTimeout(() => { kopieren.textContent = 'Text kopieren'; }, 2000);
   });
-  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn Stimme und Text kommen von einer KI. '+ (entwurf.musik ? '' : 'Die Musik hat die App selbst erzeugt.')));
+  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn ' + (entwurf.stimme === 'aus' ? 'der Text kommt von einer KI. Die Geräusche sind frei nutzbar.' : `Stimme und Text kommen von einer KI.${entwurf.musik ? '' : ' Die Musik hat die App selbst erzeugt.'}`)));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
   const power = imTakt(skript.stil), felder = skript.szenen.map((s, i) => {
@@ -275,18 +278,18 @@ function zeigeFertig(entwurf, blob) {
     if (!szenen.length) return;
     merkeAenderungen(skript.szenen.map((s, i) => [s.text, felder[i].t.value]), skript.sprache);
     entwurf.skript = { ...skript, szenen, variante, ...(stil ? { stil } : {}) }; S.speichereEntwurf(entwurf); box.scrollTop = 0;
-    if (entwurf.tonText && entwurf.tonText !== sprechtext(entwurf.skript)) frageNachTon(entwurf); else baue(entwurf); // neuer Text braucht eine neue Aufnahme
+    if (TON.stimme && entwurf.tonText && entwurf.tonText !== sprechtext(entwurf.skript)) frageNachTon(entwurf); else baue(entwurf); // neuer Text braucht eine neue Aufnahme
   };
   aendern.append(el('p', 'klein-text abstand', power ? 'Wörter zwischen Sternchen, zum Beispiel *stark*, werden betont und groß gezeigt. Leere Texte lassen die Szene weg.' : 'Oben steht der Titel im Bild, darunter der gesprochene Text. Leere Texte lassen die Szene weg.'),
-    knopf('gross', 'Neu bauen', () => uebernimm(skript.variante || 0)), knopf('gross zweit', 'Andere Farben und Musik', () => uebernimm((skript.variante || 0) + 1)));
+    knopf('gross', 'Neu bauen', () => uebernimm(skript.variante || 0)), knopf('gross zweit', TON.musik ? 'Andere Farben und Musik' : 'Andere Farben', () => uebernimm((skript.variante || 0) + 1)));
 
   const stimme = el('details', 'karte'); stimme.append(el('summary', null, 'Andere Stimme nehmen (z. B. LuvVoice)'), ...tonFelder(entwurf));
-  if (!entwurf.tonText && reihenfolge(skript.sprache).filter(v => !v.reserve).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
+  if (TON.stimme && !entwurf.tonText && reihenfolge(skript.sprache).filter(v => !v.reserve).length > 1) aendern.append(knopf('gross zweit', 'Nächste Hauptstimme nehmen', () => { delete entwurf.hauptstimme; uebernimm(skript.variante || 0); }));
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
   if (power) { // gleicher Text, anderer Unterstil
     const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil] || 'ein früherer'}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
     karte.append(l, knopf('gross zweit', 'Dasselbe Video in diesem Stil bauen', () => uebernimm(skript.variante || 0, wahl.value)));
   }
-  inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power ? [musikKarte(entwurf)] : []), aendern, stimme, quellen);
+  inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power && TON.musik ? [musikKarte(entwurf)] : []), aendern, ...(TON.stimme ? [stimme] : []), quellen);
 }

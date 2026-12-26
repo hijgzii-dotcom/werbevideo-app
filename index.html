@@ -153,16 +153,17 @@
         <input id="anzahl-normal" type="number" min="0" max="10" step="1" inputmode="numeric"></label>
       <p class="klein-text">Empfehlung: höchstens 3. Viele fast gleiche KI-Videos stuft TikTok als Spam ein.</p>
       <fieldset class="stile"><legend>Stile für normale Videos</legend>
-        <label class="check"><input type="checkbox" value="erklaer"> Erklär- und Fakten-Videos (Grafik + Stimme, unbegrenzt)</label>
+        <label class="check"><input type="checkbox" value="erklaer"> Erklär- und Fakten-Videos (Grafik + Geräusche, unbegrenzt)</label>
         <label class="check"><input type="checkbox" value="grafik"> Grafik-Showreel und Typo-Animation (unten auswählen)</label>
         <label class="check"><input type="checkbox" value="kibild"> KI-Bilder animiert, z. B. Glas-Früchte (kommt noch)</label>
         <label class="check"><input type="checkbox" value="kiclip"> Echte KI-Videoclips (kommt noch)</label>
       </fieldset>
       <label>Art der Erklärvideos
         <select id="videoStil"><option value="wechsel">Der Bot wählt selbst, jedes Mal einen anderen (empfohlen)</option><option value="neon">Neon: glänzende Dinge und bunte Lichter</option><option value="farbrausch">Wort über Bild: Riesenwort auf Violett und Blau</option><option value="strich">Plakat: Strichmännchen in kräftigen Farben</option><option value="schlicht">Schlicht: viel Platz, klare Schrift</option><option value="leucht">Leucht: weiße Zeichen auf Schwarz</option><option value="schritte">Schritt für Schritt: Karten in Grün und Rot</option></select></label>
-      <label>Stimme für die Videos
+      <p class="klein-text">Zu jedem Bild spielt der Bot ein passendes Geräusch. Stimme und Musik sind gerade aus und kommen später wieder.</p>
+      <label data-nur-stimme>Stimme für die Videos
         <select id="stimmQuelle"><option value="auto">Automatisch: der Bot spricht selbst</option><option value="datei">Eigene Tondatei, z. B. von LuvVoice</option></select></label>
-      <div id="stimmenBereich">
+      <div id="stimmenBereich" data-nur-stimme>
         <p class="klein-text">Du musst nichts aussuchen: Der Bot nimmt von allein eine kostenlose Stimme mit Betonung. Ist sie für heute aufgebraucht, spricht die eingebaute Stimme.</p>
         <details id="stimmenWahl"><summary>Selbst Stimmen aussuchen (freiwillig)</summary>
         <h2 class="unter">Deine Hauptstimmen (bis zu 8)</h2>
@@ -196,12 +197,12 @@
       </div>
       <div id="googleBereich" class="versteckt">
         <h2 class="unter">Google (nur für deine eigenen Videos)</h2>
-        <p class="klein-text">Mit einem Schlüssel schreibt Google die Drehbücher und sucht Themen, auch wenn OpenRouter leer ist. Er spricht auch, wenn keine andere Stimme klappt.</p>
+        <p class="klein-text">Mit einem Schlüssel schreibt Google die Drehbücher und sucht Themen, auch wenn OpenRouter leer ist.</p>
         <label>Google-Schlüssel <a target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Schlüssel holen</a>
           <input id="k-google" type="password" autocomplete="off" placeholder="hier einfügen"></label>
-        <label>Stimme
+        <label data-nur-stimme>Stimme
           <select id="googleName"></select></label>
-        <button id="googleProbe" type="button" class="gross zweit">Stimme anhören</button>
+        <button id="googleProbe" data-nur-stimme type="button" class="gross zweit">Stimme anhören</button>
         <p class="hinweis" id="googleStatus"></p>
         <audio id="googleTon" class="versteckt" controls></audio>
       </div>
@@ -209,7 +210,7 @@
       <p class="hinweis" id="gespeichert"></p>
       <ul id="schluesselTest" class="liste"></ul>
       <details><summary>Was passiert mit meinen Daten?</summary>
-        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Google, Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Stimme von Hugging Face (mit einer anderen Stimme geht der gesprochene Text an deren Dienst: OpenRouter, Hugging Face, ElevenLabs oder Google) und die Bilder von jsDelivr. Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
+        <p>Die App hat keinen eigenen Server. Suchanfragen gehen direkt von deinem Gerät an Firecrawl oder Jina, die KI-Fragen direkt an Google, Groq, OpenRouter oder Mistral, jeweils mit deinem eigenen Schlüssel. Öffentliche Seiten (Google Trends, TikTok Shop USA) liest die App über Jina Reader. Creator Search Insights holt Apify, dorthin gehen nur die Sprache der Videos und dein Schlüssel. Screenshots aus Creator Search Insights gehen zum Lesen an OpenRouter. Für ein Video liest die App bei Wikipedia nach und lädt die Bilder von jsDelivr. Die Stimme ist gerade aus (ist sie an, kommt sie von Hugging Face oder von dem Dienst, den du aussuchst). Das Video selbst entsteht auf deinem Gerät und wird nirgends hochgeladen, bis du es teilst. Logbuch und Einstellungen liegen nur in diesem Browser.</p>
       </details>
     </div>
   </section>

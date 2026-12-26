@@ -19,6 +19,7 @@ import { gestalteLeucht, zeichneLeucht, ladeLeucht } from './leucht.js';
 import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
+import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
@@ -80,10 +81,10 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
     const ziel = ziele.find(z => z.start <= musik.takt.drop + 0.05);
     for (let k = 0; ziel && k < 3; k++) { takt = lege(Math.max(0, musik.takt.drop - plan.szenen[ziel.i].start)); plan = legeSzenen(skript, ton, rate, laute, takt); }
   }
-  if (takt.drop > plan.dauer - 2) takt.drop = null;
+  if (takt.drop > plan.dauer - 2 || (!TON.musik && !musik)) takt.drop = null; // ohne Musik gibt es keinen Drop
   const puls = new Float32Array(plan.huelle.length); let j = -1;
-  for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
-  return (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0 && TON.musik) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
+  return (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
 function aufTakt(t, { schlaege }) {
@@ -103,7 +104,7 @@ function legeSzenen(skript, ton, rate, laute, takt) {
     t += i < skript.szenen.length - 1 ? aufTakt(t + PAUSE_POWER - 0.16, takt) - t + 0.1 : PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
   });
   const dauer = Math.ceil((t + 0.9) * BPS) / BPS, huelle = new Float32Array(Math.ceil(dauer * BPS) + 1); szenen.at(-1).ende = dauer;
-  for (const s of stuecke) {
+  if (TON.stimme) for (const s of stuecke) {
     const w = rate / BPS, werte = Array.from({ length: Math.floor(s.ton.length / w) }, (_, i) => { let q = 0; for (let j = Math.floor(i * w); j < (i + 1) * w; j++) q += (s.ton[j] || 0) ** 2; return Math.sqrt(q / w); }), max = Math.max(0.01, ...werte);
     werte.forEach((v, i) => { const j = Math.round(s.zeit * BPS) + i; if (j >= 0 && j < huelle.length) huelle[j] = Math.max(huelle[j], v / max); });
   }
@@ -131,12 +132,12 @@ export async function mischeTon(plan, rate) {
   const ausgang = k.createDynamicsCompressor(); ausgang.threshold.value = -10; ausgang.ratio.value = 6; ausgang.attack.value = 0.003; ausgang.release.value = 0.15; ausgang.connect(k.destination);
   let spitze = 0.05; for (const s of plan.stuecke) for (let i = 0; i < s.ton.length; i += 4) spitze = Math.max(spitze, Math.abs(s.ton[i]));
   const stimme = k.createGain(); stimme.gain.value = 0.95 / spitze; stimme.connect(ausgang);
-  for (const s of plan.stuecke) { const b = k.createBuffer(1, s.ton.length, rate); b.copyToChannel(s.ton, 0); const q = k.createBufferSource(); q.buffer = b; q.connect(stimme); q.start(s.zeit); }
+  if (TON.stimme) for (const s of plan.stuecke) { const b = k.createBuffer(1, s.ton.length, rate); b.copyToChannel(s.ton, 0); const q = k.createBufferSource(); q.buffer = b; q.connect(stimme); q.start(s.zeit); }
 
   const musik = k.createGain(); musik.gain.setValueAtTime(0.0001, 0); musik.gain.linearRampToValueAtTime(0.16, 0.6); musik.gain.setValueAtTime(0.16, plan.dauer - 1); musik.gain.linearRampToValueAtTime(0.0001, plan.dauer); musik.connect(ausgang);
   const ton = (f, t, d, art, laut, ziel = musik) => { const o = k.createOscillator(), g = k.createGain(); o.type = art; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(laut, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(ziel); o.start(t); o.stop(t + d + 0.02); };
   const folge = AKKORDE[plan.saat % AKKORDE.length], schlag = 60 / (96 + plan.saat % 17);
-  for (let t = 0, n = 0; t < plan.dauer - 0.3; t += schlag / 2, n++) {
+  if (TON.musik) for (let t = 0, n = 0; t < plan.dauer - 0.3; t += schlag / 2, n++) {
     const akkord = folge[Math.floor(n / 8) % 4];
     ton(hz(akkord[[0, 1, 2, 1, 2, 0, 1, 2][n % 8]] + 12), t, 0.42, 'triangle', 0.32);
     if (n % 8 === 0) for (const x of akkord) ton(hz(x), t, schlag * 4, 'sine', 0.22);
@@ -203,6 +204,7 @@ export const sprechtext = skript => saetzeJe(skript).flat().map(s => sprechbar(s
 // datei: fertige Aufnahme aus einer anderen App.
 // Sonst zuerst die Hauptstimmen (Liste aus hauptstimmen.js), im Notfall google: { key, stimme }. Klappt es nirgends, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
 async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen = [], google, datei, melde, abbruch }) {
+  if (!TON.stimme) return { ton: stummeSaetze(gesprochen), rate: STUMM_RATE, laute: [], stimme: 'aus', hinweis: '' };
   if (datei) return { ...await tonAusDatei(datei, gesprochen), stimme: 'datei' };
   const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(s => sprechbar(s, skript.sprache)) : gesprochen;
   const optionen = { stimmen, art: power ? 'power' : 'ruhig', sprache: skript.sprache, melde, abbruch };
@@ -220,7 +222,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   if (OHNE_3D[skript.stil] && !kannBuehne()) skript = { ...skript, stil: OHNE_3D[skript.stil] }; // Handys ohne 3D-Grafik bekommen den ähnlichsten Stil
   const power = imTakt(skript.stil), saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
   if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
-  melde('Stimme wird vorbereitet …');
+  melde(TON.stimme ? 'Stimme wird vorbereitet …' : 'Szenen werden geplant …'); if (!TON.musik) musik = null;
   const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
   gestoppt.catch(() => {});
   const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
@@ -234,7 +236,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
   const power = imTakt(skript.stil), plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
-  melde('Bilder und Musik werden vorbereitet …');
+  melde(`Bilder und ${TON.musik ? 'Musik' : 'Geräusche'} werden vorbereitet …`);
   const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von } : {}), ...wer };
+  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
 }

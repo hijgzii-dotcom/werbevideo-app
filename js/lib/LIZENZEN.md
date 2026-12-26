@@ -14,6 +14,7 @@
 | M PLUS Rounded 1c (Gewicht 800, `mplus-rund-800.woff2`) | Schrift im Comic | OFL-1.1 | https://github.com/coz-m/MPLUS_FONTS |
 | DM Serif Display Italic | Schrift | OFL-1.1 | https://github.com/googlefonts/dm-fonts |
 | Rubik (Gewicht 800, `rubik-800.woff2`, © 2015 The Rubik Project Authors) | Schrift in „Wort über Bild“ | OFL-1.1 | https://github.com/googlefonts/rubik |
+| Geräusche in `klang1/` (227 kurze Aufnahmen, Liste mit jeder Quelle in `klang1/QUELLEN.md`) | Geräusche zu den Bildern | CC0-1.0 | https://github.com/karolpiczak/ESC-50 (nur die mit CC0 markierten Clips), https://github.com/wyzowl/sfx-kit, https://github.com/Robj1925/free-sfx-library (darin lavender-cc0-sounds, SoundKit von Soundza, Kenney, JingleScript) |
 | Tabler Icons (Auswahl in `js/linienbild.js`, © 2020-2026 Paweł Kuna) | Linienbilder | MIT, Text unten | https://github.com/tabler/tabler-icons |
 | Lucide (Auswahl in `js/linienbild.js`, © Lucide Icons and Contributors) | Linienbilder | ISC, Text unten | https://github.com/lucide-icons/lucide |
 

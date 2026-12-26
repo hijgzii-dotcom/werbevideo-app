@@ -1,5 +1,7 @@
 // Ton für den Stil „Power": kräftige Stimme, treibender Beat, Einschläge auf betonten Wörtern und Wischgeräusche.
-// Alles wird hier selbst erzeugt, dadurch gibt es keine fremden Musikrechte.
+// Beat und Einschläge werden hier selbst erzeugt, dadurch gibt es keine fremden Musikrechte. Die echten Geräusche kommen aus geraeusche.js.
+import { TON } from './tonwahl.js';
+import { hatGeraeusche, spieleGeraeusche } from './geraeusche.js';
 const RATE = 48000;
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 const FOLGEN = [[45, 45, 41, 43], [43, 43, 39, 41], [40, 43, 45, 38]]; // Grundtöne, je 1 Takt
@@ -30,7 +32,7 @@ export async function mischePower(plan, rate) {
   presse.threshold.value = -20; presse.ratio.value = 4; presse.attack.value = 0.004; presse.release.value = 0.09;
   rau.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.7) / Math.tanh(1.7)); rau.oversample = '2x'; stimme.gain.value = 0.92;
   hoch.connect(koerper).connect(biss).connect(presse).connect(rau).connect(stimme).connect(ausgang);
-  for (const s of plan.stuecke) { // jeder Satz gleich laut, egal mit welchem Gefühl gesprochen
+  if (!plan.stumm) for (const s of plan.stuecke) { // jeder Satz gleich laut, egal mit welchem Gefühl gesprochen
     let q = 0, n = 0, max = 0.01; for (let i = 0; i < s.ton.length; i += 3) { const v = Math.abs(s.ton[i]); if (v > 0.02) { q += v * v; n++; } if (v > max) max = v; }
     const b = k.createBuffer(1, s.ton.length, rate), x = k.createBufferSource(), g = k.createGain(); b.copyToChannel(s.ton, 0); x.buffer = b;
     g.gain.value = Math.min(0.98 / max, 0.24 / Math.sqrt(q / Math.max(1, n))); x.connect(g).connect(hoch); x.start(Math.max(0, s.zeit), Math.max(0, -s.zeit));
@@ -50,7 +52,8 @@ export async function mischePower(plan, rate) {
   const bumm = (t, von, bis, laut, dauer, ziel = musik) => { if (t < 0 || t >= ende) return; const o = k.createOscillator(); o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + 0.09); o.connect(huelle(t, laut, dauer, ziel)); o.start(t); o.stop(t + dauer + 0.02); };
   const piep = (t, f, laut, dauer, art = 'square') => { if (t < 0 || t >= ende) return; const o = k.createOscillator(); o.type = art; o.frequency.value = f; o.connect(huelle(t, laut, dauer, effekte)); o.start(t); o.stop(t + dauer + 0.02); };
   const klang = (n, t, dauer, art, laut, filter) => { if (t >= ende) return; const o = k.createOscillator(), y = k.createBiquadFilter(); o.type = art; o.frequency.value = hz(n); y.type = 'lowpass'; y.frequency.setValueAtTime(filter, t); y.frequency.exponentialRampToValueAtTime(filter / 5, t + dauer); o.connect(y).connect(huelle(t, laut, dauer, musik)); o.start(t); o.stop(t + dauer + 0.02); };
-  if (plan.musik) { if (plan.musik.einbauen) spieleSong(k, plan.musik, musik, ende); }
+  if (!TON.musik) { /* Musik ist gerade aus, siehe tonwahl.js */ }
+  else if (plan.musik) { if (plan.musik.einbauen) spieleSong(k, plan.musik, musik, ende); }
   else {
     // Eigener Beat im Phonk-Stil: gedämpfter Anfang, Anlauf, dann der Drop mit Glocken-Melodie.
     const folge = FOLGEN[plan.saat % FOLGEN.length], melodie = MELODIEN[plan.saat % MELODIEN.length], sechz = viertelVon(plan.saat) / 4, drop = plan.drop ?? 0;
@@ -66,8 +69,12 @@ export async function mischePower(plan, rate) {
     if (drop > 2) { zisch(drop, 'highpass', 4200, 0.55, 1.3); const x = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain(), von = drop - 8 * sechz; x.buffer = rausch; x.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(400, von); f.frequency.exponentialRampToValueAtTime(7000, drop); g.gain.setValueAtTime(0.0001, von); g.gain.exponentialRampToValueAtTime(0.5, drop - 0.03); g.gain.linearRampToValueAtTime(0.0001, drop); x.connect(f).connect(g).connect(musik); x.start(von); x.stop(drop); }
   }
 
-  // ---------- Einschläge auf betonten Wörtern, Wischer bei jedem Szenenwechsel
-  let letzter = -1;
+  // ---------- Geräusche: die sechs Hauptstile bekommen echte Aufnahmen passend zum Bild, die anderen die erzeugten Einschläge und Wischer
+  let letzter = -1; const echt = TON.geraeusche && hatGeraeusche(plan.stil);
+  if (echt) { // ohne Stimme dürfen die Geräusche den Platz füllen
+    const laut = k.createGain(); laut.gain.value = plan.stumm ? 3.4 : 0.4; laut.connect(ausgang); plan.fehlt = await spieleGeraeusche(k, plan, laut);
+  } else erzeugte();
+  function erzeugte() {
   for (const s of plan.szenen) for (const t of s.stoesse) { if (t - letzter < 0.4) continue; letzter = t; bumm(t - 0.02, 120, 36, 0.85, 0.5, effekte); zisch(t - 0.02, 'lowpass', 1300, 0.4, 0.16, effekte); }
   for (const s of plan.szenen.slice(1)) {
     const t = Math.max(0, s.start - 0.19), x = k.createBufferSource(), f = k.createBiquadFilter(), g = k.createGain(), seite = k.createStereoPanner(), r = { links: 1, rechts: -1 }[s.wisch] || 0;
@@ -84,8 +91,9 @@ export async function mischePower(plan, rate) {
   }
   for (const s of plan.szenen) if (s.bild?.sprung != null) bumm(s.start + s.bild.sprung, 340, 620, 0.34, 0.13, effekte); // Grafik springt nach vorn
   if (plan.drop != null) for (let i = 0; i < 7; i++) piep(plan.drop + 0.12 + i * 0.07, hz(84 + [0, 3, 7, 10, 12, 15, 19][i]), 0.09, 0.16, 'sine'); // Konfetti glitzert
+  }
   const fertig = await k.startRendering(); let max = 0.01; // Lautstärke angleichen, nichts übersteuert
   for (let c = 0; c < 2; c++) for (const v of fertig.getChannelData(c)) if (v > max || -v > max) max = Math.abs(v);
-  for (let c = 0; c < 2; c++) { const x = fertig.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] *= 0.8 / max; }
+  for (let c = 0; c < 2; c++) { const x = fertig.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] *= (plan.stumm ? 0.89 : 0.8) / max; }
   return fertig;
 }

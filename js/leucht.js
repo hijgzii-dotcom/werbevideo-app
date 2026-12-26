@@ -1,7 +1,7 @@
-// Videostil „Leucht“: nur Weiß auf Schwarz. Kleine Zeichen, dünne Linien, weiches Licht. Der Satz läuft nicht als Text mit, im Bild stehen nur kurze Schilder und Werte.
+// Videostil „Leucht“: nur Weiß auf Schwarz. Kleine Zeichen, dünne Linien, weiches Licht. Im Bild stehen kurze Schilder und Werte. Der ganze Satz läuft nur mit, solange die Stimme aus ist.
 // zeichneLeucht(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegung.js';
-import { INTER, ansichten, textBreite, istFuell, zahlText, zaehlzeit, faellt, rein, schildVon } from './grafik.js';
+import { INTER, ansichten, textBreite, istFuell, zahlText, zaehlzeit, faellt, rein, schildVon, setzeTitel, maleTitel } from './grafik.js';
 import { linienbild, ladeLinien } from './linienbild.js';
 
 const WEISS = '#ffffff', GRAU = '#8d8d90', DUNKEL = '#1b1b1d', M = 800, BODEN = 1180; // M = Mitte des Bildes, darunter bleibt Platz für die Knöpfe von TikTok
@@ -73,7 +73,9 @@ function grosses(s) { // vor dem betonten Wort steht der Anfang klein, ab dort g
   zeilen.at(-1).text = zeilen.at(-1).text.replace(/[.]$/, ''); return { oben: s.woerter.slice(0, b).map(w => rein(w.wort)).join(' '), zeilen, gr };
 }
 
-function szene(g, b, s, t, plan) { const u = t - s.start, d = s.ende - s.start, z = 1 + 0.03 * klemm(u / d); g.save(); g.translate(W / 2, M); g.scale(z, z); g.translate(-W / 2, -M); MALE[s.form](g, b, s, u, t - s.schild.start + 0.05, t, plan); g.restore(); }
+function szene(g, b, s, t, plan) { const u = t - s.start, d = s.ende - s.start, z = 1 + 0.03 * klemm(u / d); g.save(); g.translate(W / 2, M); g.scale(z, z); g.translate(-W / 2, -M); MALE[s.form](g, b, s, u, t - s.schild.start + 0.05, t, plan); g.restore();
+  if (plan.stumm && s.form !== 'frage') { s.mitlesen ||= setzeTitel(s.woerter, 900, 150, 60, 700); maleTitel(g, s.mitlesen, 150, t, { text: '#c9c9cf', laut: WEISS }, { art: 'steig' }); } // ohne Stimme steht der ganze Satz klein oben, sonst versteht man das Bild nicht
+}
 export function zeichneLeucht(g, t, plan, b) {
   g.globalAlpha = 1; g.fillStyle = '#000000'; g.fillRect(0, 0, W, H); const sz = plan.szenen; let nr = sz.findIndex(s => t < s.ende); if (nr < 0) nr = sz.length - 1; const s = sz[nr], p = (t - s.start) / 0.22;
   if (nr && p < 1) { g.save(); g.globalAlpha = 1 - klemm(p * 1.6); zw ||= flaeche(W, H); const k = zw.getContext('2d'); k.globalAlpha = 1; k.fillStyle = '#000000'; k.fillRect(0, 0, W, H); szene(k, b, sz[nr - 1], t, plan); g.drawImage(zw, 0, 0); g.restore(); g.save(); g.globalCompositeOperation = 'lighter'; szene(g, b, s, t, plan); g.restore(); } else szene(g, b, s, t, plan); // das alte Licht verlischt, das neue geht an

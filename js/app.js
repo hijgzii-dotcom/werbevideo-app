@@ -12,6 +12,7 @@ import { starteEinrichtung, fuelleLaender } from './einrichtung.js';
 import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
+import { TON } from './tonwahl.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -31,6 +32,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 }));
 
 // ---------- Einstellungen
+if (!TON.stimme) document.querySelectorAll('[data-nur-stimme]').forEach(n => { n.classList.add('versteckt'); }); // Stimme ist gerade aus, siehe tonwahl.js
 fuelleLaender($('#land'));
 function ladeFormular() {
   const e = S.ladeEinstellungen();
@@ -84,6 +86,7 @@ function luvvoiceEinschalten() {
 }
 // …/#stimmen öffnet die Hauptstimmen, …/#elevenlabs dort gleich ElevenLabs, …/#auswahl unsere Auswahl
 function zeigeStimmenLink() {
+  if (!TON.stimme) return;
   if (!['#stimmen', '#elevenlabs', '#auswahl'].includes(location.hash)) return;
   S.speichereEinstellungen({ ...S.ladeEinstellungen(), stimmQuelle: 'auto' }); ladeFormular(); // der Bot spricht wieder selbst
   if (location.hash === '#elevenlabs') { $('#stDienst').value = 'elevenlabs'; zeigeDienst(); }
