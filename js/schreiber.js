@@ -321,7 +321,7 @@ export async function waehleBilder(frage, szenen, sprache, werbung, melde) {
 // mehrQuellen: sucht noch einmal gezielt nach dem Grund, wenn er in den ersten Quellen fehlt.
 // Beim zweiten Versuch oder „Anderen Text schreiben“ muss der Bot nicht alles neu lesen. Das spart 2 Anfragen.
 const gemerkt = new Map();
-export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null, art = '' }, melde) {
+export async function schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff = '', zeichen, sprache, werbung = false, mindestens, mehrQuellen = null, art = '', nurMitGrund = false }, melde) {
   const system = { role: 'system', content: SYSTEM[sprache] }, frage = (text, mehr) => frageKI(einstellungen, [system, { role: 'user', content: text }], mehr);
   const arten = werbung ? ['handgriff', 'haken'] : ['grund', 'versuch', 'krass'], wonach = `${thema} ${suchbegriff}`, muss = werbung ? 'haken' : 'grund';
   melde('KI sucht das Spannendste aus den Quellen …');
@@ -352,6 +352,8 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     const alle = [...(stoff.alle || new Map())], fakten = alle.length > 2 ? alle.map(x => x[0]) : stoff.fakten;
     stoff = { ...stoff, fakten, ablauf: [...new Set(fakten.map(f => stoff.woertlich?.get(f) || f))], pflicht: (alle.length > 2 ? alle.sort((a, b) => b[1] - a[1]).map(x => x[0]) : fakten).filter((f, i, l) => l.length < 4 || !/\b(theor\w*|unlikely|unwahrscheinlich|vermut\w*)\b/i.test(f)).slice(0, 3), moment: [], gegenteil: '', tipp: '', kurz: '' };
   }
+  // Der Autopilot nimmt dann lieber gleich ein anderes Thema, statt noch acht Anfragen für ein schwaches Video auszugeben.
+  if (nurMitGrund && !werbung && !stoff.grund) throw Object.assign(new Error('In den Quellen steht kein sicherer Grund.'), { art: 'KEIN_GRUND' });
   const ohneGrund = !werbung && !stoff.grund; if (ohneGrund) stoff.grund = sprache === 'en' ? 'Nobody knows the exact reason yet.' : 'Den genauen Grund kennt noch niemand sicher.';
   const mitmachen = !werbung && !wahr && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; if (wahr) delete fuerText.fakten; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
   melde(werbung ? 'KI schreibt den Werbetext …' : 'KI schreibt das Drehbuch …');

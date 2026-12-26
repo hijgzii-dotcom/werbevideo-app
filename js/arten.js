@@ -1,5 +1,6 @@
 // Texte, die nichts erklären: erfundene Geschichten über „dich“ mit einer Entscheidung am Ende, und kurze Motivationsreden.
 // Beide brauchen keine Quellen. Dafür achtet der Bot auf andere Dinge: nichts Blutiges, keine erfundenen Studien, und am Ende immer eine echte Wahl.
+import { chefPruefung } from './chef.js';
 import { frageKI, vielFrei } from './ki.js';
 import { gelernt } from './geschmack.js';
 import { stichworte } from './stellen.js';
@@ -302,6 +303,7 @@ export async function schreibeArt(einstellungen, art, thema, sprache, melde) {
   let szenen = e.szenen.filter(s => !verbotenes(art).test(rein(s.text))); if (szenen.length < 9) throw new Error('Der Text war zu brutal oder voller erfundener Zahlen. Bitte noch einmal versuchen.');
   if (geschichte) { while (szenen.length > 9 && /\?\W*$/.test(szenen.at(-1).text)) szenen.pop(); szenen.push(saubererBeat({ text: FRAGE[sprache](...e.wahl), stimme: 'laut', bild: { art: 'figur', pose: 'wundert' } })); } // Die Wahl schreibt der Bot, damit sie immer lesbar auf zwei Karten passt
   if (kern) merkeKern(kern.id);
+  let chef = null; ({ szenen, chef } = await chefPruefung({ szenen, thema: thema || e.titel || ARTEN[art].split(' (')[0], sprache, art, mindestens: 9, frage: text => frage(text, { temperatur: 0.2, nichtModell: e.modell, start: 1 }), neueBilder: s => s }, melde));
   const b = await waehleBilder(frage, szenen, sprache, false, melde); szenen = strenger(b.szenen, sprache).map(s => ({ ...s, ...(kern?.ort && s.bild ? { bild: { ...s.bild, ort: kern.ort } } : {}), warnung: [] }));
-  return { thema: thema || e.titel || ARTEN[art].split(' (')[0], art, sprache, stil: 'power', szenen, geprueft: true, erfunden: geschichte, beschreibung: b.beschreibung, hashtags: b.hashtags, quellen: [], anbieter: e.anbieter, modell: e.modell };
+  return { thema: thema || e.titel || ARTEN[art].split(' (')[0], art, sprache, stil: 'power', szenen, geprueft: true, ...(chef ? { chef } : {}), erfunden: geschichte, beschreibung: b.beschreibung, hashtags: b.hashtags, quellen: [], anbieter: e.anbieter, modell: e.modell };
 }

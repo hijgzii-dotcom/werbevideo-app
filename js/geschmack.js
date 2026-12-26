@@ -5,7 +5,7 @@ import { stichworte } from './stellen.js';
 const ORT = 'wva.geschmack', LEER = { gut: [], schlecht: [], geaendert: [] };
 export const ladeGeschmack = () => { try { return { ...LEER, ...JSON.parse(localStorage.getItem(ORT) || '{}') }; } catch { return { ...LEER }; } };
 const sichere = g => { try { localStorage.setItem(ORT, JSON.stringify(g)); return true; } catch { return false; } };
-export const vergissGeschmack = () => { try { localStorage.removeItem(ORT); } catch { /* egal */ } };
+export const vergissGeschmack = () => { try { localStorage.removeItem(ORT); localStorage.removeItem(SELBST); } catch { /* egal */ } };
 
 // Was der Nutzer antippen kann, und was die KI daraus lernt. „bilder“ ändert keinen Text, sondern schaltet die Bildprüfung immer ein.
 export const GRUENDE = {
@@ -46,8 +46,17 @@ export const eigeneSaetze = sprache => ladeGeschmack().gut.filter(x => x.sprache
 // Kritik zählt nur, solange sie aktuell ist: die letzten 6 Urteile. Was danach gelobt wurde, drängt alte Kritik hinaus.
 const letzteKritik = () => { const z = {}; for (const s of ladeGeschmack().schlecht.slice(0, 6)) for (const x of s.gruende) z[x] = (z[x] || 0) + 1; return z; };
 export const bilderGestoert = () => !!letzteKritik().bilder;
+// Der Bot lernt auch aus den Noten seines eigenen Chef-Prüfers: Was in den letzten Videos immer wieder schwach war, steht beim nächsten im Auftrag.
+const SELBST = 'wva.selbst', SCHWACH = { anfang: GRUENDE.anfang[1], verstanden: GRUENDE.warum[1], spass: GRUENDE.witz[1], ende: 'Auf die Schlussfrage wollte niemand antworten. Frag etwas, bei dem sich zwei Freunde streiten.' };
+const eigeneNoten = () => { try { const v = JSON.parse(localStorage.getItem(SELBST)); return Array.isArray(v) ? v : []; } catch { return []; } };
+export const merkeNoten = noten => { try { localStorage.setItem(SELBST, JSON.stringify([noten, ...eigeneNoten()].slice(0, 6))); } catch { /* voller Speicher */ } };
+export function eigeneSchwaeche() {
+  const l = eigeneNoten(), schnitt = Object.keys(SCHWACH).map(k => { const n = l.map(x => x?.[k]).filter(Number.isFinite); return [k, n.length >= 3 ? n.reduce((a, b) => a + b, 0) / n.length : 10]; }).sort((a, b) => a[1] - b[1])[0];
+  return schnitt[1] < 6.5 ? schnitt[0] : null; // nur die größte Schwäche, sonst schreibt die KI wieder alles auf einmal um
+}
 export function gelernt(sprache) {
-  const kritik = Object.entries(letzteKritik()).filter(([x]) => GRUENDE[x][1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => `- ${GRUENDE[x][1]}`);
+  const kritik = Object.entries(letzteKritik()).filter(([x]) => GRUENDE[x][1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => `- ${GRUENDE[x][1]}`), selbst = SCHWACH[eigeneSchwaeche()];
+  if (selbst && !kritik.includes(`- ${selbst}`)) kritik.push(`- ${selbst}`);
   const eigene = ladeGeschmack().geaendert.filter(a => a.sprache === sprache).slice(0, 4).map(a => `- Statt "${a.vorher}" wollte er: "${a.nachher}"`);
   return kritik.length + eigene.length ? `DAS HAT DEN AUFTRAGGEBER BEI FRÜHEREN VIDEOS GESTÖRT (andere Themen, mach es diesmal besser):\n${[...kritik, ...eigene].join('\n')}\n` : '';
 }

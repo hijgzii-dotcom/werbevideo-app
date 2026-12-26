@@ -3,7 +3,7 @@ import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWI
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { ARTEN, ohneThemaMoeglich } from './arten.js';
-import { machVideo, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
+import { machVideo, allesAllein, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
@@ -13,6 +13,7 @@ import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
 import { TON } from './tonwahl.js';
+import { ladePech } from './autopilot.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -201,6 +202,7 @@ function pruefeSchluessel() {
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0 || laufend.has('produkte');
   $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = ohneThemaMoeglich($('#videoArt').value) ? fehlt.some(x => x.includes('KI')) : fehlt.length > 0; /* Geschichten und Motivation brauchen keine Suche */ $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
+  $('#alleinStart').disabled = fehlt.some(x => x.includes('KI')); // ohne Suche macht der Bot Geschichten und Reden
 }
 async function zeigeGuthaben() {
   const n = await restPunkte(S.ladeEinstellungen());
@@ -374,6 +376,23 @@ $('#insightsBilder').addEventListener('change', async ev => {
   ev.target.disabled = false; ev.target.value = '';
 });
 
+// Autopilot: Themen von heute nimmt er wieder, sonst sucht er neu. So kostet ein zweites Video am selben Tag keine Suchpunkte.
+async function themenVonHeute(melde) {
+  const alt = S.ladeLetzteThemen(), genommen = new Set(S.ladeLogbuch().map(l => l.name)), heute = alt && Date.now() - new Date(alt.zeit) < 20 * 36e5 && alt.ideen.filter(fuerAlle);
+  if (heute && heute.filter(i => !genommen.has(i.thema) && !ladePech().includes(i.thema)).length > 1) { melde('Der Bot nimmt die Themen, die heute schon gesucht wurden.'); return heute; }
+  const erg = await starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde); S.speichereLetzteThemen(erg); return erg.ideen.filter(fuerAlle);
+}
+$('#alleinStart').addEventListener('click', () => allesAllein(themenVonHeute, nachVideo));
+// Einmal am Tag von allein, sobald die App zu sehen ist. Klappt es nicht, versucht er es erst morgen wieder, sonst frisst ein Fehler das ganze Tageslimit.
+const AUTO = 'wva.autoAllein', auto = () => { try { return JSON.parse(localStorage.getItem(AUTO)) || {}; } catch { return {}; } }, merkeAuto = x => localStorage.setItem(AUTO, JSON.stringify({ ...auto(), ...x }));
+$('#alleinAuto').checked = !!auto().an; $('#alleinAuto').addEventListener('change', e => merkeAuto({ an: e.target.checked }));
+function starteVonAllein() {
+  const tag = new Date().toLocaleDateString('sv');
+  if (!auto().an || auto().tag === tag || document.hidden || $('#alleinStart').disabled || laufend.size || document.body.classList.contains('fest') || S.heuteGenommen('thema') >= Math.max(1, S.ladeEinstellungen().plan.normal)) return;
+  merkeAuto({ tag }); document.querySelector('[data-tab=themen]').click(); $('#alleinStart').click();
+}
+document.addEventListener('visibilitychange', starteVonAllein);
+
 $('#themenStart').addEventListener('click', () => starteSuche('themen', {
   tun: async melde => {
     const erg = await starteThemenScout(S.ladeEinstellungen(), S.ladeInsights(), S.ladeLogbuch().filter(l => l.art === 'thema'), melde);
@@ -454,4 +473,5 @@ zeigeAbbruch(); nachLink();
 if (inApp) { $('#akkuKarte').classList.remove('versteckt'); $('#akkuAuf').addEventListener('click', akkuEinstellung); }
 if (!inApp && /Android/.test(navigator.userAgent)) { $('#apkKarte').classList.remove('versteckt'); $('#apkLink').href = APK; }
 starteEinrichtung(() => { ladeFormular(); pruefeSchluessel(); zeigeGuthaben(); });
+setTimeout(starteVonAllein, 1500); // erst Einrichtung und Links von außen, dann der Bot
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

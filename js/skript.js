@@ -15,6 +15,7 @@ import { ORT_NAMEN } from './orte.js';
 import { abgeschrieben } from './vorbild.js';
 import { bilderGestoert } from './geschmack.js';
 import { schreibePower } from './schreiber.js';
+import { chefPruefung } from './chef.js';
 
 export const TYPEN = ['hook', 'bild', 'vergleich', 'ablauf', 'zahl', 'balken', 'menge', 'figur', 'kurve', 'schluss'];
 const MIN_SZENEN = 4, MAX_SZENEN = 8, WOERTER_ZIEL = 75;
@@ -531,11 +532,11 @@ TOPIC: ${JSON.stringify({ thema: thema.thema, hook: thema.hook || '', idee: them
 const sauberHashtags = h => [...new Set([h].flat().flatMap(x => String(x ?? '').split(/[#,;\s]+/)).map(x => x.replace(/[^\p{L}\p{N}_]/gu, '')).filter(Boolean))].slice(0, 5).map(x => `#${x}`);
 
 // Schreiben, Fakten prüfen, aufräumen. Der Power-Stil entsteht in schreiber.js, der ruhige Stil mit einem einzigen Auftrag.
-async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, suchbegriff, quellen, zeichen, sprache, power, werbung = false, mehrQuellen, art }, melde) {
+async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, suchbegriff, quellen, zeichen, sprache, power, werbung = false, mehrQuellen, art, nurMitGrund = false }, melde) {
   const unbelegt = (s, text) => unbelegteZahlen(s, text, sprache), system = { role: 'system', content: SYSTEM[sprache] };
   const saeubern = power ? saubererBeat : saubereSzene, mindestens = power ? MIN_POWER : MIN_SZENEN;
   let szenen = [], r = null;
-  if (power) ({ szenen, ...r } = await schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff, zeichen, sprache, werbung, mindestens, mehrQuellen, art }, melde));
+  if (power) ({ szenen, ...r } = await schreibePower(einstellungen, { thema, idee, hook, quellen, suchbegriff, zeichen, sprache, werbung, mindestens, mehrQuellen, art, nurMitGrund }, melde));
   else {
     melde('KI schreibt das Drehbuch …');
     for (let versuch = 0; versuch < 2 && szenen.length < mindestens; versuch++) {
@@ -573,6 +574,10 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
     }
   } catch (e) { melde(`Faktenprüfung übersprungen: ${e.message}`); }
 
+  // Zum Schluss liest der Chef den ganzen Text und tauscht, was keinen Sinn ergibt.
+  let chef = null;
+  if (power && !werbung) ({ szenen, chef } = await chefPruefung({ szenen, thema, sprache, art, quelltext, mindestens, frage: text => frageKI(einstellungen, [system, { role: 'user', content: text }], { temperatur: 0.2, nichtModell: r.modell, start: 1 }), neueBilder: s => schlauereBilder(s, sprache) }, melde));
+
   // Ein zweites Paar Augen für die Bilder. Mit nur 50 Anfragen am Tag (OpenRouter) lässt der Bot das weg, außer der Nutzer hat sich über Bilder beschwert.
   if (power && (vielFrei(einstellungen) || bilderGestoert())) try {
     melde('Zweite KI schaut, ob die Bilder zum Text passen …');
@@ -588,7 +593,7 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
   else szenen = szenen.map(s => (['zahl', 'balken'].includes(s.typ) && unbelegt({ ...s, text: '', titel: '' }, quelltext).length ? alsEinfachesBild(s) : s));
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
-    thema, sprache, szenen, geprueft, ...(power ? { stil: 'power' } : {}), ...(r.ohneGrund ? { ohneGrund: true } : {}),
+    thema, sprache, szenen, geprueft, ...(chef ? { chef } : {}), ...(power ? { stil: 'power' } : {}), ...(r.ohneGrund ? { ohneGrund: true } : {}),
     beschreibung: kurz(r.beschreibung, 300) || thema,
     hashtags: sauberHashtags([r.hashtags].flat().some(Boolean) ? r.hashtags : suchworte(suchbegriff || thema).toLowerCase().split(' ').slice(0, 3).concat(sprache === 'en' ? 'facts' : 'wissen')), // manchmal vergisst die KI sie
     quellen: quellen.map(q => ({ titel: q.titel, url: q.url })),
@@ -603,7 +608,7 @@ export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
   const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), power = einstellungen.videoStil !== 'ruhig', art = vorgabe.art;
   const quellen = await sammleQuellen(einstellungen, thema, sprache, melde), zeichen = einstellungen.schluessel.groq ? 4500 : 9000; // Groq erlaubt nur 8.000 Token pro Minute
   const mehrQuellen = () => sucheText(einstellungen, sprache === 'en' ? `${thema.thema} the real reason why, researchers explain` : `${thema.thema} der wahre Grund, Forscher erklären`, 3);
-  return schreibeUndPruefe(einstellungen, { auftrag: power ? '' : skriptPrompt(thema, quellen, zeichen, sprache), thema: thema.thema, idee: thema.idee, hook: thema.hook, suchbegriff: thema.suchbegriff, quellen, zeichen, sprache, power, mehrQuellen, art }, melde).then(r => (art ? { ...r, art } : r));
+  return schreibeUndPruefe(einstellungen, { auftrag: power ? '' : skriptPrompt(thema, quellen, zeichen, sprache), thema: thema.thema, idee: thema.idee, hook: thema.hook, suchbegriff: thema.suchbegriff, quellen, zeichen, sprache, power, mehrQuellen, art, nurMitGrund: !!vorgabe.nurMitGrund }, melde).then(r => (art ? { ...r, art } : r));
 }
 
 // Werbetext für ein Produkt aus der Produktsuche. Die Kennzeichnung kommt von der App, nicht von der KI, damit sie nie fehlt.

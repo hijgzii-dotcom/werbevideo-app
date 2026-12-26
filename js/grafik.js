@@ -4,6 +4,7 @@ import { W, klemm, aus, feder, mische, flaeche } from './bewegung.js';
 import { dinge, verneintSatz } from './bildwoerter.js';
 import { satzVon, zeichenAus } from './typo.js';
 import { wahlAus } from './comic.js';
+import { notbilder } from './notbild.js';
 
 export const INTER = 'WvaInter, Inter, Arial, sans-serif';
 const EMOJI_BASIS = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/'; // Fluent Emoji 3D von Microsoft, MIT-Lizenz
@@ -28,7 +29,20 @@ export function ansichten(plan) {
     if (i && seit >= 3 && (sz[i - 1].ansicht === 'frage' || seit >= 5)) { kapitel++; seit = 0; } seit++; s.kapitel = kapitel; // Ein neues Kapitel beginnt nach einer Zuschauerfrage
     s.teile = n;
   });
+  ohneLeereBilder(sz, sprache);
   plan.kapitel = kapitel + 1; return plan;
+}
+// Nur Text im Bild ist ein Stilmittel, aber höchstens ab und zu. Sagt der Satz etwas, das man zeigen kann, bekommt er ein Bild.
+// Steht daneben schon ein Bild mit reinem Text (oder eine Zuschauerfrage), nimmt der Bot zur Not das Hauptding des Videos. Zwei Textbilder nacheinander gibt es nicht.
+function ohneLeereBilder(sz, sprache) {
+  const zahl = new Map(); for (const s of sz) for (const e of s.zeichen) zahl.set(e, (zahl.get(e) || 0) + 1);
+  const haupt = [...zahl].filter(([e]) => !['📲', '💬', '👇'].includes(e)).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  sz.forEach((s, i) => {
+    if (s.ansicht !== 'wort') return; const v = sz[i - 1], n = sz[i + 1], daneben = [v, n].flatMap(x => (x?.ansicht === 'frage' ? [] : x?.zeichen?.slice(0, 1) || []));
+    const frei = l => l.find(e => !daneben.includes(e) && (zahl.get(e) || 0) < 3), text = x => x && ['wort', 'frage'].includes(x.ansicht);
+    const e = frei(notbilder(s.satz, sprache)) || (text(v) || text(n) ? frei(s.zeichen) || haupt.find(x => !daneben.includes(x)) : null); if (!e) return;
+    s.zeichen = [e]; s.ansicht = 'ding'; s.nein = false; s.not = true; zahl.set(e, (zahl.get(e) || 0) + 1);
+  });
 }
 
 // ---------- Titel: ganze Zeilen, jedes Wort klappt auf, sobald es gesprochen wird

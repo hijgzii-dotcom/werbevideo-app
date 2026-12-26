@@ -1,5 +1,7 @@
 // Die Seite hinter „Video machen": Drehbuch schreiben, Video bauen, ansehen, teilen, Texte ändern.
 import { schreibeSkript, schreibeWerbetext } from './skript.js';
+import { autopilot } from './autopilot.js';
+import { pruefeVideo } from './videopruefung.js';
 import { imTakt, baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
@@ -67,13 +69,21 @@ const baue = entwurf => arbeite(async (melde, signal) => {
   const musik = TON.musik && imTakt(entwurf.skript.stil) ? await holeMusik(melde) : null;
   const v = await baueVideo(entwurf.skript, melde, signal, { musik, hauptstimmen: reihenfolge(entwurf.skript.sprache, entwurf.hauptstimme), google: S.googleZugang(), datei: eigen });
   if (signal.aborted) return;
+  melde('Der Bot schaut sich das fertige Video an …');
+  const blick = await pruefeVideo(v.blob, v.dauer); if (signal.aborted) return;
+  // Arbeitet der Bot allein, versucht er es bei einem Bildfehler einmal selbst in einem anderen Stil.
+  if (blick.fehler.length && entwurf.pilot && !entwurf.pilot.neuGebaut) {
+    entwurf.pilot.neuGebaut = true; const alt = entwurf.skript.stil; entwurf.skript.stil = Object.keys(STIL_NAMEN).find(s => s !== alt && s !== 'farbrausch') || alt;
+    entwurf.pilot.bericht.push(`Fehler im Video: ${blick.fehler.join('. ')}. Der Bot hat es im Stil „${STIL_NAMEN[entwurf.skript.stil]}“ neu gebaut.`); melde('Der Bot hat einen Fehler gesehen und baut das Video in einem anderen Stil neu …'); lauf = null; return baue(entwurf);
+  }
+  entwurf.videofehler = blick.fehler;
   await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', videoart: t.art, idee: t.idee, hook: t.hook, punkte: t.punkte });
     entwurf.imLogbuch = true;
   }
-  S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob); return 'Dein Video ist fertig. Tippe hier, um es anzusehen.';
+  S.speichereEntwurf(entwurf); zeigeFertig(entwurf, v.blob); return blick.fehler.length ? 'Dein Video ist fertig, aber der Bot hat einen Fehler gefunden. Schau es dir an.' : 'Dein Video ist fertig. Tippe hier, um es anzusehen.';
 }, () => (TON.stimme && entwurf.tonText ? frageNachTon(entwurf) : baue(entwurf)));
 
 // ---------- Stimme aus einer anderen App
@@ -110,6 +120,27 @@ export function machVideo(thema, fertig) {
     return baue(entwurf);
   }, los);
   los();
+}
+
+// ---------- Autopilot: Der Bot entscheidet alles selbst. sucheThemen kommt aus app.js, dort liegt die Themensuche.
+export function allesAllein(sucheThemen, fertig) {
+  nachFertig = fertig || (() => {}); oeffne('Der Bot arbeitet allein');
+  const los = () => arbeite(async (melde, signal) => {
+    const einstellungen = S.ladeEinstellungen(), r = await autopilot({ einstellungen, logbuch: S.ladeLogbuch(), sucheThemen, melde, abbruch: () => signal.aborted, schreibe: (vorgabe, sag) => schreibeSkript(einstellungen, vorgabe, sag) });
+    if (!r || signal.aborted) return;
+    const { skript, thema, note, frei, bericht } = r; if (skript.stil) skript.stil = waehleStil(skript);
+    bericht.push(`Stil: ${STIL_NAMEN[skript.stil] || skript.stil}.`);
+    const entwurf = { thema: { thema: thema.thema || skript.thema, art: thema.art, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript, pilot: { note, frei, bericht } };
+    S.speichereEntwurf(entwurf); document.querySelector('#videoTitel').textContent = skript.thema; lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
+    return baue(entwurf);
+  }, los);
+  los();
+}
+// Was der Bot entschieden hat und warum. Ohne diese Karte müsste man ihm blind vertrauen.
+function pilotKarte({ note, frei, bericht }, videofehler = []) {
+  const karte = el('div', 'karte'), gut = frei && !videofehler.length, d = el('details'), ul = el('ul', 'liste');
+  karte.append(el('h2', null, gut ? `Vom Bot freigegeben: ${note} von 100` : `Nicht freigegeben: ${note} von 100`), el('p', gut ? 'klein-text abstand' : 'achtung', gut ? 'Der Bot hat Text und Video selbst geprüft. Schau es trotzdem einmal ganz an, bevor du es postest.' : 'Der Bot würde dieses Video so nicht posten. Der Grund steht unten.'));
+  for (const b of bericht) ul.append(el('li', null, b)); d.open = !gut; d.append(el('summary', null, 'Was der Bot entschieden hat'), ul); karte.append(d); return karte;
 }
 
 // ---------- Claude schreibt den Text (braucht keinen Schlüssel, nur ein Claude-Konto)
@@ -244,6 +275,7 @@ function zeigeFertig(entwurf, blob) {
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
   if (entwurf.stimme === 'aus') karte.append(el('p', 'klein-text abstand', 'Stimme und Musik sind gerade ausgeschaltet. Du hörst nur die Geräusche zu den Bildern.'));
   if (entwurf.geraeuscheFehlen) karte.append(el('p', 'achtung', `${entwurf.geraeuscheFehlen} Geräusche konnten nicht geladen werden. Prüfe dein Internet und tippe auf „Neu bauen“.`));
+  if (entwurf.videofehler?.length) karte.append(el('p', 'achtung', `Der Bot hat im Video einen Fehler gefunden: ${entwurf.videofehler.join('. ')}. Tippe unten auf „Neu bauen“ oder nimm einen anderen Stil.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
   if (skript.vonClaude) karte.append(el('p', skript.quellen.length ? 'klein-text abstand' : 'achtung', skript.quellen.length ? `Der Text ist von Claude. Der Bot hat ihn nicht selbst geprüft, öffne vor dem Posten mindestens eine Quelle unten.${skript.zahlen.length ? ` Achte auf diese Zahlen: ${skript.zahlen.join(', ')}.` : ''}` : 'Claude hat keine Quelle genannt. Prüfe den Text, bevor du ihn postest.'));
   if (skript.erfunden) karte.append(el('p', 'klein-text abstand', 'Diese Geschichte ist erfunden. Das steht auch im Text für den Beitrag, lass es dort stehen.'));
@@ -277,6 +309,7 @@ function zeigeFertig(entwurf, blob) {
     }).filter(s => s.text);
     if (!szenen.length) return;
     merkeAenderungen(skript.szenen.map((s, i) => [s.text, felder[i].t.value]), skript.sprache);
+    if (szenen.some((s, i) => s.text !== skript.szenen[i]?.text)) delete entwurf.pilot; // die Note galt dem alten Text
     entwurf.skript = { ...skript, szenen, variante, ...(stil ? { stil } : {}) }; S.speichereEntwurf(entwurf); box.scrollTop = 0;
     if (TON.stimme && entwurf.tonText && entwurf.tonText !== sprechtext(entwurf.skript)) frageNachTon(entwurf); else baue(entwurf); // neuer Text braucht eine neue Aufnahme
   };
@@ -291,5 +324,5 @@ function zeigeFertig(entwurf, blob) {
     const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil] || 'ein früherer'}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
     karte.append(l, knopf('gross zweit', 'Dasselbe Video in diesem Stil bauen', () => uebernimm(skript.variante || 0, wahl.value)));
   }
-  inhalt.replaceChildren(karte, ...(power ? [urteilKarte(skript)] : []), post, ...(power && TON.musik ? [musikKarte(entwurf)] : []), aendern, ...(TON.stimme ? [stimme] : []), quellen);
+  inhalt.replaceChildren(karte, ...(entwurf.pilot ? [pilotKarte(entwurf.pilot, entwurf.videofehler)] : []), ...(power ? [urteilKarte(skript)] : []), post, ...(power && TON.musik ? [musikKarte(entwurf)] : []), aendern, ...(TON.stimme ? [stimme] : []), quellen);
 }
