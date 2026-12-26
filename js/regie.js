@@ -19,6 +19,10 @@ export const LEBT = new Set(['🧠', '🫀', '❤️', '🦠', '🍋', '🍎', '
 const HEIM = { kocht: 'kueche', schneidet: 'kueche', putzt: 'bad', duscht: 'bad', kauft: 'laden', stemmt: 'gym', schwimmt: 'strand', giesst: 'garten', graebt: 'garten', radelt: 'park' };
 const ZU_ZWEIT = new Set(['umarmt', 'streitet', 'gibt', 'kaempft']);
 // Wo ein normaler Pulli komisch wäre, trägt die Person das Richtige.
+const MODERN = new Set(['strasse', 'park', 'laden', 'buero', 'auto', 'gym', 'bahn', 'flugzeug', 'kino', 'wohnzimmer', 'kueche', 'flur', 'bad', 'schule', 'restaurant']);
+const STOFFE = [['#8a6242', '#66452c'], ['#6f7f4f', '#525f38'], ['#8c3f34', '#672a22'], ['#5d6f86', '#435266'], ['#b08a4a', '#86662f']];
+// Leute ohne Beruf bekommen Leinen und Wolle statt Kapuzenpulli
+const altmodisch = p => { if (!p || p.rolle && !['freund', 'oma', 'opa', 'kind', 'mutter', 'vater', 'lehrer', 'dieb', 'musiker'].includes(p.rolle)) return p; const [oben, oben2] = STOFFE[parseInt(p.haut.slice(3, 5), 16) % STOFFE.length], { hut, hutfarbe, brille, ...rest } = p; return { ...rest, jacke: 'hemd', oben, oben2, hose: '#4a3a2c', schuh: '#3a2a1e' }; };
 const passendZum = (ort, p) => (ort === 'weltall' ? { ...p, hut: 'astronaut', jacke: 'raumanzug', oben: '#f4f7fa', oben2: '#9fb0c2', hose: '#f4f7fa', schuh: '#9fb0c2' } : ort === 'unterwasser' ? { ...p, hut: 'astronaut' } : p);
 // Das Symbol zeigt dasselbe wie die Handlung, dann reicht die Handlung.
 const DOPPELT = { gaehnt: '🥱', niest: '🤧', lacht: '😂', putzt: '🪥', liest: '📖', telefoniert: '📞', friert: '🥶', schwitzt: '🥵', weint: '😢', sucht: '🔍', handy: '💬' };
@@ -57,7 +61,9 @@ export function fuehreRegie(plan) {
     if (!adel && /^koenig/.test(s.bild?.rolle || '')) { const { ort, ...rest } = s.bild; s.bild = { ...rest, rolle: 'freund', ...(ort && ort !== 'burg' ? { ort } : {}) }; }
     if (s.bild?.pose === 'schmerz' && /\b(itch|juck)/i.test(satz(s))) s.bild = { ...s.bild, pose: 'kratzt' };
   });
-  const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : o));
+  // Spielt der Text vor 1860, stehen die Leute im alten Dorf und tragen einfache alte Kleidung
+  const jahr = Math.min(...sz.flatMap(s => [s.bild?.jahr, ...(satz(s).match(/\b1[0-8]\d\d\b/g) || [])]).map(Number).filter(j => j > 999), 9999), frueher = jahr < 1860, alt = o => (frueher && MODERN.has(o) ? 'dorf' : o);
+  const genannt = s => (ORT_NAMEN.includes(s.bild?.ort) ? s.bild.ort : ortAus(satz(s))), echte = sz.map(genannt).map(o => (o === 'kopf' ? null : alt(o)));
   sz.forEach((s, i) => { if (s.bild?.art === 'tier' && !echte[i]) echte[i] = TIER_ORT[s.bild.icon] || null; });
   sz.forEach((s, i) => { // Sagt der Satz, was die Person tut, dann tut sie es auch
     const b = s.bild; if (!b || !['figur', 'icon'].includes(b.art) || b.nein || b.art === 'icon' && b.pose || s.stimme === 'frage') return;
@@ -67,11 +73,11 @@ export function fuehreRegie(plan) {
     if (s.stimme === 'leise' && ['zeigt', 'steht', 'schreit'].includes(s.bild.pose)) s.bild = { ...s.bild, pose: 'fluestert' };
     if (HEIM[s.bild.pose] && (!echte[i] || s.bild.pose === 'kauft')) echte[i] = HEIM[s.bild.pose];
   });
-  const besetze = besetzung(saat); let ort = echte.slice(0, 3).find(Boolean) || START[saat % START.length], letzteNah = -9, reihe = 0, tiere = 0;
+  const besetze = besetzung(saat); let ort = echte.slice(0, 3).find(Boolean) || (frueher ? 'dorf' : START[saat % START.length]), letzteNah = -9, reihe = 0, tiere = 0;
   sz.forEach((s, i) => {
-    if (echte[i]) ort = echte[i];
+    if (echte[i]) ort = alt(echte[i]); else if (frueher && ['labor', 'arzt'].includes(ort)) ort = 'dorf'; // nach den Forschern geht es zurück in die alte Zeit
     const b = s.bild; if (!b) return;
-    const an = p => { const q = passendZum(ort, p); return q && DRINNEN.has(ort) ? { ...q, drinnen: true } : q; }, person = an(b.rolle && b.art === 'figur' ? besetze(b.rolle, satz(s), sz[i + 1] ? satz(sz[i + 1]) : '') : wer(saat)), zuschauer = an(wer(saat, true));
+    const an = p => { const q = passendZum(ort, frueher ? altmodisch(p) : p); return q && DRINNEN.has(ort) ? { ...q, drinnen: true } : q; }, person = an(b.rolle && b.art === 'figur' ? besetze(b.rolle, satz(s), sz[i + 1] ? satz(sz[i + 1]) : '') : wer(saat)), zuschauer = an(wer(saat, true));
     if (b.art === 'tier' && b.rolle) { s.bild = { ...b, ort, person: an(besetze(b.rolle, satz(s), sz[i + 1] ? satz(sz[i + 1]) : '') || wer(saat)) }; return; }
     if (b.art === 'tier') { // Bei mehreren Tierszenen wechseln Richtung, Abstand und Begleitung, sonst sieht jede gleich aus
       const k = tiere++ % 4, ruhig = !['laeuft', 'springt', 'faellt', 'fliegt'].includes(b.tut); s.bild = { ...b, ort, spiegel: k % 2 === 1, gross: k === 2 && ruhig && !b.dazu, ...(k === 3 && !b.dazu && ort !== 'unterwasser' ? { person, pose: 'wundert' } : {}) }; return;

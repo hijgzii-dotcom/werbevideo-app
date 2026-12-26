@@ -361,10 +361,9 @@ export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
 🏘️|houses|wohnhäuser dorf wohnhaus wohnsiedlung
 🏥|hospital|krankenhaus notaufnahme
 💒|wedding|hochzeit
-⛪|church|kirche
+⛪|church shrine chapel monastery cathedral|kirche schrein kapelle kloster dom
 🕌|mosque|moschee
 🕍|synagogue|synagoge
-⛩️|shrine|schrein
 ⛲|fountain|springbrunnen brunnen
 ⛺|tent|zelt campingurlaub zeltplatz
 🌆|dusk|abendstimmung

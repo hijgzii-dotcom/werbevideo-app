@@ -48,15 +48,54 @@ QUELLEN:
 ${stellen}`;
 
 // Zwei verschiedene Baupläne, sonst klingt nach drei Videos jedes gleich.
-const WAHR = `1. Zwei Zeilen: mitten hinein in den seltsamsten Moment. Die erste Zeile hat höchstens 7 Wörter und spricht den Zuschauer an, als wäre er dabei.
-2. Eine Zeile: Wo und wann war das? Einfach gesagt.
-3. Eine Zeile G: was der Zuschauer dabei denkt.
-4. Sechs bis acht Zeilen: Was passiert der Reihe nach? Jede Zeile ein Schritt, es wird immer schlimmer oder verrückter. Nimm Zahlen und Tage aus dem STOFF.
-5. Z ruft ungläubig dazwischen. S antwortet ihm direkt.
-6. Z fragt: aber warum? S erklärt den "grund" aus dem STOFF in drei Zeilen. Sind die Forscher unsicher, sagt S das.
-7. Eine Zeile: was heute noch davon übrig ist oder was der Zuschauer an der Stelle getan hätte.
-8. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), jede höchstens 3 Wörter. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
-Erzähl ernst und spannend, mach dich nicht über die Leute von damals lustig. Zusammen 17 bis 20 Zeilen.`;
+const WAHR = `1. Zwei Zeilen: Du bist mitten im seltsamsten Moment, als wärst du dabei ("You ..."/"Du ..."). Die erste Zeile hat höchstens 7 Wörter.
+2. Eine Zeile: "This really happened" oder "Das ist wirklich passiert", mit Ort und Jahr.
+3. Drei Zeilen: Wie fing es an? Wer war es, was tat die Person?
+4. Drei bis vier Zeilen: Es wird immer verrückter, mit den Zahlen aus dem STOFF.
+5. Die Wende: das Unglaublichste aus "pflicht", in zwei Zeilen. Z ruft ungläubig dazwischen, S antwortet ihm direkt.
+6. Z fragt: aber warum? S erklärt den "grund" in drei bis vier Zeilen, so, dass man die Menschen versteht. Sind die Forscher unsicher, sagt S das.
+7. Eine Zeile: wie es ausging. Eine Zeile, die zum Anfang zurückkommt.
+8. Eine Wahl für die Kommentare: genau zwei kurze Antworten mit „or“ (deutsch „oder“), was der Zuschauer dort getan hätte, jede höchstens 3 Wörter. Danach die Bitte, das jemandem zu schicken, zu dem es passt.
+Erzähl der Reihe nach, ernst und spannend. Mach dich nicht über die Leute von damals lustig. Zusammen 17 bis 20 Zeilen, 110 bis 155 Wörter.`;
+const WAHR_VORBILD = { // selbst geschrieben, Bostoner Melasseflut 1919
+  en: `S: You hear a *rumble* in the street.
+S: Then a brown *wave* comes around the corner, taller than a house.
+S: This really happened in *Boston,* in 1919.
+S: A company kept a giant *tank* next to people's homes.
+S: It was full of *syrup,* more than two million gallons.
+S: The tank leaked so much that kids filled their *cups.*
+Z: “And nobody *fixed* it?”
+S: They *painted* it brown, so nobody could see the leaks.
+S: Then, on a warm January day, the tank *burst.*
+S: The syrup ran faster than a *person* can run.
+S: It bent *train* tracks and trapped people.
+S: Twenty-one people *died.*
+Z: “But *why* did it break?”
+S: The steel was too *thin,* and nobody had really tested it.
+S: It took *weeks* to wash the streets.
+S: People said you could *smell* it for years on hot days.
+S: So if something near you *rumbles,* look up.
+S: Would you *run* or *climb?* Write it in the comments!
+S: Send this to someone who puts *syrup* on everything.`,
+  de: `S: Du hörst ein *Grollen* auf der Straße.
+S: Dann kommt eine braune *Welle* um die Ecke, höher als ein Haus.
+S: Das ist wirklich passiert, in *Boston,* im Jahr 1919.
+S: Eine Firma hatte einen riesigen *Tank* direkt neben den Wohnungen.
+S: Er war voll mit *Sirup,* fast neun Millionen Liter.
+S: Der Tank tropfte so stark, dass Kinder ihre *Becher* füllten.
+Z: „Und keiner hat ihn *repariert?*“
+S: Sie haben ihn braun *angemalt,* damit man die Lecks nicht sieht.
+S: Dann, an einem warmen Tag im Januar, *platzte* der Tank.
+S: Der Sirup war schneller, als ein *Mensch* rennen kann.
+S: Er verbog *Schienen* und hielt Menschen fest.
+S: 21 Menschen *starben.*
+Z: „Aber *warum* ist er geplatzt?“
+S: Der Stahl war zu *dünn,* und keiner hatte ihn richtig geprüft.
+S: Es dauerte *Wochen,* die Straßen zu waschen.
+S: An heißen Tagen konnte man es noch jahrelang *riechen,* sagten die Leute.
+S: Wenn es also in deiner Nähe *grollt,* schau nach oben.
+S: *Wegrennen* oder *hochklettern?* Schreib es in die Kommentare!
+S: Schick das jemandem, der auf alles *Sirup* macht.` };
 const bauplan = (werbung, mitmachen) => (mitmachen === 'wahr' ? WAHR : werbung ? `1. Drei bis vier Zeilen: der nervige Moment. Das Produkt kommt noch nicht vor. Die erste Zeile hat höchstens 7 Wörter.
 2. Eine Zeile G: der genervte Gedanke.
 3. S zeigt das Ding. Z fragt ungläubig. S antwortet ihm direkt.
@@ -103,6 +142,22 @@ Dann schreibst du "zeilen" nach diesem Plan. Jede Zeile folgt aus der davor (abe
 Antworte exakt so: {"plan":{"komisch":"...","schuld":"...","geschichte":"...","witz":"..."},"zeilen":[{"wer":"S","text":"..."},{"wer":"Z","text":"..."}, ...]}`;
 
 function textPrompt(thema, hook, stoff, sprache, werbung, mitmachen, entwurf = 0) {
+  if (mitmachen === 'wahr') return `Erzähl diese wahre Geschichte für ein TikTok-Video: ${thema}
+
+STOFF (nur diese Fakten benutzen, nichts dazuerfinden, auch keine Verletzungen, Gefühle oder Namen). Alles aus "pflicht" muss im Text vorkommen:
+${JSON.stringify(stoff)}
+
+BAUPLAN:
+${WAHR}
+
+${regeln(sprache, werbung)}
+- Verbinde die Zeilen mit Wörtern wie ${sprache === 'en' ? '„then“, „but“, „so“, „until“' : '„dann“, „aber“, „also“, „bis“'}. Mindestens sechs Zeilen haben 7 Wörter oder mehr.
+${gelernt(sprache)}
+VORBILD, eine andere wahre Geschichte. Genau so soll es klingen, aber übernimm keinen Satz:
+${WAHR_VORBILD[sprache]}
+
+Jetzt deine Geschichte${sprache === 'en' ? ', auf Englisch' : ''}. Füll zuerst "plan" aus, je 1 kurzer Satz: anfang (wer hat womit angefangen?), schlimmer (wie wurde es verrückter?), wende (was ist das Unglaublichste?), ende (wie ging es aus?).
+Antworte exakt so: {"plan":{"anfang":"...","schlimmer":"...","wende":"...","ende":"..."},"zeilen":[{"wer":"S","text":"..."},{"wer":"Z","text":"..."}, ...]}`;
   return `Schreib den gesprochenen Text für ein TikTok-Video über: ${thema}
 ${hook ? `Vorschlag für den Anfang: ${hook}\n` : ''}
 STOFF (nur diese Fakten benutzen, keine neuen erfinden):
@@ -140,7 +195,7 @@ ${bauplan(werbung, mitmachen)}
 ${regeln(sprache, werbung)}
 ${gelernt(sprache)}
 SO SOLL ES KLINGEN (anderes Thema, übernimm keinen Satz):
-${werbung ? vorbildZeilen('werbung', sprache) : passendeVorbilder(thema, sprache, 5)[4]}
+${mitmachen === 'wahr' ? WAHR_VORBILD[sprache] : werbung ? vorbildZeilen('werbung', sprache) : passendeVorbilder(thema, sprache, 5)[4]}
 
 TEXT:
 ${zeilen.map((z, i) => `${i + 1}. ${ART[z.stimme] || 'S'}: ${z.text}`).join('\n')}
@@ -205,7 +260,8 @@ const inhaltsMaengel = (szenen, stoff, werbung, thema) => {
   }
   return [werbung ? `Der ehrliche Nachteil fehlt. Er muss vorkommen: "${muss}"` : `Der echte Grund fehlt. Nach der Frage "aber warum?" muss er vorkommen: "${muss}"`];
 };
-const maengelVon = (szenen, sprache, werbung, stoff, thema) => [...zweiteGruende(szenen, stoff, thema).map(nr => `Zeile ${nr + 1} nennt einen zweiten Grund. Im ganzen Text gibt es nur diesen einen: "${stoff.grund}"`), ...inhaltsMaengel(szenen, stoff, werbung, thema), ...gesamtMaengel(szenen, sprache, werbung), ...textMaengel(szenen, sprache, werbung).map(m => `Zeile ${m.nr + 1}: ${m.was}`)];
+const woerter = szenen => szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0); // eine wahre Geschichte darf länger sein als eine Erklärung
+const maengelVon = (szenen, sprache, werbung, stoff, thema) => [...(stoff.pflicht || []).filter(f => !erzaehlt(f, szenen.map(s => s.text).join(' '), thema)).map(f => `Das Beste fehlt in der Geschichte: "${f}"`), ...(stoff.pflicht ? [] : zweiteGruende(szenen, stoff, thema)).map(nr => `Zeile ${nr + 1} nennt einen zweiten Grund. Im ganzen Text gibt es nur diesen einen: "${stoff.grund}"`), ...inhaltsMaengel(szenen, stoff, werbung, thema), ...gesamtMaengel(szenen, sprache, werbung).filter(m => !(stoff.pflicht && /Wörter, er soll/.test(m) && woerter(szenen) >= 95 && woerter(szenen) <= 165)), ...textMaengel(szenen, sprache, werbung).map(m => `Zeile ${m.nr + 1}: ${m.was}`)];
 
 // Vermutungen darf der Text nicht als Tatsache verkaufen.
 const UNSICHER = /\b(may|might|could|theor\w*|suggest\w*|hypothes\w*|believed|thought to|possibl\w*|probabl\w*|vermut\w*|könnte\w*|wahrscheinlich|möglich\w*|hinweis\w*)/i, VORSICHTIG = /\b(think|thinks|may|might|could|maybe|probably|believe|seems?|guess|glauben|vermut\w*|vielleicht|wahrscheinlich|könnte\w*|wohl|denken)\b/i;
@@ -217,7 +273,8 @@ function nurBelegtes(roh, quellen) {
   const grund = satz(roh.grund);
   // Zu jedem Fakt der ganze Satz aus der Quelle. Beim Zusammenfassen verliert die KI sonst das Beste: wer es war, wo, und die genaue Zahl.
   const woertlich = new Map((Array.isArray(roh.fakten) ? roh.fakten : []).filter(satz).map(x => [satz(x), umfeld(x.beleg, quellen)]));
-  return { woertlich, grund: DEFINITION.test(grund) ? '' : grund, fakten: (Array.isArray(roh.fakten) ? roh.fakten : []).map(x => [satz(x), +x?.wow || 0]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 5), haken: satz(roh.haken), moment: (Array.isArray(roh.moment) ? roh.moment : [roh.moment]).map(text).filter(Boolean).slice(0, 4), gegenteil: satz(roh.gegenteil), vergleich: text(roh.vergleich), mitmachen: text(roh.mitmachen), tipp: satz(roh.tipp) };
+  const alle = new Map((Array.isArray(roh.fakten) ? roh.fakten : []).filter(satz).map(x => [satz(x), +x?.wow || 0])); // alle belegten Fakten in der Reihenfolge der Quelle, für wahre Geschichten
+  return { woertlich, alle, grund: DEFINITION.test(grund) ? '' : grund, fakten: (Array.isArray(roh.fakten) ? roh.fakten : []).map(x => [satz(x), +x?.wow || 0]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 5), haken: satz(roh.haken), moment: (Array.isArray(roh.moment) ? roh.moment : [roh.moment]).map(text).filter(Boolean).slice(0, 4), gegenteil: satz(roh.gegenteil), vergleich: text(roh.vergleich), mitmachen: text(roh.mitmachen), tipp: satz(roh.tipp) };
 }
 // „Lös ein Puzzle“ geht nicht beim Zuschauen. Als Einstieg taugt nur, was man in einer Sekunde kann.
 const SOFORT = /^(now )?(look|feel|close|touch|hold|listen|think of|hum|say|blink|swallow|breathe|press|rub|raise|point)\b|^(schau|fühl|schließ|berühr|fass|halt|hör|denk an|summ|sag|blinzel|schluck|atme|drück|reib|heb|zeig)/i;
@@ -290,8 +347,13 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     if (!werbung && stoff.grund && UNSICHER.test(`${stoff.grund} ${beleg}`)) stoff.sicher = 'Nein, nur eine Vermutung. Sag das im Text ("scientists think" oder "Forscher vermuten").';
     if (stoff[muss]) gemerkt.set(merker, stoff); if (gemerkt.size > 5) gemerkt.delete(gemerkt.keys().next().value);
   }
+  const wahr = art === 'wahr';
+  if (wahr) { // Hier zählt der Ablauf: alle Fakten der Reihe nach, mit dem Satz aus der Quelle, und ohne ausgedachten Alltagsmoment. Die drei mit dem meisten Staunen müssen vorkommen.
+    const alle = [...(stoff.alle || new Map())], fakten = alle.length > 2 ? alle.map(x => x[0]) : stoff.fakten;
+    stoff = { ...stoff, fakten, ablauf: [...new Set(fakten.map(f => stoff.woertlich?.get(f) || f))], pflicht: (alle.length > 2 ? alle.sort((a, b) => b[1] - a[1]).map(x => x[0]) : fakten).filter((f, i, l) => l.length < 4 || !/\b(theor\w*|unlikely|unwahrscheinlich|vermut\w*)\b/i.test(f)).slice(0, 3), moment: [], gegenteil: '', tipp: '', kurz: '' };
+  }
   const ohneGrund = !werbung && !stoff.grund; if (ohneGrund) stoff.grund = sprache === 'en' ? 'Nobody knows the exact reason yet.' : 'Den genauen Grund kennt noch niemand sicher.';
-  const wahr = art === 'wahr', mitmachen = !werbung && !wahr && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
+  const mitmachen = !werbung && !wahr && SOFORT.test(stoff.mitmachen) && !/\b(when|while|if|next time|wenn|falls|beim)\b/i.test(stoff.mitmachen) && [...thema].reduce((n, c) => n + c.codePointAt(0), 0) % 2 === 0, fuerText = ohneLeeres({ ...stoff, mitmachen: '', tipp: /\d/.test(stoff.tipp || '') ? '' : stoff.tipp }); if (mitmachen) fuerText.mitmachen = stoff.mitmachen; if (wahr) delete fuerText.fakten; // „Hör auf die Vibration“ füllt sonst nur eine Zeile
   melde(werbung ? 'KI schreibt den Werbetext …' : 'KI schreibt das Drehbuch …');
   // Zwei Entwürfe mit verschiedenen Vorbildern. Der bessere gewinnt: erst zählt der Bot die Fehler, dann entscheidet ein Testzuschauer.
   // Wer nur OpenRouter hat (50 Anfragen am Tag), bekommt einen Entwurf, sonst reicht es nur für drei Videos.
@@ -300,7 +362,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
   for (let versuch = 0; versuch < 3 && entwuerfe.length < (werbung || sparsam ? 1 : 2) && !(versuch === 2 && entwuerfe.length); versuch++) {
     if (entwuerfe.length) melde('KI schreibt einen zweiten Entwurf zum Vergleich …');
     try {
-      const st = werbung ? fuerText : mitGeschichte(fuerText, stoff.woertlich, versuch), a = await frage(textPrompt(thema, hook, st, sprache, werbung, wahr ? 'wahr' : mitmachen && !entwuerfe.length, versuch), { temperatur: 0.8, start: versuch }), s = alsSzenen(a.daten, sprache);
+      const st = werbung || wahr ? fuerText : mitGeschichte(fuerText, stoff.woertlich, versuch), a = await frage(textPrompt(thema, hook, st, sprache, werbung, wahr ? 'wahr' : mitmachen && !entwuerfe.length, versuch), { temperatur: 0.8, start: versuch }), s = alsSzenen(a.daten, sprache);
       if (s.length >= mindestens) entwuerfe.push({ szenen: s, r: a, st, n: zaehle(s) });
     } catch (e) { problem = e; if (entwuerfe.length) break; }
   }
@@ -325,7 +387,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
     melde(`Der Entwurf hat ${alle.length} Schwächen, die KI schreibt ihn neu …`);
     try {
       const neu = alsSzenen((await frage(lektorPrompt(szenen, alle, thema, st, sprache, werbung, wahr ? 'wahr' : mitmachen), { temperatur: 0.7, nichtModell: r.modell, start: runde + 1 })).daten, sprache), n = maengelVon(neu, sprache, werbung, stoff, thema).length;
-      if (neu.length >= mindestens && (n < maengel.length || (!runde && n === maengel.length))) szenen = neu;
+      if (neu.length >= mindestens && (n < maengel.length || (!runde && !wahr && n === maengel.length))) szenen = neu;
     } catch (e) { melde(`Überarbeitung übersprungen: ${e.message}`); break; }
   }
 
@@ -340,7 +402,7 @@ export async function schreibePower(einstellungen, { thema, idee, hook, quellen,
   }
 
   // Was jetzt noch vom zweiten Grund übrig ist, nimmt der Bot selbst heraus: Die erste Stelle bekommt den richtigen Grund, die anderen fallen weg.
-  if (!werbung) {
+  if (!werbung && !wahr) {
     const falsch = zweiteGruende(szenen, stoff, thema);
     szenen = szenen.flatMap((s, nr) => (!falsch.includes(nr) ? [s] : nr === falsch[0] && stoff.kurz && !szenen.slice(0, -3).some(x => verwandt(stoff.kurz, x.text) >= stichworte(stoff.kurz).length) ? [saubererBeat({ text: `${stoff.kurz.replace(/[.!]*$/, '')}!`, bild: null })] : [])).filter(Boolean);
   }

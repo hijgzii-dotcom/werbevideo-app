@@ -49,6 +49,9 @@ wikinger|vikings|wikinger
 roemer|romans gladiators|römer gladiatoren
 pharao|pharaohs egyptians|pharaonen ägypter
 bauer|farmers|bauern
+musiker|musicians singers|musiker sänger
+arzt|doctors nurses|ärzte
+freund|dancers citizens villagers crowds|tänzer bürger dorfbewohner
 freund|barber hairdresser|friseure
 steinzeit|cavemen ancestors|höhlenmenschen vorfahren steinzeitmenschen neandertaler
 astronaut|astronauts|astronauten
@@ -133,6 +136,7 @@ const saeubere = t => t.toLowerCase().replace(/[*“”„"]/g, '').replace(/’
 const worte = t => saeubere(t).split(/[^\p{L}\p{N}']+/u).filter(Boolean).map(w => w.replace(/'s$/, ''));
 const DU = { en: /^(you|your|you're|yours|i|we)$/, de: /^(du|dir|dich|man|wir|ich)$/ }, ER = { en: /^(it|its|they|he|she)$/, de: /^(es|er|sie|ihr|sein|seine)$/ };
 
+const ZUSEHEN = { en: /^\W*(then |and |suddenly |but )?you (see|watch|notice|spot|meet|hear|look at)\b/, de: /^\W*(dann |und |plötzlich |da )?(du )?(siehst|triffst|hörst|beobachtest|bemerkst)( du)?\b/ };
 // vorher = das letzte Tier oder die letzte Figur im Text, damit „It swims backwards“ den Oktopus zeigt
 export function verstehe(text, sprache, vorher = null) {
   const t = saeubere(text), w = worte(text), nein = verneintSatz(text, sprache); let subjekt = null, zweite = null, du = false;
@@ -145,6 +149,8 @@ export function verstehe(text, sprache, vorher = null) {
     // „scientists argue about the cat“: Wer zuerst kommt, handelt. Nach „mit“, „for“, „of“ steht nie der Handelnde.
     if (!subjekt && !/^(for|of|with|by|like|to|at|than|für|von|mit|wie|zu|zum|beim|bei|als)$/.test(sprache === 'de' ? (/^(der|die|das|dem|den|ein\w*|dein\w*)$/.test(nach) ? w[i - 2] || '' : nach) : /^(the|a|an|your|my)$/.test(nach) ? w[i - 2] || '' : nach)) subjekt = eintrag; else zweite ||= eintrag;
   });
+  // „You see a woman dancing“: Zu sehen ist die Frau, nicht der Zuschauer
+  if (subjekt?.art === 'du' && zweite && ZUSEHEN[sprache].test(t)) { subjekt = zweite; zweite = null; du = false; }
   // „It's not about the yawn“, „es geht um“: Hier meint „it“ kein Tier und keine Person
   const unpersoenlich = /^(it s|its|it's|it’s|it is|it was|it has to do|it comes|it takes|it depends|that s|that is|es geht|es liegt|es ist|es hängt|es kommt)\b(?=.*\b(about|linked|because|just|why|how|when|reason|called|depends|takes|um|an|daran|darauf|weil|wie|warum|grund|nur)\b)/.test(t);
   if (!unpersoenlich && (!subjekt || subjekt.art === 'du' && !w.slice(0, 2).some(x => DU[sprache].test(x))) && vorher && (w.slice(0, 2).some(x => ER[sprache].test(x)) || sprache === 'de' && w.slice(2, 5).some(x => /^(er|sie)$/.test(x))) && !/^(it|es|that|das) (is|was|ist|war|sind) (a |an |the |ein\w* )?(\d|ice|normal|not|kein|nicht)/.test(t)) subjekt = vorher;
