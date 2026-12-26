@@ -26,6 +26,10 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | Stimme en_US-bryce-medium | gemeinfrei (Datensatz) | https://huggingface.co/rhasspy/piper-voices |
 | Fluent Emoji 3D, farbig flach und einfarbig | MIT | https://github.com/microsoft/fluentui-emoji |
 | Wörterliste in `js/woerterbuch.js` (Auswahl aus emojibase-data 18, © Miles Johnson; Wörter aus Unicode CLDR, © Unicode, Inc.) | MIT, Unicode License v3 | https://github.com/milesj/emojibase, https://www.unicode.org/license.txt |
+| `archivo-variabel.woff2` (Archivo, unverändert aus `@fontsource-variable/archivo`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Omnibus-Type/Archivo |
+| `oswald-variabel.woff2` (Oswald, unverändert aus `@fontsource-variable/oswald`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/OswaldFont |
+| `instrument-serif-italic.woff2` (Instrument Serif Italic, unverändert aus `@fontsource/instrument-serif`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Instrument/instrument-serif |
+| `inter-tight-variabel.woff2` (Inter Tight, unverändert aus `@fontsource-variable/inter-tight`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/rsms/inter |
 | Teil der englischen Wörterliste in `js/woerterbuch.js` (Oberbegriffe aus WordNet 3.0, von Hand ausgewählt) | WordNet 3.0 License, Text unten | https://wordnet.princeton.edu/ |
 
 Einzige Änderung: Der Import in `mediabunny-aac-encoder.min.mjs` zeigt auf die Datei in diesem Ordner.

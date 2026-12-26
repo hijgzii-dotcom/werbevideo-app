@@ -1,20 +1,21 @@
-// Fünf Effekte, die jeder Stil benutzen kann. Welcher wann drankommt, entscheidet effektwahl.js.
+// Sechs Effekte, die jeder Stil benutzen kann. Welcher wann drankommt, entscheidet effektwahl.js.
 //   raum   = 3D-Schrift: die Wörter schwingen durch den Raum und fliegen an der Kamera vorbei (Fragen, Gedanken)
 //   licht  = Lichtfunken schreiben den Satz, die Schrift glüht nach und kühlt ab (lange Sätze)
 //   wisch  = die Schrift geht Buchstabe für Buchstabe aus, von links nach rechts (siehe wischWort)
 //   kipp   = das ganze Bild schwenkt als gekippte Karte aus der Tiefe heran (Perspektive)
 //   ebenen = die Dinge des Satzes liegen als gestapelte Glasebenen im Raum, jede mit ihrem Namen (Aufzählungen, „was steckt drin“)
+//   tunnel = Flug durch lauter Karten mit den Bildern des Videos (der große Moment, höchstens einmal)
 // Alles hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegung.js';
 import { INTER, textBreite, rein, namenZu, setzeTitel, maleTitel } from './grafik.js';
 import { linienbild } from './linienbild.js';
 import { lage, kamera, bildImRaum, vieleck, anStelle, schriftImRaum, raumBreite } from './raum.js';
 
-const RAUM = '400 #px WvaTypo, Impact, sans-serif', MITTE = 880;
+const RAUM = '600 #px WvaRaum, Impact, sans-serif', MITTE = 880;
 const sechs = f => (f.length === 4 ? `#${[...f.slice(1)].map(z => z + z).join('')}` : f), hex = f => [1, 3, 5].map(i => parseInt(sechs(f).slice(i, i + 2), 16)), rgb = l => `rgb(${l.map(Math.round).join()})`, zu = (f, ziel, p) => rgb(hex(f).map((v, i) => mische(v, hex(ziel)[i], p))), mitA = (f, a) => `rgba(${hex(f).join()},${a})`;
 
 let schrift = null;
-export const ladeEffekte = plan => (plan.szenen.some(s => s.effekt?.art === 'raum') ? (schrift ||= new FontFace('WvaTypo', `url(${new URL('./lib/anton.woff2', import.meta.url).href})`).load().then(f => document.fonts.add(f)).catch(e => { schrift = null; throw e; })) : null);
+export const ladeEffekte = plan => (plan.szenen.some(s => s.effekt?.art === 'raum') ? (schrift ||= new FontFace('WvaRaum', `url(${new URL('./lib/oswald-variabel.woff2', import.meta.url).href})`, { weight: '200 700' }).load().then(f => document.fonts.add(f)).catch(e => { schrift = null; throw e; })) : null);
 
 // Leuchtpunkt als fertiges Bild: viel schneller als ein Schatten in jedem Bild
 const punkte = new Map();
@@ -34,28 +35,28 @@ function happen(woerter) {
 }
 // Woher ein Wort kommt, wie es steht und wohin es fliegt. Jeweils { x, y, z, gier, nick, roll }.
 const FLUG = [
-  [{ x: 420, z: 700, gier: -1.35 }, { gier: -0.62 }, { gier: 0.34 }, { x: -520, z: -1050, gier: 1.25 }],
-  [{ y: -900, z: 300, nick: 1.35 }, { nick: 0.3, roll: -0.05 }, { nick: -0.12, roll: 0.03 }, { y: 760, z: -820, nick: -1.2, roll: 0.3 }],
-  [{ x: -300, z: 1300, roll: -1.3, gier: 0.5 }, { roll: -0.2, gier: 0.42 }, { roll: 0.05, gier: -0.24 }, { x: 460, y: -300, z: -1050, roll: 1.1 }],
-  [{ x: -560, z: 500, gier: 1.35 }, { gier: 0.6, roll: 0.04 }, { gier: -0.36, roll: -0.03 }, { x: 420, y: 520, z: -980, gier: -1.2, roll: -0.5 }],
-  [{ y: 900, z: 500, nick: -1.3, roll: 0.3 }, { nick: -0.28, gier: -0.3 }, { nick: 0.1, gier: 0.22 }, { y: -720, z: -900, nick: 1.1 }],
+  [{ x: 420, z: 700, gier: -1.35 }, { gier: -0.68 }, { gier: 0.5, nick: 0.1 }, { x: -520, z: -1050, gier: 1.25 }],
+  [{ y: -900, z: 300, nick: 1.35 }, { nick: 0.3, roll: -0.05 }, { nick: -0.3, gier: 0.35, roll: 0.03 }, { y: 760, z: -820, nick: -1.2, roll: 0.3 }],
+  [{ x: -300, z: 1300, roll: -1.3, gier: 0.5 }, { roll: -0.2, gier: 0.42 }, { roll: 0.05, gier: -0.46 }, { x: 460, y: -300, z: -1050, roll: 1.1 }],
+  [{ x: -560, z: 500, gier: 1.35 }, { gier: 0.6, roll: 0.04 }, { gier: -0.5, roll: -0.03 }, { x: 420, y: 520, z: -980, gier: -1.2, roll: -0.5 }],
+  [{ y: 900, z: 500, nick: -1.3, roll: 0.3 }, { nick: -0.28, gier: -0.3 }, { nick: 0.2, gier: 0.48 }, { y: -720, z: -900, nick: 1.1 }],
 ];
 const zwischen = (a, b, p) => { const o = {}; for (const k of ['x', 'y', 'z', 'gier', 'nick', 'roll']) o[k] = mische(a[k] || 0, b[k] || 0, p); return o; };
 function raum(g, s, t, f) {
-  const l = (s.effekt.happen ||= happen(s.woerter)), kam = kamera({ my: MITTE, gier: 0.05 * Math.sin(t * 0.9), nick: 0.04 * Math.cos(t * 0.7), roll: 0.025 * Math.sin(t * 0.6) }), saat = s.nr * 3 + 1, frage = /\?/.test(s.satz || ''), u = t - s.start;
+  const l = (s.effekt.happen ||= happen(s.woerter)), kam = kamera({ my: MITTE, tiefe: 950, gier: 0.05 * Math.sin(t * 0.9), nick: 0.04 * Math.cos(t * 0.7), roll: 0.025 * Math.sin(t * 0.6) }), saat = s.nr * 3 + 1, u = t - s.start;
   if (f.dunkel) schein(g, f.glut[2], W / 2, MITTE, 900, 0.34 * klemm(u * 3));
   // Staub in der Tiefe: erst damit sieht man, dass sich der Raum bewegt
   g.save(); g.fillStyle = f.text; for (let i = 0; i < 46; i++) { const z = 1500 - ((streu(i + saat) * 2400 + u * 420) % 2400), p = kam([(streu(i * 3) - 0.5) * 2600, (streu(i * 7 + 2) - 0.5) * 3600, z]); if (!p[2]) continue; g.globalAlpha = 0.34 * klemm(p[2]) * klemm((3 - p[2]) / 2); const r = 3.2 * p[2]; g.fillRect(p[0] - r, p[1] - r, r * 2, r * 2); } g.restore();
-  if (frage) { const wo = lage({ x: 40 * Math.sin(t), z: 900, gier: -0.7 + 0.5 * u, roll: 0.12 }); g.save(); g.globalAlpha *= 0.13 * klemm(u * 2); schriftImRaum(g, '?', 1900, RAUM, wo, kam, { farbe: f.laut }); g.restore(); }
   l.forEach((h, i) => {
     const start = h.start - 0.1, ende = l[i + 1] ? l[i + 1].start - 0.24 : Infinity, q = t - start, weg = (t - ende) / 0.46; if (q <= 0 || weg >= 1) return;
     const [von, a, b, hin] = FLUG[(i + saat) % FLUG.length], dauer = Math.max(0.5, Math.min(1.6, (l[i + 1]?.start ?? s.ende) - h.start)), letztes = i === l.length - 1;
     let o = zwischen(a, b, letztes ? 1 - 0.75 * Math.exp(-q * 2.2) : klemm(q / dauer)); if (q < 0.36) o = zwischen(von, o, aus(q / 0.36)); if (weg > 0) { const p = klemm(weg) ** 2.1; o = zwischen(o, hin, p); }
-    const br = raumBreite(h.text, RAUM), gr = Math.min(520, 830 / br), kreis = (i + saat) % 3 === 2 && h.text.length > 5; o.z = (o.z || 0) - (letztes ? 60 * klemm(q / 1.5) : 0);
+    const br = raumBreite(h.text, RAUM), gr = Math.min(560, 800 / br), kreis = (i + saat) % 3 === 2 && h.text.length > 5; o.z = (o.z || 0) - (letztes ? 60 * klemm(q / 1.5) : 0);
     // Die Buchstaben kommen nacheinander, der letzte Buchstabe schwingt am längsten nach
-    const jeder = (k, n) => { const p = klemm(q / 0.3 - (k / Math.max(1, n - 1)) * 0.55), r = weg > 0 ? klemm(weg) ** 2 : 0, d = streu(k + i * 5 + saat) - 0.5; return { z: 620 * (1 - aus(p)) + r * d * 900, y: r * d * 700, roll: (1 - aus(p)) * 0.5 + r * d * 2.4, a: klemm(p * 3) }; };
+    const jeder = (k, n) => { const p = klemm(q / 0.3 - (k / Math.max(1, n - 1)) * 0.55), r = weg > 0 ? klemm(weg) ** 2 : 0, d = streu(k + i * 5 + saat) - 0.5; return { z: 520 * (1 - aus(p)) + r * d * 700, y: r * d * 420, roll: (1 - aus(p)) * 0.3 + r * d * 1.5, a: klemm(p * 3) }; };
     g.save(); if (h.laut && f.dunkel && weg <= 0) schein(g, f.glut[1], W / 2, MITTE, 620, 0.5 * klemm(q * 4) * Math.exp(-q * 0.8));
-    schriftImRaum(g, h.text, gr, RAUM, lage(o), kam, { farbe: h.laut ? f.laut : f.text, tief: [h.laut ? f.tiefLaut : f.tief, 64], a: weg > 0 ? 1 - klemm(weg * 1.15) ** 1.5 : 1, bogen: kreis ? 0.9 : 0, jeder }); g.restore();
+    schriftImRaum(g, h.text, gr, RAUM, lage(o), kam, { farbe: f.text, a: weg > 0 ? 0.55 * (1 - klemm(weg * 1.25)) ** 1.4 : 1, // was geht, wird sofort blass, damit das neue Wort lesbar bleibt
+       bogen: kreis ? 0.9 : 0, jeder }); g.restore();
   });
 }
 
@@ -138,6 +139,24 @@ function ebenen(g, s, t, f) {
   g.restore();
 }
 
+// ---------- tunnel: die Kamera fliegt durch lauter Karten mit den Bildern des Videos, in der Mitte steht der Satz
+function tunnel(g, s, t, f) {
+  const u = t - s.start, d = s.ende - s.start, kam = kamera({ my: MITTE, tiefe: 1050, roll: 0.12 * Math.sin(u * 0.9 + s.nr), gier: 0.1 * Math.sin(u * 0.7), nick: 0.06 * Math.cos(u * 0.8) }), alle = s.effekt.alle?.length ? s.effekt.alle : s.zeichen, weg = 2300 * (1 - aus(u / 0.8)) - 900 * u - 1100 * beide((u - d + 0.5) / 0.5), liste = [];
+  if (!f.dunkel) { g.fillStyle = '#08080d'; g.fillRect(0, 0, W, H); } schein(g, f.glut[2], W / 2, MITTE, 1000, 0.5 * klemm(u * 3));
+  for (let i = 0; i < 48; i++) { // acht Karten je Ring, die Ringe liegen hintereinander und kehren wieder
+    const ring = Math.floor(i / 8), w = (i % 8 + (ring % 2) * 0.5) / 8 * Math.PI * 2, tief = 4200, z = ((ring * 700 + streu(i) * 180 + weg) % tief + tief) % tief - 700; liste.push({ i, z, x: Math.cos(w) * 760, y: Math.sin(w) * 900 + Math.sign(Math.sin(w) + 1e-6) * 260, // die Mitte bleibt frei für die Schrift
+      gier: Math.cos(w) * 0.75, nick: -Math.sin(w) * 0.6 });
+  }
+  for (const k of liste.sort((a, b) => b.z - a.z)) {
+    const wo = lage(k), n = kam(wo([0, 0, 0])); if (!n[2] || n[2] > 3.4) continue; const a = klemm(u * 4) * klemm((3500 - k.z) / 1500) * klemm((3.4 - n[2]) / 1.2), art = k.i % 4, b = 210, h = 150, farbe = art % 2 ? '#f3f5f9' : '#20222e', ecke = []; if (a < 0.02) continue;
+    for (const [x, y, w0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let j = 0; j <= 3; j++) { const w = (w0 + j / 3) * Math.PI / 2; ecke.push([x * (b - 30) + Math.cos(w) * 30, y * (h - 30) + Math.sin(w) * 30, 0]); }
+    g.save(); g.globalAlpha *= a; if (vieleck(g, ecke, wo, kam)) { g.fillStyle = farbe; g.fill(); if (n[2] > 0.35) anStelle(g, [0, 0, 0], wo, kam, m => linienbild(m, alle[k.i % alle.length], 0, 0, 190, { farbe: art === 2 ? '#ffffff' : f.lautHex, dicke: 13 })); } g.restore();
+  }
+  // Dunkler Schleier hinter der Schrift, sonst kämpft sie mit den Karten
+  schein(g, '#000000', W / 2, MITTE, 1050, 0.85 * klemm(u * 3)); schein(g, '#000000', W / 2, MITTE, 760, 0.85 * klemm(u * 3)); schein(g, '#000000', W * 0.25, MITTE, 560, 0.6 * klemm(u * 3)); schein(g, '#000000', W * 0.75, MITTE, 560, 0.6 * klemm(u * 3));
+  if (f.mitte) { f.mitte(g, t); return; } const e = s.effekt; e.titel ||= setzeTitel(s.woerter, 900, 760, 170, 900); maleTitel(g, e.titel, MITTE - e.titel.hoehe / 2, t, { text: '#ffffff', laut: f.laut }, { art: 'steig' });
+}
+
 // ---------- kipp: das ganze Bild als Karte im Raum
 let karte = null;
 const SCHWENK = [[1.05, 0.12, 0.06], [-1.05, 0.1, -0.06], [0.25, -1.0, 0.1], [-0.35, 0.95, -0.12]];
@@ -154,7 +173,7 @@ function kipp(g, s, t, f, male) {
 }
 const streifen = (g, t, f) => { g.save(); g.globalAlpha *= 0.12; g.fillStyle = f.streif; g.translate(W / 2, H / 2); g.rotate(-0.42); for (let i = -7; i < 8; i++) g.fillRect(-1500, i * 260 + (t * 60) % 260, 3000, 90); g.restore(); };
 
-const GANZ = { raum, licht, ebenen };
+const GANZ = { raum, licht, ebenen, tunnel };
 // true = die Szene ist damit fertig gemalt. male(k) malt die Szene so, wie der Stil sie sonst malt.
 export function maleEffekt(g, s, t, f, male) {
   const art = s.effekt?.art; if (!art || art === 'wisch' || s.effekt.aus) return false;

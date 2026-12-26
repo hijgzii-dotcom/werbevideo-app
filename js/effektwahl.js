@@ -3,10 +3,12 @@
 import { namenZu } from './grafik.js';
 import { effektUrteil } from './geschmack.js';
 
-export const EFFEKT_NAMEN = { raum: '3D-Schrift', licht: 'Lichtfunken schreiben den Text', wisch: 'Schrift verschwindet Buchstabe für Buchstabe', kipp: 'gekippte Karte (Perspektive)', ebenen: 'gestapelte Ebenen (Perspektive)' };
+export const EFFEKT_NAMEN = { raum: '3D-Schrift', licht: 'Lichtfunken schreiben den Text', wisch: 'Schrift verschwindet Buchstabe für Buchstabe', kipp: 'gekippte Karte (Perspektive)', ebenen: 'gestapelte Ebenen (Perspektive)', tunnel: 'Flug durch lauter Karten (der große Moment)' };
+// In diesen Stilen gehört der tiefe Raum zum Aussehen, darum kommt dort mehr davon
+const RAUMSTIL = new Set(['wucht', 'kugel']);
 // Wie viele Sekunden eine Szene mehr braucht, damit man trotz Bewegung alles lesen kann
-const MEHR = { raum: 0.55, licht: 0.5, wisch: 1, kipp: 0.25, ebenen: 0.5 };
-const HOECHSTENS = { raum: 2, licht: 2, wisch: 2, kipp: 2, ebenen: 1 };
+const MEHR = { raum: 0.55, licht: 0.5, wisch: 1, kipp: 0.25, ebenen: 0.5, tunnel: 0.3 };
+const HOECHSTENS = { raum: 2, licht: 2, wisch: 2, kipp: 2, ebenen: 1, tunnel: 1 };
 const MERK = 'wva.effekte';
 
 const W = {
@@ -30,6 +32,8 @@ const PASST = {
 };
 const PASST_BILD = {
   ebenen(s) { const n = s.zeichen?.length || 0, benannt = new Set(s.zeichen).size; if (n < 2 || benannt < 2 || namenZu(s, 4).filter(Boolean).length < 2 || s.nein || ['frage', 'wahl', 'zahl', 'gegen'].includes(s.ansicht)) return 0; return (n > 2 ? 3 : 1.4) + (W.innen.test(s.satz) ? 2.4 : 0); },
+  // Der stärkste Effekt: nur für den Satz mit der größten Behauptung, nur mitten im Video und nur bei kurzen Sätzen
+  tunnel(s, i, n, plan) { const w = s.woerter.length, stil = RAUMSTIL.has(plan.stil); if (w < 2 || w > 9 || i < 2 || i > n - 3 || ['frage', 'zahl', 'kurve', 'wahl', 'gegen', 'uhr'].includes(s.ansicht) || new Set(plan.szenen.flatMap(x => x.zeichen || [])).size < 5) return 0; return (stil ? 1.8 : 1) + (W.gross.test(s.satz) ? 2.2 : 0) + (W.grund.test(s.satz) ? 0.6 : 0) + (/!$/.test(s.satz.trim()) ? 0.8 : 0) + (i / n > 0.45 ? 0.5 : 0); },
   kipp(s, i) { if (['frage', 'wort'].includes(s.ansicht)) return 0; return 0.9 + (i === 0 ? 0.8 : 0) + (W.schirm.test(s.satz) ? 1.4 : 0) + (W.gross.test(s.satz) ? 1 : 0) + (['zahl', 'kurve'].includes(s.ansicht) ? 0.9 : 0); },
 };
 
@@ -38,12 +42,12 @@ function neigung() {
   const alt = lies(), u = effektUrteil(); return art => { const letztes = alt.slice(0, 5).reduce((n, v, k) => n + (v.includes(art) ? 0.8 / (k + 1) : 0), 0), lange = alt.length >= 3 && !alt.slice(0, 3).some(v => v.includes(art)) ? 0.8 : 0; return lange - letztes + (u.arten[art] || 0); };
 }
 // Höchstens gut ein Drittel der Szenen bekommt einen Effekt: „manchmal“, nicht dauernd. Nach Kritik noch weniger.
-const wieViele = (n, saat) => Math.max(2, Math.round(n * (effektUrteil().zuViel ? 0.17 : 0.27 + 0.1 * zufall(saat, 3))));
+const wieViele = (n, saat, stil) => Math.max(2, Math.round(n * (effektUrteil().zuViel ? 0.17 : (RAUMSTIL.has(stil) ? 0.36 : 0.32) + 0.1 * zufall(saat, 3))));
 
 export function planeEffekte(skript, saat = 0) {
   const sz = skript.szenen, n = sz.length, mag = neigung(), wahl = Array(n).fill(null), liste = [];
   sz.forEach((s, i) => { for (const art of Object.keys(PASST)) { const p = PASST[art](s, i, n); if (p >= 1.6) liste.push({ i, art, p: p + mag(art) + zufall(saat, i * 7 + art.length) * 1.7 }); } });
-  const zahl = {}, platz = Math.max(1, wieViele(n, saat) - 2); let da = 0; // zwei Plätze bleiben für die Effekte mit Bild frei
+  const zahl = {}, platz = Math.max(1, wieViele(n, saat, skript.stil) - (RAUMSTIL.has(skript.stil) ? 4 : 2)); let da = 0; // zwei Plätze bleiben für die Effekte mit Bild frei
   // Zweimal derselbe Effekt nur, wenn er sehr gut passt, und auch dann nicht immer
   for (const x of liste.sort((a, b) => b.p - a.p)) { if (da >= platz || wahl[x.i] || wahl[x.i - 1] || wahl[x.i + 1] || (zahl[x.art] || 0) >= HOECHSTENS[x.art]) continue; if ((zahl[x.art] || 0) && (x.p < 3 || zufall(saat, 77 + x.i) < 0.55)) continue; wahl[x.i] = x.art; zahl[x.art] = (zahl[x.art] || 0) + 1; da++; }
   return wahl;
@@ -54,11 +58,12 @@ export const mehrZeit = art => MEHR[art] || 0;
 
 // Zweiter Durchgang, nachdem der Stil seine Ansichten kennt. plan.effekte = Wahl aus dem ersten Durchgang.
 export function legeEffekte(plan, wahl, fest = null) {
-  const sz = plan.szenen, n = sz.length, mag = neigung(), alle = wieViele(n, plan.saat); let da = wahl.filter(Boolean).length; const zahl = {}, liste = [];
+  const sz = plan.szenen, n = sz.length, mag = neigung(), alle = wieViele(n, plan.saat, plan.stil), hoechstens = art => HOECHSTENS[art] + (art === 'kipp' && RAUMSTIL.has(plan.stil) ? 1 : 0), bilder = [...new Set(sz.flatMap(s => s.zeichen || []))]; let da = wahl.filter(Boolean).length; const zahl = {}, liste = [];
   sz.forEach((s, i) => { s.effekt = wahl[i] && !(wahl[i] === 'raum' && s.ansicht === 'wahl') ? { art: wahl[i], saat: plan.saat } : null; });
   if (fest) sz.forEach((s, i) => { if (fest[i] && !s.effekt && s.ansicht && !s.wahl) s.effekt = { art: fest[i], saat: plan.saat }; });
-  else sz.forEach((s, i) => { if (!s.effekt && s.ansicht && !s.wahl) for (const art of Object.keys(PASST_BILD)) { const p = PASST_BILD[art](s, i); if (p >= 1) liste.push({ i, art, p: p + mag(art) + zufall(plan.saat, i * 5 + art.length) * 1.5 }); } });
-  for (const x of liste.sort((a, b) => b.p - a.p)) { if (da >= alle || sz[x.i].effekt || sz[x.i - 1]?.effekt || sz[x.i + 1]?.effekt || (zahl[x.art] || 0) >= HOECHSTENS[x.art] || ((zahl[x.art] || 0) && zufall(plan.saat, 55 + x.i) < 0.5)) continue; sz[x.i].effekt = { art: x.art, saat: plan.saat }; zahl[x.art] = (zahl[x.art] || 0) + 1; da++; }
+  else sz.forEach((s, i) => { if (!s.effekt && s.ansicht && !s.wahl) for (const art of Object.keys(PASST_BILD)) { const p = PASST_BILD[art](s, i, n, plan); if (p >= 1) liste.push({ i, art, p: p + mag(art) + zufall(plan.saat, i * 5 + art.length) * 1.5 }); } });
+  for (const x of liste.sort((a, b) => b.p - a.p)) { if (da >= alle || sz[x.i].effekt || sz[x.i - 1]?.effekt || sz[x.i + 1]?.effekt || (zahl[x.art] || 0) >= hoechstens(x.art) || ((zahl[x.art] || 0) && zufall(plan.saat, 55 + x.i) < 0.5)) continue; sz[x.i].effekt = { art: x.art, saat: plan.saat }; zahl[x.art] = (zahl[x.art] || 0) + 1; da++; }
+  for (const s of sz) if (s.effekt?.art === 'tunnel') s.effekt.alle = [...new Set([...(s.zeichen || []), ...bilder])];
   plan.effekte = sz.map(s => s.effekt?.art || null); return plan;
 }
 // Die Schrift geht aus, sobald man sie lesen konnte: erst das erste Wort, dann läuft es wie eine Welle bis zum letzten.

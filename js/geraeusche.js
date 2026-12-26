@@ -93,6 +93,7 @@ export function planeGeraeusche(plan) {
     const nein = t => { lege(plan.stil === 'strich' ? 'stempel' : 'hieb1', t, 0.7); lege('falsch', t + 0.05, 0.6, { art: 'bild', bild: 'nein' }); };
     const einDing = () => { if (s.nein) ding(e[0], kommt, Math.max(kommt + 0.6, stoss + 0.1), 0.9); else ding(e[0], kommt, z + 0.25); };
     if (s.effekt?.art === 'kipp') lege('wusch2', a + 0.12, 0.4);
+    if (s.effekt?.art === 'tunnel') { lege('wusch2', a + 0.1, 0.5); lege('wusch2', z - 0.3, 0.4); if (e[0]) ding(e[0], stoss, z + 0.2); else lege('hieb4', stoss, 0.5, { art: 'bild', bild: 'tunnel' }); return; }
     switch (s.effekt?.art === 'ebenen' ? 'ebenen' : ['wucht', 'kugel'].includes(plan.stil) && s.form === 'karten' ? 'stapel' : s.form) {
       case 'kette': { const n = Math.min(3, e.length), anteil = plan.stil === 'schlicht' ? 0.5 : 0.55, schritt = plan.stil === 'kugel' ? s.schritt : plan.stil === 'wucht' ? Math.min(0.7, d * 0.6 / n) : Math.min(plan.stil === 'leucht' ? 0.7 : plan.stil === 'neon' ? 0.55 : 0.6, d * anteil / n); reihe(n, schritt, { strich: 'hieb5', kugel: 'ball', wucht: 'schalter' }[plan.stil] || 'karteleg'); break; }
       case 'ebenen': case 'film': reihe(Math.min(3, e.length), s.form === 'film' ? Math.min(0.75, d * 0.62 / Math.min(3, e.length)) : d * 0.2, s.effekt?.art === 'ebenen' ? 'glut' : 'karteschieb'); break;

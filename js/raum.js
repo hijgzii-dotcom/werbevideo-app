@@ -1,6 +1,6 @@
 // Kleiner 3D-Raum für die flache Leinwand: Kamera, Schrift im Raum und gekippte Bilder. Braucht keine 3D-Grafik, läuft also auf jedem Handy.
 // Koordinaten in Bildpunkten, Ursprung in der Bildmitte, z nach hinten. Bei z = 0 ist alles so groß wie auf dem Blatt.
-import { W, H, klemm } from './bewegung.js';
+import { W, H, klemm, aus, beide, mische, flaeche } from './bewegung.js';
 
 const drehe = ([x, y, z], rx, ry, rz) => {
   let c = Math.cos(rz), s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c];
@@ -50,4 +50,36 @@ export function schriftImRaum(g, text, gr, font, wo, kam, { farbe = '#fff', tief
     anStelle(g, [0, 0, 0], lokal(0), kam, male(typeof farbe === 'function' ? farbe(z) : farbe));
   }
   g.restore();
+}
+
+// ---------- Kamerafahrt: ein ganzes Bild steht schräg im Raum und schwenkt
+// Drehung zur Seite und nach vorn laufen nacheinander, jeweils in schmalen Streifen. So stimmt die Perspektive genau und es gibt keine Fugen.
+const RAND = 200, DICK = 3; let blatt = null, halb = null;
+// oben, unten = welcher Teil des Bildes gebraucht wird. Je kleiner, desto schneller.
+export function schraeg(g, { gier = 0, nick = 0, roll = 0, z = 0 }, male, { mitte = 960, tiefe = 1250, oben = -RAND, unten = H + RAND } = {}) {
+  if (Math.abs(gier) + Math.abs(nick) + Math.abs(roll) + Math.abs(z) / 1000 < 0.004) { g.save(); male(g); g.restore(); return; }
+  const B = W + 2 * RAND, L = unten - oben, cx = RAND + W / 2, cy = mitte - oben; blatt ||= flaeche(B, H + 2 * RAND); halb ||= flaeche(B, H + 2 * RAND);
+  const leer = c => { const k = c.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, B, L + 20); return k; };
+  // Drehung in der Bildebene und Entfernung stecken schon im gemalten Bild
+  let k = leer(blatt), bild = blatt; const fern = tiefe / (tiefe + z); k.save(); k.beginPath(); k.rect(0, 0, B, L); k.clip(); k.translate(cx, cy); k.rotate(roll); k.scale(fern, fern); k.translate(-W / 2, -mitte); male(k); k.restore();
+  // Rückwärts gerechnet: Welche Stelle des Bildes landet auf diesem Streifen?
+  const quelle = (v, w) => { const n = tiefe * Math.cos(w) - v * Math.sin(w); return n < 60 ? null : v * tiefe / n; }, gross = (q, w) => tiefe / (tiefe + q * Math.sin(w)), kippt = Math.abs(nick) > 0.012, rand = kippt ? cx : W / 2;
+  if (Math.abs(gier) > 0.002 || !kippt) { const m = kippt ? leer(halb) : g, dx = kippt ? cx : W / 2, dy = kippt ? 0 : oben; for (let v = -rand; v < rand; v += DICK) { const a = quelle(v, gier), b = quelle(v + DICK, gier); if (a === null || b === null || a <= -cx || b >= B - cx) continue; const s = gross((a + b) / 2, gier); m.drawImage(blatt, a + cx, 0, b - a, L, v + dx, dy + cy - cy * s, DICK, L * s); } bild = halb; }
+  if (!kippt) return;
+  for (let v = Math.max(-mitte, -L); v < Math.min(H - mitte, L); v += DICK) { const a = quelle(v, nick), b = quelle(v + DICK, nick); if (a === null || b === null || a <= -cy || b >= L - cy) continue; const s = gross((a + b) / 2, nick); g.drawImage(bild, 0, a + cy, B, b - a, W / 2 - cx * s, mitte + v, B * s, DICK); }
+}
+// Woher das Bild schwenkt, wie es steht, wohin es weiterdreht
+const FAHRT = [
+  [{ gier: -0.95, z: 420, roll: 0.1 }, { gier: 0.46, roll: -0.035 }, { gier: -0.36, roll: 0.02 }],
+  [{ nick: 0.95, z: 500, roll: -0.18 }, { nick: -0.44, gier: 0.2, roll: 0.03 }, { nick: 0.24, gier: -0.26, roll: -0.02 }],
+  [{ gier: 0.95, z: 420, roll: -0.12 }, { gier: -0.48, roll: 0.04 }, { gier: 0.34, roll: -0.02 }],
+  [{ nick: -0.9, z: 900, roll: 0.3 }, { nick: 0.4, gier: -0.26, roll: -0.04 }, { nick: -0.2, gier: 0.34, roll: 0.03 }],
+];
+const mix = (a, b, p) => { const o = {}; for (const k of ['gier', 'nick', 'roll', 'z']) o[k] = mische(a[k] || 0, b[k] || 0, p); return o; };
+// u = Zeit seit Beginn, d = Dauer der Szene, stark = wie weit es schwenkt. ruhig = beginnt und endet gerade (für Dinge, die von Szene zu Szene weitergehen)
+export function fahrt(nr, u, d, { stark = 1, ruhig = false } = {}) {
+  const [von, steht, hin] = FAHRT[((nr % 4) + 4) % 4], n = {}; let o;
+  if (ruhig) { const ein = beide((u - 0.4) / 0.6), um = beide((u - 0.9) / Math.max(0.5, d - 1.3)), raus = beide((d - u) / 0.4); o = mix(n, mix(steht, hin, um), ein * raus); }
+  else o = mix(mix(von, steht, aus(u / 0.6)), hin, beide((u - 0.5) / Math.max(0.6, d - 0.5)));
+  for (const k of ['gier', 'nick', 'roll']) o[k] *= stark; return o;
 }
