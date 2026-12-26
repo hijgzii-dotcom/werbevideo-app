@@ -159,11 +159,34 @@ function halbesJSON(t) {
   if (!gut) return null; try { return JSON.parse(t.slice(t.indexOf('{'), gut[0]) + gut[1]); } catch { return null; }
 }
 
+// Gratis-KIs vergessen gern eine Klammer, ein Komma oder schreiben Anführungszeichen mitten in den Satz. Früher war damit die ganze Anfrage verloren.
+export function flickeJSON(t) {
+  let aus = '', i = t.search(/[{[]/), wert = false; const offen = []; if (i < 0) return '';
+  const naechstes = k => { while (/\s/.test(t[k] ?? '')) k++; return k; };
+  // Endet hier die Zeichenkette? Nur wenn danach etwas kommt, das in JSON auch folgen darf.
+  const endet = k => { const n = naechstes(k + 1), c = t[n]; return c === undefined || '}]:'.includes(c) || (c === ',' && /["{[\d}\]tfn-]/.test(t[naechstes(n + 1)] ?? '}')) || c === '"' && t[k + 1] !== '"' && /\n/.test(t.slice(k + 1, n)); };
+  for (; i < t.length; i++) {
+    const c = t[i]; if (/\s/.test(c)) continue;
+    if (c === ',') { const n = t[naechstes(i + 1)]; if (n !== undefined && !'}],'.includes(n) && wert) { aus += ','; wert = false; } continue; }
+    if (c === ':') { aus += ':'; wert = false; continue; }
+    if (c === '}' || c === ']') { const auf = c === '}' ? '{' : '['; if (!offen.includes(auf)) continue; while (offen.at(-1) !== auf) aus += offen.pop() === '{' ? '}' : ']'; offen.pop(); aus += c; wert = true; if (!offen.length) return aus; continue; }
+    if (wert) { aus += ','; wert = false; } // hier fehlt ein Komma
+    if (c === '{' || c === '[') { offen.push(c); aus += c; continue; }
+    if (c === '"') {
+      let s = '', k = i + 1; for (; k < t.length; k++) { if (t[k] === '\\') { s += t[k] + (t[k + 1] ?? '\\'); k++; } else if (t[k] === '"') { if (endet(k)) break; s += '\\"'; } else s += t[k] === '\n' ? ' ' : t[k] < ' ' ? '' : t[k]; }
+      if (offen.at(-1) === '[' && t[naechstes(k + 1)] === ':') { offen.push('{'); aus += '{'; } // ein Eintrag ohne öffnende Klammer
+      if (k >= t.length) return ''; aus += `"${s}"`; i = k; wert = t[naechstes(k + 1)] !== ':'; continue;
+    }
+    const w = t.slice(i).match(/^[^\s,:}\]]+/)?.[0]; if (!w) return ''; aus += /^(-?\d+(\.\d+)?|true|false|null)$/.test(w) ? w : JSON.stringify(w); i += w.length - 1; wert = t[naechstes(i + 1)] !== ':';
+  }
+  return offen.length < 3 && /[}\]]\s*$/.test(t) ? aus + offen.reverse().map(x => (x === '{' ? '}' : ']')).join('') : ''; // mitten im Satz abgebrochen ist etwas anderes als eine vergessene Klammer am Ende
+}
 export function leseJSON(text, halb = false) {
   const t = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
   try { return JSON.parse(t); } catch {}
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} }
+  try { const f = flickeJSON(t), d = JSON.parse(f); if (d && typeof d === 'object' && f.length > t.replace(/\s+/g, ' ').length * 0.6) return d; } catch { /* nicht zu retten */ }
   const rest = halb && halbesJSON(t); if (rest) return rest;
   throw new Error('KI-Antwort war kein gültiges JSON');
 }

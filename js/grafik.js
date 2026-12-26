@@ -1,7 +1,7 @@
 // Gemeinsames für die Unterstile ohne gezeichnete Personen (3D-Bühne, Leucht, Neon, Schlicht):
 // welche Symbole und welche Ansicht passen zu welchem Satz, in welchem Kapitel sind wir, und wie steht der Titel im Bild.
 import { W, klemm, aus, feder, mische, flaeche } from './bewegung.js';
-import { dinge, verneintSatz } from './bildwoerter.js';
+import { dinge, dingVerneint } from './bildwoerter.js';
 import { satzVon, zeichenAus } from './typo.js';
 import { wahlAus } from './comic.js';
 import { notbilder } from './notbild.js';
@@ -20,7 +20,7 @@ export function ansichten(plan) {
     const b = s.bild, satz = s.satz = satzVon(s), zitat = s.stimme === 'frage' || s.stimme === 'jammern', n = s.woerter.at(-1).satz + 1; s.nr = i; s.sprache = sprache;
     if (!s.woerter.some(w => w.betont)) [...s.woerter].reverse().reduce((a, w) => (a.wort.replace(/[^\p{L}\d]/gu, '').length >= 4 ? a : w)).betont = true;
     s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
-    s.zeichen = zeichenAus(s, satz, sprache); s.nein = !!b?.nein || (s.zeichen.length > 0 && verneintSatz(satz, sprache));
+    s.zeichen = zeichenAus(s, satz, sprache); s.nein = !!b?.nein || (s.zeichen.length > 0 && dingVerneint(satz, s.zeichen[0], sprache));
     if (!s.zeichen.length && !zitat) { const e = ROLLE[b?.rolle] || HALTUNG[b?.pose]; if (e) s.zeichen = [e]; }
     s.wahl = i >= sz.length - 3 && !zitat ? wahlAus(satz.replace(/\*/g, '')) : null; s.wahlBild = s.wahl?.map(x => dinge(x, sprache)[0]?.icon);
     s.ansicht = zitat ? 'frage' : s.wahl ? 'wahl' : ['zahl', 'jahr'].includes(b?.art) ? 'zahl' : ['kurve', 'uhr'].includes(b?.art) ? b.art : b?.art === 'gegen' && s.zeichen.length > 1 ? 'gegen'

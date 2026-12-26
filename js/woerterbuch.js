@@ -1050,7 +1050,8 @@ export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
 🖐️|knuckle knuckles fist|knöchel faust
 👁️|lash lashes lens iris|wimper wimpern linse iris
 🍳|microwave microwaves|mikrowelle
-🧣|neck throat throats|hals nacken kehle rachen
+🧣|neck|hals nacken
+👄|throat throats|kehle rachen
 🌍|ozone|ozon
 🍌|peel|schale
 📡|radar router|radar router

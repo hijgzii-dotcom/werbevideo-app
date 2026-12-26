@@ -368,7 +368,7 @@ const WENDUNG = {
   de: wendung([['(?:null|keinen|kein|bock auf) bock', ''], ['schwein gehabt', 'glück'], ['tomaten auf den augen', 'augen'], ['schnee von gestern', ''], ['(?:der )?schlüssel (?=zu|zum|zur|dazu)', ''], ['auf den arm nehmen', 'witz'], ['daumen drücken', 'daumen'], ['kater (?=nach|am|vom)', 'kopfschmerzen ']]),
 };
 const ohneWendung = (text, sprache) => WENDUNG[sprache].reduce((t, [r, statt]) => t.replace(r, m => (statt && m.includes('*') ? `*${statt}*${(m.match(/\*/g).length % 2) ? '*' : ''}` : statt)), String(text)).replace(/\*\*/g, '');
-const VAGES_DING = new Set(['⏳', '🌜', '🏎️']);
+const VAGES_DING = new Set(['⏳', '🌜', '🏎️', '🎨']);
 // Alle Dinge in einem Satz, das betonte zuerst: [{ wort, icon }]
 export function dinge(text, sprache) {
   const teile = [...ohneWendung(text, sprache).matchAll(/\*([^*]+)\*|([^\s*]+)/g)].flatMap(m => (m[1] ?? m[2]).split(/\s+/).map(w => ({ wort: w.toLowerCase().replace(/[^\p{L}]/gu, ''), betont: m[1] != null })));
@@ -378,7 +378,7 @@ export function dinge(text, sprache) {
   if (sprache === 'en') { const k = teile.findIndex((w, i) => w.wort === 'can' && !/^(a|the|tin|trash|soda|this|that|empty|beer)$/.test(teile[i - 1]?.wort || '')); if (k >= 0) teile.splice(k, 1); } // „you can“ ist keine Dose
   let gefunden = teile.map(w => ({ ...w, icon: suche(w.wort, sprache) })).filter(w => w.icon);
   gefunden = [...gefunden, ...teile.filter(w => !gefunden.some(g => g.wort === w.wort)).map(w => ({ ...w, betont: false, icon: suche(w.wort, sprache, JE2) })).filter(w => w.icon)]; // seltene Wörter kommen zuletzt
-  // „Check your *toes* next time“: Wörter wie Zeit, dunkel oder schwer sagen wenig, solange ein richtiges Ding im Satz steht.
+  // „Check your *toes* next time“: Wörter wie Zeit, dunkel, blau oder schwer sagen wenig, solange ein richtiges Ding im Satz steht.
   const blass = w => VAGES_DING.has(w.icon) && gefunden.some(g => !VAGES_DING.has(g.icon));
   return [...gefunden.filter(w => w.betont && !blass(w)), ...gefunden.filter(w => !w.betont && !blass(w)), ...gefunden.filter(blass)].filter((w, i, a) => a.findIndex(x => x.icon === w.icon) === i);
 }
@@ -423,6 +423,11 @@ const rein = text => text.toLowerCase().replace(/[*“”„"]/g, '').replace(/�
 // \b kennt keine Umlaute: „hörst“ zählt sonst mitten im Wort
 const genau = new Map(), passt = (m, t) => { if (!genau.has(m)) genau.set(m, new RegExp(m.source.replace(/\\b(?=\(|\p{L})/gu, '(?<![\\p{L}])').replace(/\\b/g, '(?![\\p{L}])').replace(/\\w/g, '[\\p{L}\\p{N}]'), 'u')); return genau.get(m).test(t); };
 export const verneintSatz = (text, sprache) => NICHT[sprache].test(rein(text));
+// „The city never sleeps“: Die Stadt gibt es, nur der Schlaf fehlt. Durchgestrichen wird ein Ding nur, wenn es nach dem „nicht“ kommt.
+export function dingVerneint(text, icon, sprache) {
+  const t = rein(text), m = t.match(NICHT[sprache]); if (!m) return false;
+  const wort = dinge(text, sprache).find(d => d.icon === icon)?.wort, ort = wort ? t.search(new RegExp(`(?<!\\p{L})${wort}(?!\\p{L})`, 'u')) : -1; return ort > m.index; // ein Schloss für „du darfst nicht“ steht selbst schon für das Nein
+}
 // Was geschieht im Satz, egal wer es tut (für Berufe und Gruppen)
 export const tutWas = (text, sprache) => { const t = rein(text); return NICHT[sprache].test(t) ? null : TUN[sprache].find(([m]) => (sprache === 'de' ? passt(m, t) : m.test(t)))?.[1] || null; };
 export const haltung = (text, sprache) => { const t = rein(text).replace(DING_TUT, ''); if (NICHT[sprache].test(t) || (sprache === 'de' && !MENSCH.test(t) && !/kommentar|schick|teil|^falsch|^pech/.test(t))) return null; return tutWas(t, sprache); };
