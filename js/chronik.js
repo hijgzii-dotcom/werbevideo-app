@@ -253,4 +253,7 @@ export function zeichneChronik(g, t, plan, bilder) {
 }
 let geladen = null;
 export const ladeSchriftChronik = () => (geladen ||= Promise.all([['WvaChronik', 'cinzel-900.woff2'], ['WvaFell', 'fell-italic.woff2'], ['WvaBreit', 'archivo-breit-900.woff2']].map(async ([name, datei]) => document.fonts.add(await new FontFace(name, `url(${new URL(`./lib/${datei}`, import.meta.url).href})`).load()))).catch(e => { geladen = null; throw e; }));
-export const ladeChronik = plan => ladePower(plan.szenen);
+// Bilder bekommen den Braunton der alten Zeit, sonst leuchten sie wie aufgeklebt
+export async function ladeChronik(plan) {
+  const bilder = await ladePower(plan.szenen); if (!(bilder instanceof Map)) return bilder; for (const [e, b] of bilder) { if (!b?.width) continue; const c = flaeche(b.width, b.height), g = c.getContext('2d'); g.drawImage(b, 0, 0); g.globalCompositeOperation = 'color'; g.globalAlpha = 0.62; g.fillStyle = '#a8682c'; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); bilder.set(e, c); } return bilder;
+}
