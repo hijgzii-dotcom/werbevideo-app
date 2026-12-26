@@ -26,7 +26,7 @@ export function holz(text, sprache) {
 export const hoelzern = (szenen, sprache, ab) => szenen.map((s, nr) => ({ nr, n: holz(s.text, sprache) })).filter(({ nr, n }) => n >= 1.5 && nr >= ab && nr < szenen.length - 2 && szenen[nr].stimme !== 'frage').sort((a, b) => b.n - a.n).slice(0, 5).map(x => x.nr).sort((a, b) => a - b);
 
 // Die Zeile, die den Grund zuruft, und der ungläubige Zwischenruf danach („The door did that.“ „The door?“).
-const kernStelle = szenen => { const i = szenen.findIndex((s, i) => i > 1 && s.stimme === 'frage' && szenen[i - 1].stimme !== 'frage' && szenen[i - 1].stimme !== 'jammern'); return i > 0 && i < szenen.length * 0.55 ? i - 1 : -1; };
+const kernStelle = szenen => { const i = szenen.findIndex((s, i) => i > 1 && s.stimme === 'frage' && szenen[i - 1].stimme !== 'frage' && szenen[i - 1].stimme !== 'jammern'); return i > 0 && i < szenen.length * 0.55 && !/^(no|nope|nein|nö)(?!\p{L})/iu.test(nackt(szenen[i + 1]?.text)) ? i - 1 : -1; }; // „Is it a stroke?“ „No, it's …“: Da hat der Zuschauer nur falsch geraten, der Grund steht erst danach
 // Die Erklärung: alles zwischen „aber warum?“ und dem Schluss.
 const erklaerStelle = szenen => { const nr = szenen.findLastIndex((s, i) => i > 3 && i < szenen.length - 4 && s.stimme === 'frage'); return nr < 0 ? null : [nr + 1, szenen.length - 3]; };
 const verbotene = (szenen, sprache) => [...new Set(szenen.map(s => nackt(s.text).match(ABSTRAKT[sprache])?.[0]).filter(Boolean).map(w => w.replace(/[^\p{L}\s]/gu, '').trim().toLowerCase()))];
@@ -78,6 +78,10 @@ const ZEIGEFINGER = /\b(remember|never forget|importan\w*|learn|lesson|special|b
 // „Die Reparatur der Muskelfasern“ ist kein Satz, „Schuld ist die Reparatur der Muskelfasern“ schon.
 const NUR_DING = { en: /^(the|a|an|your)( [\w'-]+){1,2}( (of|in) .+)?$/i, de: /^(der|die|das|ein|eine|dein|deine)( \p{L}+)( (der|des|im|in|von|vom) .+)?$/iu };
 const alsRuf = (kurzform, sprache) => { const t = nackt(kurzform).replace(/[.!]+$/, ''); if (!t) return ''; if (!NUR_DING[sprache].test(t)) return kurzform; return sprache === 'en' ? (/^\S+ \S+$|( of | in )/.test(t) ? `Blame ${t[0].toLowerCase()}${t.slice(1)}.` : '') : `Schuld ist ${t[0].toLowerCase()}${t.slice(1)}.`; };
+// „Taking that first huge bite.“ „Just one cold scoop.“ Das sind Bildunterschriften, so redet keiner. Höchstens eine davon pro Anfang, und nie als erste Zeile.
+const SATZ = /\b(you|i|it|they|he|she|we|this|that|there|nobody|everyone)\b(?!\s*[.!?]?$)|\b(your|the|a|an|my|his|her)\b(\s+\w+){1,3}\s+\w+(s|ed)\b|\b(is|are|was|has|have|did|does|won't|can't|went|just)\b/i;
+const bruch = (t, sprache) => sprache === 'en' && (/^\w+ing\b(?!\s+(is|has|was|makes|feels))/i.test(nackt(t)) || !SATZ.test(nackt(t).replace(/^(just|that|this)\b/i, '')));
+const redetSo = (a, sprache) => !bruch(a[0], sprache) && a.filter(t => bruch(t, sprache)).length < 2;
 // Gibt { szenen, getauscht } zurück. „fehler“ zählt die messbaren Mängel eines ganzen Textes: Mehr als vorher dürfen es nie werden.
 export async function feinschliff({ szenen, stoff, thema, sprache, werbung = false, frage, baue, fehler, modell }, melde) {
   const erste = szenen.findIndex(s => s.stimme !== 'laut' && s.stimme !== 'leise' && s.stimme !== 'staunt'), kopf = erste >= 2 && erste <= 5 ? erste : 0; // so viele Zeilen gehören zum Anfang
@@ -113,7 +117,7 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
 
   // 2. Anfang, Pointe und Schluss: Der Bot siebt, die zweite KI wählt.
   const gut = (liste, max) => [...new Set((Array.isArray(liste) ? liste : []).map(x => zeile(x, max)).filter(t => t && !ZEIGEFINGER.test(t)))].sort((a, b) => holz(a, sprache) - holz(b, sprache));
-  const anfaenge = !kopf ? [] : bloecke(d.anfaenge).map(a => a.map(x => zeile(x, 11))).filter(a => a.length >= 2 && a.length <= 4 && a.every(Boolean) && anzahl(a[0]) <= 8 && /\b(you|your|du|dein\w*|dich|dir)\b/i.test(a.join(' ')))
+  const anfaenge = !kopf ? [] : bloecke(d.anfaenge).map(a => a.map(x => zeile(x, 11))).filter(a => a.length >= 2 && a.length <= 4 && a.every(Boolean) && anzahl(a[0]) <= 8 && redetSo(a, sprache) && /\b(you|your|du|dein\w*|dich|dir)\b/i.test(a.join(' ')))
     .map(a => ({ a, n: a.reduce((n, t) => n + holz(t, sprache), 0) / a.length })).filter(x => x.n < 1.2).sort((x, y) => x.n - y.n).map(x => x.a).slice(0, 4);
   // „Deine Beine sind im Umbau“ ist kein Witz mehr, wenn gerade „Sie sind nur im Umbau“ kam.
   const schonGesagt = t => jetzt.some((x, i) => { const da = stichworte(`${jetzt[i - 1]?.text || ''} ${x.text}`), w = stichworte(t); const n = w.filter(k => da.includes(k)).length; return n > 0 && n === w.length || n > 1 && n >= w.length * 0.6; });
@@ -134,8 +138,9 @@ export async function feinschliff({ szenen, stoff, thema, sprache, werbung = fal
   if (schluss && /\b(send|share|tag|schick\w*|teil\w*)\b/i.test(nackt(jetzt[letzte].text)) && versuche([...jetzt.slice(0, letzte), s(schluss)])) getauscht.push(letzte);
   const pointe = pointen.length && nimm('pointe', pointen, pointen[0]);
   if (pointe) {
+    const zuFrage = i => i > 0 && /\?\W*$/.test(nackt(jetzt[i - 1].text)) && jetzt[i - 1].stimme !== 'frage'; // zwei Fragen am Schluss gehören zusammen, dazwischen passt kein Witz
     // Direkt vor der Frage an die Zuschauer. Eine hölzerne Zeile an dieser Stelle macht Platz.
-    const vorn = jetzt.findLastIndex((x, i) => i >= jetzt.length - 3 && /\?/.test(x.text) && x.stimme !== 'frage'), ort = vorn > 0 ? vorn : jetzt.length - 2, weg = holz(jetzt[ort - 1].text, sprache) >= 1.2 && jetzt[ort - 1].stimme !== 'frage' ? 1 : 0;
+    const vorn = jetzt.findLastIndex((x, i) => i >= jetzt.length - 3 && /\?/.test(x.text) && x.stimme !== 'frage'), roh = vorn > 0 ? vorn : jetzt.length - 2, ort = zuFrage(roh) ? roh - 1 : roh, weg = holz(jetzt[ort - 1].text, sprache) >= 1.2 && jetzt[ort - 1].stimme !== 'frage' ? 1 : 0;
     if (versuche([...jetzt.slice(0, ort - weg), s(pointe), ...jetzt.slice(ort)]) || (weg && versuche([...jetzt.slice(0, ort), s(pointe), ...jetzt.slice(ort)]))) getauscht.push(ort - weg);
     else { // Der Text ist schon voll: Die langweiligste Zeile aus der Mitte macht Platz, aber nie die Antwort auf eine Frage.
       const flau = jetzt.map((x, i) => ({ i, n: holz(x.text, sprache) })).filter(({ i, n }) => n >= 0 && i > kopf + 2 && i < ort - 2 && !(w && i >= w[0]) && jetzt[i].stimme !== 'frage' && jetzt[i - 1].stimme !== 'frage' && !/\d|stud(y|ies)|scientist|research|experiment|forscher|versuch/i.test(jetzt[i].text)).sort((a, b) => b.n - a.n)[0];
@@ -231,3 +236,5 @@ export async function sperre({ szenen, stoff, thema, sprache, frage, baue, fehle
   for (const { nr } of offen().reverse()) { const neu = jetzt.filter((_, i) => i !== nr); if (fehler(neu) <= basis) jetzt = neu; }
   return { szenen: jetzt, anfragen, koeder: ruf, schlecht };
 }
+
+export const _test = { redetSo, kernStelle };

@@ -48,7 +48,7 @@ const LISTE = `🚪|door doors|tür türen
 ☁️|cloud clouds|wolke wolken
 ❄️|snow|schnee
 🧊|ice|eis eiswürfel
-⚡|lightning electricity power|blitz blitze strom
+⚡|lightning electricity power zap zaps zapped jolt spark sparks buzz|blitz blitze strom
 🌈|rainbow|regenbogen
 🌊|ripple ripples pond ocean sea wave waves|meer ozean welle wellen
 💧|water|wasser
@@ -360,10 +360,18 @@ const suche = (w, sprache, liste = JE) => {
   return null;
 };
 
+// Redewendungen, bei denen das einzelne Wort ein falsches Bild gibt: „the roof of your mouth“ ist kein Haus. Sternchen dürfen überall stehen.
+const wendung = l => l.map(([suchen, statt]) => [new RegExp(`(?<![\\p{L}])${suchen.replace(/ /g, '\\*?\\s+\\*?')}${/\(\?=[^)]*\)$/.test(suchen) ? '' : '(?![\\p{L}])'}`, 'giu'), statt]);
+const WENDUNG = {
+  en: wendung([['roof of (?:your|the|my|our) mouth', 'mouth'], ['ear ?drums?', 'ear'], ['hot ?dogs?', 'sausage'], ['(?:a )?piece of cake', 'easy'], ['raining cats and dogs', 'raining'], ['charley horses?', 'muscle'], ['fast food', 'burger'], ['bridge of (?:your|the|my) nose', 'nose'], ['palms? of (?:your|the|my) hands?', 'hand'], ['mouth of (?:the|a) (?:river|cave)', 'river'],
+    ['(?:cell ?)?phones?(?: rings?)?', 'phone'], ['(?:white|red) blood cells?', 'blood'], ['couch potato(?:es)?', 'couch'], ['waves? of (?=pain|heat|fear|panic|cold)', ''], ['(?:the )?key (?=is|to|was|point|part|lies)', ''], ['guinea pigs?', 'hamster'], ['an arm and a leg', 'money'], ['elephant in the room', 'secret'], ['(?:pull\\w*|pulling) (?:your|my) leg', 'joke']]),
+  de: wendung([['(?:null|keinen|kein|bock auf) bock', ''], ['schwein gehabt', 'glück'], ['tomaten auf den augen', 'augen'], ['schnee von gestern', ''], ['(?:der )?schlüssel (?=zu|zum|zur|dazu)', ''], ['auf den arm nehmen', 'witz'], ['daumen drücken', 'daumen'], ['kater (?=nach|am|vom)', 'kopfschmerzen ']]),
+};
+const ohneWendung = (text, sprache) => WENDUNG[sprache].reduce((t, [r, statt]) => t.replace(r, m => (statt && m.includes('*') ? `*${statt}*${(m.match(/\*/g).length % 2) ? '*' : ''}` : statt)), String(text)).replace(/\*\*/g, '');
 const VAGES_DING = new Set(['⏳', '🌜', '🏎️']);
 // Alle Dinge in einem Satz, das betonte zuerst: [{ wort, icon }]
 export function dinge(text, sprache) {
-  const teile = [...String(text).matchAll(/\*([^*]+)\*|([^\s*]+)/g)].flatMap(m => (m[1] ?? m[2]).split(/\s+/).map(w => ({ wort: w.toLowerCase().replace(/[^\p{L}]/gu, ''), betont: m[1] != null })));
+  const teile = [...ohneWendung(text, sprache).matchAll(/\*([^*]+)\*|([^\s*]+)/g)].flatMap(m => (m[1] ?? m[2]).split(/\s+/).map(w => ({ wort: w.toLowerCase().replace(/[^\p{L}]/gu, ''), betont: m[1] != null })));
   for (let i = teile.length - 2; i >= 0; i--) if (`${teile[i].wort} ${teile[i + 1].wort}` === 'ice cream') teile.splice(i, 2, { wort: 'icecream', betont: teile[i].betont || teile[i + 1].betont }); // ein Wort, sonst zeigt das Bild einen Eiswürfel
   if (sprache === 'de' && teile.some(w => w.wort === 'haut') && teile.at(-1)?.wort === 'ab') teile.splice(teile.findIndex(w => w.wort === 'haut'), 1); // „haut ab“ ist keine Haut
   for (let i = teile.length - 2; i >= 0; i--) if (sprache === 'en' && teile[i].wort === 'ring' && /^(the|a)$/.test(teile[i + 1].wort)) teile.splice(i, 1); // „ring the bell“ ist kein Schmuck

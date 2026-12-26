@@ -5,6 +5,7 @@ import { KLANG } from './klangliste.js';
 
 // ---------- Was macht welches Geräusch? Mehrere Klänge hinter einem Zeichen wechseln sich ab.
 const DINGE = {
+  '🌿': 'wind', '📡': 'funk', '🛢️': 'metall', '🐱': 'katze', '🌑': 'geist', '🪲': 'summen', '🏗️': 'metall', '🎿': 'schnee', '🌾': 'wind', '🌲': 'vogel', '🎟️': 'papier', '🪄': 'glitzer', '⌚': 'ticken',
   '🤐': 'zippan', '🏁': 'fanfare', '👥': 'schritte', '🔄': 'drehen', '👮': 'sirene', '🫥': 'luftraus',
   '🚪': 'tueroffen klopfen', '🔑': 'schluessel', '🧠': 'strom', '👃': 'atem', '👂': 'klingel', '👀': 'blase', '👁️': 'blase', '👅': 'schluck', '🦷': 'zaehne', '🖐️': 'klatschen', '🦶': 'schritte', '🦴': 'holz', '💪': 'herz', '❤️': 'herz', '❤': 'herz', '🫀': 'herz', '🩸': 'tropfen', '🫁': 'atem', '🦵': 'schritte', '👄': 'staunen', '👣': 'schritte', '🧔': 'summen', '💇': 'schere', '💅': 'pinsel',
   '🥱': 'gaehnen', '🤧': 'niesen', '😂': 'lachen', '😭': 'weinen', '😢': 'weinen', '🥶': 'zittern', '🥵': 'atem', '😱': 'schrei', '🤔': 'frageton', '🤨': 'frageton', '🧐': 'frageton', '🤕': 'schlag', '😴': 'schnarchen', '💤': 'schnarchen', '😋': 'kauen', '👍': 'haken', '👎': 'falsch', '🎉': 'konfetti', '😡': 'knurren', '🫣': 'schreck', '🏋️': 'metall', '🤗': 'herz', '🙅': 'falsch', '🤷': 'luftraus', '🤢': 'blubbern', '🤯': 'explosion', '😮': 'staunen', '😲': 'staunen', '🙌': 'jubel', '👏': 'klatschen', '👋': 'wisch2', '👉': 'wisch1', '👇': 'pfeiferunter', '👆': 'pfeifehoch', '🤸': 'hoepfer', '🕺': 'trommel', '🚶': 'schritte', '🏃': 'schritte', '🧍': 'schritte', '👶': 'baby', '✍️': 'stift',

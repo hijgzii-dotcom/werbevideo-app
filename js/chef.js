@@ -17,7 +17,11 @@ Gib zu JEDER Zeile ein Urteil:
 "sprung" = hat nichts mit der Zeile davor oder dem Thema zu tun.
 "leer" = sagt nichts, was der Zuschauer nicht schon weiß.
 neu: nur wenn das Urteil nicht "gut" ist, eine bessere Zeile für genau diese Stelle${sprache === 'en' ? ', auf Englisch' : ''}, 3 bis 10 Wörter, ohne neue Fakten und Zahlen. Den alten Fehler nicht erwähnen, der Zuschauer sieht ihn nie. Sonst "".
-noten, je 1 bis 10, streng (5 = Durchschnitt): anfang = bleibt man nach Zeile 1 und 2 dran? verstanden = ${KEINE_ERKLAERUNG[art] || 'weiß man am Ende, warum es so ist?'} spass = würde man es weitererzählen? ende = will man antworten?
+noten, je 1 bis 10. Die meisten Texte bekommen 4 bis 6. 8 gibt es selten, 10 nie.
+anfang = bleibt man nach Zeile 1 und 2 dran? (${sprache === 'en' ? '"You like ice cream." = 3, "You take a bite. Something feels wrong." = 5, "Your brain just screamed at you." = 8' : '„Du magst Eis.“ = 3, „Du beißt ab. Etwas stimmt nicht.“ = 5, „Dein Gehirn hat dich gerade angeschrien.“ = 8'})
+verstanden = ${KEINE_ERKLAERUNG[art] || 'weiß man am Ende, warum es so ist? (nur ein Name dafür = 3, der Grund in einem klaren Satz = 6, dazu ein Vergleich, den jeder von zu Hause kennt = 8)'}
+spass = würde man es weitererzählen? (nur Fakten = 3, eine freche Zeile = 5, man lacht oder staunt laut = 8)
+ende = will man antworten? (nur „folge mir“ = 2, eine Frage = 5, eine Frage, über die sich zwei Freunde streiten = 8)
 Antworte exakt so: {"zeilen":[{"nr":1,"urteil":"gut","neu":""},{"nr":2,"urteil":"sprung","neu":"..."}, ...],"noten":{"anfang":6,"verstanden":7,"spass":4,"ende":5}}`;
 
 // Fragen, umsetzen, melden. Fällt die KI aus, bleibt der Text, wie er ist, und chef ist null.
@@ -26,13 +30,14 @@ export async function chefPruefung({ szenen, thema, sprache, art, quelltext = ''
     melde('Der Chef-Prüfer liest den fertigen Text …');
     const u = chefUrteil(szenen, (await frage(chefPrompt(szenen, thema, sprache, art))).daten, { sprache, quelltext, mindestens, art });
     if (u.geaendert) melde(`Der Chef-Prüfer hat ${u.geaendert === 1 ? 'eine Zeile' : `${u.geaendert} Zeilen`} verbessert …`);
-    let text = u.szenen; if (u.getauscht.size) { const p = await gegenprobe({ szenen: text, getauscht: u.getauscht, thema, frage }); text = p.szenen; u.offen.push(...p.offen); }
+    let text = u.szenen; if (u.getauscht.size) { const p = await gegenprobe({ szenen: text, getauscht: u.getauscht, thema, frage, mindestens }); text = p.szenen; u.offen.push(...p.offen); }
     let neu = u.geaendert ? neueBilder(text) : szenen, { noten } = u; if (u.geprueft) merkeNoten(u.noten); // die Noten vor der Verbesserung zeigen, was er von allein nicht kann
     if (u.geprueft && !u.hoffnungslos) ({ szenen: neu, noten } = await besser({ szenen: neu, noten, thema, sprache, quelltext, frage, neueBilder }, melde));
     return { szenen: neu, chef: u.geprueft ? { noten, offen: u.offen } : null };
   } catch (e) { melde(`Chef-Prüfung übersprungen: ${e.message}`); return { szenen, chef: null }; }
 }
 
+const GRUNDSATZ = /\b(because|reason|that's why|weil|grund|darum|deshalb)\b/i; // die Erklärung selbst wird nie einem Witz geopfert
 // Eine schlechte Note allein hilft niemandem. Die KI schreibt genau den schwachen Teil neu, und danach wählt ein Zuschauer blind zwischen alt und neu.
 const TEIL = {
   anfang: ['Zeile 1 und 2', s => [0, 1], 'Zeile 1 hat höchstens 7 Wörter. Mitten in der Handlung: etwas geht schief, tut weh oder ist unglaublich. Keine Frage, keine Begrüßung.'],
@@ -56,12 +61,12 @@ ${b.map(s => ohneStern(s.text)).join('\n')}
 Bei welcher bleibst du eher dran und verstehst alles? Unsinnige Sätze verlieren.
 Antworte exakt so: {"besser":"A","anfang":6,"spass":5,"ende":6}   (die Noten 1 bis 10 gelten für die bessere Fassung, streng: 5 = Durchschnitt)`;
 async function besser({ szenen, noten, thema, sprache, quelltext, frage, neueBilder }, melde) {
-  const teile = Object.keys(TEIL).filter(k => noten[k] <= 5); if (!teile.length) return { szenen, noten };
+  const teile = Object.keys(TEIL).filter(k => noten[k] <= (k === 'anfang' ? 5 : 4)); if (!teile.length) return { szenen, noten };
   try {
     melde(`Zu schwach: ${teile.map(k => ({ anfang: 'der Anfang', spass: 'der Spaß', ende: 'das Ende' })[k]).join(', ')}. Die KI schreibt das neu …`);
     const erlaubt = new Set(teile.flatMap(k => TEIL[k][1](szenen))), neu = [...szenen]; let n = 0;
     for (const z of ((await frage(besserPrompt(szenen, teile, thema, sprache))).daten?.zeilen || []).slice(0, 6)) {
-      const i = +z?.nr - 1, s = erlaubt.has(i) && szenen[i].stimme !== 'frage' && ersatz(neu, i, kurz(z.neu, 130), { sprache, quelltext, hoechstens: i === szenen.length - 2 ? 20 : 12 }); if (s) { neu[i] = s; n++; }
+      const i = +z?.nr - 1, s = erlaubt.has(i) && szenen[i].stimme !== 'frage' && !GRUNDSATZ.test(szenen[i].text) && ersatz(neu, i, kurz(z.neu, 130), { sprache, quelltext, hoechstens: i === szenen.length - 2 ? 20 : 12 }); if (s) { neu[i] = s; n++; }
     }
     if (!n) return { szenen, noten };
     const mit = neueBilder(neu), dreh = thema.length % 2, d = (await frage(dreh ? wahlPrompt(mit, szenen, thema) : wahlPrompt(szenen, mit, thema))).daten || {}, wahl = String(d.besser ?? '').trim().toUpperCase()[0]; // mal steht die neue Fassung vorn, mal hinten: KIs mögen gern die erste
@@ -86,13 +91,15 @@ ${szenen.map((s, i) => `${i + 1}. ${BUCHSTABE[s.stimme] || 'S'}: ${ohneStern(s.t
 
 Neu sind nur die Zeilen ${neu.map(i => i + 1).join(', ')}. Welche davon passt nicht? Sie passt nicht, wenn sie ein Rat an den Autor ist statt ein gesprochener Satz, keinen Sinn ergibt, etwas Falsches sagt oder nicht zur Zeile davor gehört.
 Antworte exakt so: {"schlecht":[3]}   (leere Liste, wenn alle passen)`;
-// Die Verbesserung wird selbst noch einmal geprüft. Was durchfällt, wird wieder die alte Zeile und zählt als offener Mangel.
-async function gegenprobe({ szenen, getauscht, thema, frage }) {
+// Die Verbesserung wird selbst noch einmal geprüft. Fällt sie durch, sind alte und neue Zeile schlecht: Dann fliegt die Stelle raus. Geht das nicht, bleibt die alte und zählt als offener Mangel.
+async function gegenprobe({ szenen, getauscht, thema, frage, mindestens }) {
   const neu = szenen.map((s, i) => (getauscht.has(s) ? i : -1)).filter(i => i >= 0); if (!neu.length) return { szenen, offen: [] };
   let d; try { d = (await frage(probePrompt(szenen, neu, thema))).daten; } catch { /* unten */ }
   const schlecht = new Set((Array.isArray(d?.schlecht) ? d.schlecht : neu.map(i => i + 1)) // ohne Antwort bleibt alles beim Alten
     .map(x => +(x?.nr ?? x) - 1).filter(i => neu.includes(i)));
-  return { szenen: szenen.map((s, i) => (schlecht.has(i) ? getauscht.get(s).alt : s)), offen: [...schlecht].map(i => mangel(getauscht.get(szenen[i]).alt, getauscht.get(szenen[i]).was)) };
+  let platz = d ? szenen.length - mindestens : 0; const offen = [], aus = [];
+  szenen.forEach((s, i) => { const g = schlecht.has(i) && getauscht.get(s); if (!g) aus.push(s); else if (g.darfWeg && platz > 0) platz--; else { aus.push(g.alt); offen.push(mangel(g.alt, g.was)); } });
+  return { szenen: aus, offen };
 }
 const mangel = (s, was) => `Zeile „${ohneStern(s.text)}“ (${was})`;
 
@@ -111,11 +118,11 @@ export function chefUrteil(szenen, d, { sprache, quelltext, mindestens }) {
     const i = +u.nr - 1, alt = szenen[i], text = kurz(u.neu, 120);
     const letzte = i >= szenen.length - 2; // Frage und Bitte am Schluss schreibt der Bot selbst zu Ende
     if (letzte || alt.stimme === 'frage' || alt.stimme === 'jammern') continue;
-    const darfWeg = i > 1 && !(rang(u) === 1 && (/\b(because|reason|weil|grund|darum|deshalb)\b/i.test(alt.text) || zahlBelegt(alt, quelltext, sprache))) && neu.length - weg.size > mindestens && szenen[i - 1].stimme !== 'frage' && szenen[i + 1]?.stimme !== 'frage';
+    const darfWeg = i > 1 && !(rang(u) === 1 && (GRUNDSATZ.test(alt.text) || zahlBelegt(alt, quelltext, sprache))) && neu.length - weg.size > mindestens && szenen[i - 1].stimme !== 'frage' && szenen[i + 1]?.stimme !== 'frage';
     // Ist der Text lang genug, fliegt Unsinn ganz raus. Und "nicht der Toaster" als Ersatz für einen Satz über Toaster versteht niemand, der den alten Satz nie gehört hat.
     const lang = szenen.reduce((n, x, k) => n + (weg.has(k) ? 0 : x.text.split(/\s+/).length), 0) > 105, verneint = (text.toLowerCase().match(/\b(?:not|no|never|nicht|kein\w*)\b(.*)/) || [])[1];
     const s = !(darfWeg && lang && rang(u) !== 1) && !(verneint && stichworte(alt.text).some(w => stichworte(verneint).includes(w))) && ersatz(neu, i, text, { sprache, quelltext });
-    if (s) { neu[i] = s; ergebnis.getauscht.set(s, { alt, was: SCHLECHT[rang(u)] }); ergebnis.geaendert++; }
+    if (s) { neu[i] = s; ergebnis.getauscht.set(s, { alt, was: SCHLECHT[rang(u)], darfWeg }); ergebnis.geaendert++; }
     else if (darfWeg) { weg.add(i); ergebnis.geaendert++; } // lieber eine Zeile weniger als eine dumme
     else if (rang(u) !== 1 || !zahlBelegt(alt, quelltext, sprache)) ergebnis.offen.push(mangel(alt, SCHLECHT[rang(u)])); // steht die Zahl in der Quelle, glaubt der Bot der Quelle und nicht dem Bauchgefühl der KI
   }

@@ -1,5 +1,6 @@
 // Der Grafikstil hat viele Unterstile. Der Bot sucht für jedes Video selbst einen aus: passend zum Thema und nie zweimal denselben hintereinander.
 import { ladeEinstellungen } from './speicher.js';
+import { stilBonus } from './geschmack.js';
 
 // Nur diese sechs Stile (Wahl des Besitzers vom 26.12.2026): die kann der Bot am besten.
 export const STIL_NAMEN = {
@@ -20,7 +21,7 @@ const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); 
 export function waehleStil(skript, zufall = Math.random) {
   const { videoStil } = ladeEinstellungen(); if (STIL_NAMEN[videoStil]) return videoStil;
   const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = AUSWAHL.filter(s => s !== zuletzt[0]), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
-  const punkte = s => { const alt = zuletzt.indexOf(s); return zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
+  const punkte = s => { const alt = zuletzt.indexOf(s); return stilBonus(s) + zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
   const neu = moeglich.map(s => [punkte(s), s]).sort((a, b) => b[0] - a[0])[0][1];
   try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 9))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ }
   return neu;

@@ -21,7 +21,7 @@ const zeilenVon = s => s.szenen.filter(x => x.text).map(x => [BUCHSTABE[x.stimme
 
 // Ein Video hat immer nur ein Urteil. Wer umentscheidet, ersetzt das alte.
 export function merkeUrteil(skript, gut, gruende = []) {
-  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache };
+  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache, stil: skript.stil };
   return sichere({ ...g,
     gut: gut ? [{ ...eintrag, werbung: !!skript.werbung, zeilen: zeilenVon(skript) }, ...weg(g.gut)].slice(0, 12) : weg(g.gut),
     schlecht: gut ? weg(g.schlecht) : [{ ...eintrag, gruende: gruende.filter(x => GRUENDE[x]) }, ...weg(g.schlecht)].slice(0, 12) });
@@ -42,6 +42,9 @@ export function eigenesVorbild(thema, sprache) {
   return l.length ? l[[...thema].reduce((n, c) => n + c.codePointAt(0), 0) % l.length].zeilen.map(([wer, t]) => `${wer}: ${t}`).join('\n') : '';
 }
 export const eigeneSaetze = sprache => ladeGeschmack().gut.filter(x => x.sprache === sprache).flatMap(x => x.zeilen.map(z => z[1]));
+
+// Welcher Stil kommt beim Nutzer an? Lob zählt voll, Kritik nur, wenn die Bilder gestört haben. Höchstens +-1.5, damit nie nur noch ein Stil übrig bleibt.
+export const stilBonus = stil => { const g = ladeGeschmack(), n = g.gut.filter(x => x.stil === stil).length * 0.5 - g.schlecht.filter(x => x.stil === stil && x.gruende.includes('bilder')).length; return Math.max(-1.5, Math.min(1.5, n)); };
 
 // Kritik zählt nur, solange sie aktuell ist: die letzten 6 Urteile. Was danach gelobt wurde, drängt alte Kritik hinaus.
 const letzteKritik = () => { const z = {}; for (const s of ladeGeschmack().schlecht.slice(0, 6)) for (const x of s.gruende) z[x] = (z[x] || 0) + 1; return z; };

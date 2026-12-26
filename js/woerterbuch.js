@@ -1033,4 +1033,90 @@ export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
 🔩|rust|
 🍖|grill|
 🧨|dynamite gunpowder tnt explosives|
-🧪|fertilizer pesticide|`;
+🧪|fertilizer pesticide|
+🍽️|belly bellies stomach stomachs tummy gut guts intestine intestines|bauch bäuche magen mägen darm därme
+🩹|blister blisters bruise bruises scab scabs scar scars wart warts pimple pimples rash|bluterguss narbe narben schorf warze warzen pickel ausschlag
+🌿|branch branches weed weeds seaweed|ast äste zweig zweige unkraut algen
+🫧|slime foam|schleim schaum
+🛋️|carpet rug|teppich
+✏️|chalk|kreide
+🫁|chest oxygen lungs|brust brustkorb sauerstoff
+🍬|chew chewing|kaugummi
+❄️|hail dandruff|hagel
+💧|dew urine vinegar thirst|tau urin essig durst
+🚰|drain drains|abfluss
+🧪|hormone hormones molecule molecules atom atoms|hormon hormone molekül moleküle atom atome
+🦠|kidney kidneys liver tonsils|niere nieren leber mandeln
+🖐️|knuckle knuckles fist|knöchel faust
+👁️|lash lashes lens iris|wimper wimpern linse iris
+🍳|microwave microwaves|mikrowelle
+🧣|neck throat throats|hals nacken kehle rachen
+🌍|ozone|ozon
+🍌|peel|schale
+📡|radar router|radar router
+🌑|shadow shadows|schatten
+🐝|sting stings wasp wasps|stich stachel wespe wespen
+🛢️|tank tanks|tank tanks
+💉|tattoo tattoos|tätowierung tattoo tattoos
+🎤|voice voices vocal|stimme stimmen
+🐱|whisker whiskers|schnurrhaare
+🚗|passenger seatbelt seatbelts|sicherheitsgurt anschnallgurt
+✈️|runway altitude|startbahn landebahn flughöhe
+📱|pixel pixels|pixel
+💻|algorithm algorithms|algorithmus algorithmen
+😮|hiccup hiccups|schluckauf
+🪲|bug bugs|käfer
+😱|scare scares scared scary|erschreckt gruselig
+✈️|airport flight flights|flughafen flug flüge
+💸|bill bills credit debt|rechnung rechnungen kredit schulden
+💍|bride wedding|braut hochzeit
+🧵|button buttons|knopf knöpfe
+⛺|camp camping|camping zeltlager
+🍟|chip chips|chips
+🔁|circle circles|kreis kreise
+🏙️|city cities town towns village villages|stadt städte dorf dörfer
+🎤|concert concerts singer|konzert konzerte
+📝|contract contracts test tests recipe recipes diary|vertrag verträge prüfung klassenarbeit rezept rezepte tagebuch
+⚖️|court judge law lawyer|gericht richter gesetz anwalt
+🏗️|crane cranes|kran kräne
+🖥️|desk office|schreibtisch büro
+🌋|earthquake earthquakes|erdbeben
+📧|email emails|email emails mail mails
+🌾|farm farms field fields harvest|bauernhof feld felder ernte
+🐟|fishing|angeln
+🌊|flood floods|flut überschwemmung
+🌲|forest forests jungle woods|wald wälder dschungel
+🪑|furniture table tables waiter|möbel tisch tische
+🏛️|government|regierung
+🔬|science|wissenschaft
+🌴|hammock vacation tourist|hängematte urlaub
+📰|headline headlines|schlagzeile schlagzeilen
+🤗|hug hugs|umarmung
+🪲|insect insects|insekt insekten
+🔒|jail prison|gefängnis knast
+👜|leather|leder
+📚|library libraries|bibliothek bücherei
+🤫|liar|lüge lügen lügner
+🎟️|lottery|lotto
+🪄|magic witch|magie zauber hexe
+🛍️|mall sale|ausverkauf einkaufszentrum
+🍽️|meal meals hungry hunger|mahlzeit hunger hungrig
+💼|meeting meetings employee|meeting besprechung
+🍊|orange oranges|orange orangen
+🌳|park yard garden|park garten hof
+🎉|party parties|party partys feier
+🐾|pet pets|haustier haustiere
+👍|promise promises deal|versprechen
+🚁|propeller propellers|propeller
+🗿|sculpture sculptures statue|skulptur statue
+🎿|ski skis skiing|ski skier
+🍪|snack snacks|snack snacks
+🌶️|spice spices spicy|gewürz gewürze scharf
+🔍|spy detective clue|spion detektiv hinweis
+🔩|steel|stahl
+👔|suit|anzug anzüge
+🎢|playground|schaukel
+🥕|vegetable vegetables|gemüse
+⌚|wristwatch|armbanduhr
+🥛|yogurt|joghurt
+🦁|zoo|zoo`;
