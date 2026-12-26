@@ -1,6 +1,7 @@
 // Der Chef liest den fertigen Text als Letzter, Zeile für Zeile, und gibt Noten. Danach entscheidet bewerteSkript, ob das Video raus darf.
 // Alle anderen Prüfungen schauen auf einzelne Fehler. Nur hier fragt jemand: Ergibt das Ganze Sinn?
 import { stichworte } from './stellen.js';
+import { dinge } from './bildwoerter.js';
 import { merkeNoten } from './geschmack.js';
 import { textMaengel, gesamtMaengel, unbelegteZahlen, saubererBeat } from './skript.js';
 
@@ -127,6 +128,8 @@ export function chefUrteil(szenen, d, { sprache, quelltext, mindestens }) {
     const i = +u.nr - 1, alt = szenen[i], text = kurz(u.neu, 120);
     const letzte = i >= szenen.length - 2; // Frage und Bitte am Schluss schreibt der Bot selbst zu Ende
     if (letzte || alt.stimme === 'frage' || alt.stimme === 'jammern') continue;
+    // Rede und erfundene Geschichte haben keine Quelle. „falsch“ trifft dort meist ein Sprachbild („Even the strongest bridge …“). Ein blasser Satz ohne Ding darf es nicht verdrängen.
+    if (!quelltext && rang(u) === 1 && dinge(ohneStern(alt.text), sprache).length && !dinge(text, sprache).length) continue;
     const darfWeg = i > 1 && !(rang(u) === 1 && (GRUNDSATZ.test(alt.text) || zahlBelegt(alt, quelltext, sprache))) && neu.length - weg.size > mindestens && szenen[i - 1].stimme !== 'frage' && szenen[i + 1]?.stimme !== 'frage';
     // Ist der Text lang genug, fliegt Unsinn ganz raus. Und "nicht der Toaster" als Ersatz für einen Satz über Toaster versteht niemand, der den alten Satz nie gehört hat.
     const lang = szenen.reduce((n, x, k) => n + (weg.has(k) ? 0 : x.text.split(/\s+/).length), 0) > 105, verneint = (text.toLowerCase().match(/\b(?:not|no|never|nicht|kein\w*)\b(.*)/) || [])[1];
