@@ -2,6 +2,7 @@
 // zeichneNeon(g, t, plan, bilder) hängt nur von der Zeit ab, darum ist jedes Video wiederholbar.
 import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegung.js';
 import { INTER, ansichten, namenZu, textBreite, setzeTitel, maleTitel, zahlText, zaehlzeit, faellt, wechsel, rein } from './grafik.js';
+import { maleEffekt, effektFarben } from './effekte.js';
 import { alsLinie, ladeLinien, linienbild } from './linienbild.js';
 
 const VOR = 0.18, NACH = 0.2, DING = 720, TEXT = 1110, WEISS = '#ffffff';
@@ -46,6 +47,7 @@ function ding(g, b, e, x, y, gr, dreh = 0, kipp = 0, paar = FARBEN[0]) {
   for (let i = 7; i > 0; i--) g.drawImage(c.tief, -gr * co / 2 + (si * 0.012 + 0.002) * i * gr, -gr / 2 + i * gr * 0.004, gr * co, gr); g.drawImage(c.vorn, -gr * co / 2, -gr / 2, gr * co, gr); g.restore();
 }
 const dunkler = (f, q) => `rgb(${[1, 3, 5].map(i => Math.round(parseInt(f.slice(i, i + 2), 16) * q)).join()})`;
+const heller2 = (f, p) => `#${[1, 3, 5].map(i => Math.round(mische(parseInt(f.slice(i, i + 2), 16), 255, p)).toString(16).padStart(2, '0')).join('')}`;
 const heller = (f, p) => `rgb(${[1, 3, 5].map(i => Math.round(mische(parseInt(f.slice(i, i + 2), 16), 255, p))).join()})`;
 // Wort oder Zahl als leuchtender Körper: fast weiße Vorderseite, farbige Seiten, starker Schein ringsum
 function koerperText(g, text, x, y, gr, paar, st = 1, dreh = 0.5) {
@@ -82,6 +84,7 @@ const MALE = {
   },
 };
 function szene(g, s, t, b, puls) {
+  if (maleEffekt(g, s, t, s.effektFarben ||= effektFarben({ laut: s.paar[0], glut: [heller2(s.paar[1], 0.75), s.paar[1], s.paar[0]] }), k => szene(k, s, t, b, puls))) return;
   const u = t - s.start, st = 1 + 0.07 * s.stoesse.reduce((m, z) => Math.max(m, t >= z ? Math.exp(-(t - z) * 6) : 0), 0) + 0.02 * puls, farben = { text: WEISS, laut: verlauf(s.paar), fuell: '#8b8a9b' };
   if (s.karte) kommentar(g, s.karte, t, t - s.karte.ende + 0.1); if (s.ansicht === 'wort' && !s.stark) { maleTitel(g, s.titel, 860 - s.titel.hoehe / 2, t, farben, { art: 'kipp' }); return; }
   MALE[s.form](g, b, s, u, t, st); if (s.ansicht === 'frage') return;

@@ -4,6 +4,7 @@ import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegu
 import { INTER, ansichten, textBreite, zahlText, zaehlzeit, faellt, wechsel } from './grafik.js';
 import { linienbild, ladeLinien } from './linienbild.js';
 import { gelenke, liegt } from './leute.js';
+import { maleEffekt, effektFarben, wischWort } from './effekte.js';
 
 const SCHWARZ = '#0d0d0f', CREME = '#f4efe4', ROT = '#c8402f', MITTE = 1090, VOR = 0.1, NACH = 0.13;
 const TON = '#ffca38'; // immer Gelb, Schwarz und Creme, Rot nur für Kleinigkeiten
@@ -17,12 +18,13 @@ function setze(woerter, bMax, hMax, max) {
   for (let gr = max; ; gr -= 4) { const z = [{ w: [], b: 0 }]; w.forEach((x, i) => { let l = z.at(-1); if (l.w.length && l.b + (leer + br[i]) * gr > bMax) z.push(l = { w: [], b: 0 }); if (l.w.length) l.b += leer * gr; l.w.push({ ...x, x: l.b, b: br[i] * gr }); l.b += br[i] * gr; }); if (gr <= 44 || (z.length * gr * 1.16 <= hMax && z.every(l => l.b <= bMax))) return { zeilen: z, gr, hoehe: z.length * gr * 1.16 }; }
 }
 function zitat(g, s, t) { // wie in einem Buch: schräg, mittig, ohne Kasten
-  const f = s.farbe, z = s.zitat; g.save(); g.font = `${z.gr}px WvaPlakat`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; z.zeilen.forEach((l, nr) => { for (const w of l.w) { const q = (t - w.start + 0.05) / 0.2; if (q <= 0) continue; g.globalAlpha = klemm(q); g.fillStyle = f.grund === SCHWARZ ? f.laut : SCHWARZ; g.fillText(w.wort, W / 2 - l.b / 2 + w.x, 330 + z.gr * (nr * 1.15) + 12 * (1 - aus(q))); } }); g.restore();
+  const f = s.farbe, z = s.zitat; g.save(); g.font = `${z.gr}px WvaPlakat`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; z.zeilen.forEach((l, nr) => { for (const w of l.w) { const q = (t - w.start + 0.05) / 0.2; if (q <= 0) continue; g.globalAlpha = klemm(q); g.fillStyle = f.grund === SCHWARZ ? f.laut : SCHWARZ; if (wischWort(g, w, t, W / 2 - l.b / 2 + w.x, 330 + z.gr * nr * 1.15)) continue; g.fillText(w.wort, W / 2 - l.b / 2 + w.x, 330 + z.gr * (nr * 1.15) + 12 * (1 - aus(q))); } }); g.restore();
 }
 function setzeZitat(woerter) { const k = flaeche(8, 8).getContext('2d'); for (let gr = 116; ; gr -= 5) { k.font = `${gr}px WvaPlakat`; const l = [{ w: [], b: 0 }], leer = gr * 0.25; for (const w of woerter) { const b = k.measureText(w.wort).width; let z = l.at(-1); if (z.w.length && z.b + leer + b > 900) l.push(z = { w: [], b: 0 }); if (z.w.length) z.b += leer; z.w.push({ ...w, x: z.b }); z.b += b; } if (gr <= 50 || (l.length <= 4 && l.every(z => z.b <= 900))) return { gr, zeilen: l }; } }
 function schrift(g, s, t, x0 = 84, y0 = s.textY, te = s.text2, mitte = false) {
   const f = s.farbe; g.save(); g.font = `900 ${te.gr}px ${INTER}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   te.zeilen.forEach((z, nr) => { for (const w of z.w) { const q = (t - w.start + 0.05) / 0.13; if (q <= 0) continue; const x = (mitte ? W / 2 - z.b / 2 : x0) + w.x, y = y0 + te.gr * (0.92 + nr * 1.16), p = aus(q), kasten = w.betont && s.kasten; g.save(); g.translate(x, y + te.gr * 0.4 * (1 - p)); g.globalAlpha = klemm(q * 2);
+    if (w.weg && t >= w.weg) { g.fillStyle = w.betont ? f.laut === f.tinte || !kasten ? f.laut : f.kasten : f.tinte; wischWort(g, w, t, 0, 0, w.text); g.restore(); continue; }
     if (kasten) { g.translate(w.b / 2, -te.gr * 0.36); g.scale(feder(q * 0.7), feder(q * 0.7)); g.rotate(-0.012); g.fillStyle = f.kasten; g.fillRect(-w.b / 2 - te.gr * 0.12, -te.gr * 0.52, w.b + te.gr * 0.24, te.gr * 1.05); g.fillStyle = f.imKasten; g.fillText(w.text, -w.b / 2, te.gr * 0.36); } else { g.fillStyle = w.betont ? f.laut : f.tinte; g.fillText(w.text, 0, 0); } g.restore(); } });
   g.restore();
 }
@@ -103,6 +105,7 @@ const BILD = {
   wahl(g, s, u, t, b) { s.wahl.forEach((text, i) => { const p = feder((u - i * 0.25) / 0.3); if (p <= 0) return; const y = 860 + i * 360, f = s.farbe, wort = text.toUpperCase(), e = s.wahlBild[i], gr = Math.min(118, (e ? 500 : 720) / textBreite(wort)); g.save(); g.translate(W / 2 + (i ? 1 : -1) * 800 * (1 - Math.min(1, p)), y); g.rotate(i ? 0.02 : -0.02); g.fillStyle = i ? CREME : f.grund === SCHWARZ ? f.laut : SCHWARZ; g.fillRect(-440, -150, 880, 300); g.strokeStyle = f.tinte; g.lineWidth = 14; g.strokeRect(-440, -150, 880, 300); const farbe = i || f.grund === SCHWARZ ? SCHWARZ : CREME; if (e) poster(g, b, e, -290, 0, 230, { ...f, grund: i ? CREME : f.grund }); g.fillStyle = farbe; g.font = `900 ${gr}px ${INTER}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(wort, e ? 110 : 0, 6); g.restore(); }); g.save(); g.fillStyle = ROT; g.beginPath(); g.arc(W / 2, 1040, 74 * feder((u - 0.35) / 0.25), 0, 7); g.fill(); g.fillStyle = CREME; g.font = `900 52px ${INTER}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (u > 0.45) g.fillText(s.sprache === 'de' ? 'ODER' : 'OR', W / 2, 1043, 130); g.restore(); },
 };
 function szene(g, plan, s, t, b) {
+  if (maleEffekt(g, s, t, effektFarben({ text: s.farbe.tinte, laut: s.farbe.laut, dunkel: s.farbe.grund === SCHWARZ, blatt: true, hinten: s.farbe.voll === s.farbe.grund ? SCHWARZ : s.farbe.grund === SCHWARZ ? s.farbe.voll : SCHWARZ, streif: s.farbe.grund, grund: k => { k.fillStyle = s.farbe.grund; k.fillRect(0, 0, W, H); } }), k => szene(k, plan, s, t, b))) return;
   const u = t - s.start + 0.06, d = s.ende - s.start; s.stoss = s.stoesse.reduce((m, z) => Math.max(m, t >= z ? Math.exp(-(t - z) * 6) : 0), 0); g.save(); g.fillStyle = s.farbe.grund; g.fillRect(0, 0, W, H); const z = 1 + 0.018 * klemm(u / d) + 0.012 * s.stoss; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
   if (s.form === 'wort') { if (s.strahl) strahlen(g, s.farbe.grund === SCHWARZ ? '#3a3420' : s.farbe.voll, t, H / 2); schrift(g, s, t); } else { BILD[s.form](g, s, u, t, b, d); if (s.form === 'frage') { s.zitat ||= setzeZitat(s.woerter); zitat(g, s, t); } else schrift(g, s, t); } g.restore();
 }

@@ -2,19 +2,20 @@
 import { ladeEinstellungen } from './speicher.js';
 import { stilBonus } from './geschmack.js';
 
-// Nur diese sechs Stile (Wahl des Besitzers vom 26.12.2026): die kann der Bot am besten.
+// Sechs Stile aus der Wahl des Besitzers vom 26.12.2026, dazu Wucht und Kugel nach seinen zwei Laptop-Videos vom selben Abend.
 export const STIL_NAMEN = {
   neon: 'Neon (glänzende Dinge, bunte Lichter)', farbrausch: 'Wort über Bild (Riesenwort, violett und blau)',
   strich: 'Plakat (Strichmännchen in kräftigen Farben)', schlicht: 'Schlicht (viel Platz, klare Schrift)', leucht: 'Leucht (weiße Zeichen auf Schwarz)', schritte: 'Schritt für Schritt (Karten in Grün und Rot)',
+  wucht: 'Wucht (riesige breite Schrift, Rot, Schwarz, Weiß)', kugel: 'Kugel (glänzende Kugel spielt die Hauptrolle)',
 };
 const AUSWAHL = Object.keys(STIL_NAMEN), MERK = 'wva.stile';
 const PASST = [
-  [/\b(money|rich|income|salary|success|habits?|disciplin\w*|motivat\w*|goals?|dreams?|quit|give up|lazy|procrastinat\w*|confiden\w*|geld|reich|einkommen|gehalt|erfolg\w*|gewohnheit\w*|diszipl\w*|ziele?|träume?|aufgeben|faul\w*|mut)\b/i, ['leucht', 'strich', 'farbrausch', 'schritte']],
-  [/\b(phones?|apps?|computers?|ai|robots?|internet|wi-?fi|batter\w*|tech\w*|screens?|cars?|space|rockets?|planets?|games?|handys?|ki|roboter|akkus?|technik|bildschirm\w*|autos?|weltall|raketen?|planeten?|spiele?)\b/i, ['neon', 'schlicht']],
-  [/\b(body|brain|sleep|dogs?|cats?|animals?|körper|gehirn|schlaf\w*|hunde?|katzen?|tiere?)\b/i, ['farbrausch', 'neon']],
+  [/\b(money|rich|income|salary|success|habits?|disciplin\w*|motivat\w*|goals?|dreams?|quit|give up|lazy|procrastinat\w*|confiden\w*|geld|reich|einkommen|gehalt|erfolg\w*|gewohnheit\w*|diszipl\w*|ziele?|träume?|aufgeben|faul\w*|mut)\b/i, ['leucht', 'strich', 'farbrausch', 'schritte', 'wucht', 'kugel']],
+  [/\b(phones?|apps?|computers?|ai|robots?|internet|wi-?fi|batter\w*|tech\w*|screens?|cars?|space|rockets?|planets?|games?|handys?|ki|roboter|akkus?|technik|bildschirm\w*|autos?|weltall|raketen?|planeten?|spiele?)\b/i, ['neon', 'schlicht', 'wucht']],
+  [/\b(body|brain|sleep|dogs?|cats?|animals?|körper|gehirn|schlaf\w*|hunde?|katzen?|tiere?)\b/i, ['farbrausch', 'neon', 'kugel']],
 ];
 // Welche Grafik gehört zu welcher Textart. Locker gemeint: ein klarer Vorteil, aber kein Zwang.
-const ZUR_ART = { wahr: ['schlicht', 'neon'], geschichte: ['farbrausch', 'neon'], motivation: ['strich', 'farbrausch', 'leucht', 'schritte'], frei: ['schlicht', 'neon'] };
+const ZUR_ART = { wahr: ['schlicht', 'neon', 'kugel', 'wucht'], geschichte: ['farbrausch', 'neon', 'kugel'], motivation: ['strich', 'farbrausch', 'leucht', 'schritte', 'wucht'], frei: ['schlicht', 'neon', 'kugel', 'wucht'] };
 const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 // zufall ist nur für Tests austauschbar

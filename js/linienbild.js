@@ -412,6 +412,8 @@ const PFAD = new Map(); for (const z of LINIEN.trim().split('\n')) { const i = z
 const gebaut = new Map(), flach = new Map(), farbig = new Map();
 const pfade = e => { if (!gebaut.has(e)) gebaut.set(e, PFAD.get(e)?.map(d => new Path2D(d)) || null); return gebaut.get(e); };
 export const alsLinie = e => PFAD.has(e), linienVon = e => PFAD.get(e) || [];
+// Zwei Emojis können dasselbe Linienbild haben (💤 und 😴). Nebeneinander sähe das wie ein Fehler aus.
+export const verschiedene = zeichen => zeichen.filter((e, i) => !PFAD.has(e) || zeichen.findIndex(x => linienVon(x).join() === linienVon(e).join()) === i);
 
 // Lädt nur, was es hier nicht als Linie gibt
 export async function ladeLinien(zeichen) {

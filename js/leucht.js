@@ -3,6 +3,7 @@
 import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegung.js';
 import { INTER, ansichten, textBreite, istFuell, zahlText, zaehlzeit, faellt, rein, schildVon, setzeTitel, maleTitel } from './grafik.js';
 import { linienbild, ladeLinien } from './linienbild.js';
+import { maleEffekt, effektFarben } from './effekte.js';
 
 const WEISS = '#ffffff', GRAU = '#8d8d90', DUNKEL = '#1b1b1d', M = 800, BODEN = 1180; // M = Mitte des Bildes, darunter bleibt Platz für die Knöpfe von TikTok
 export function gestalteLeucht(plan) {
@@ -73,7 +74,8 @@ function grosses(s) { // vor dem betonten Wort steht der Anfang klein, ab dort g
   zeilen.at(-1).text = zeilen.at(-1).text.replace(/[.]$/, ''); return { oben: s.woerter.slice(0, b).map(w => rein(w.wort)).join(' '), zeilen, gr };
 }
 
-function szene(g, b, s, t, plan) { const u = t - s.start, d = s.ende - s.start, z = 1 + 0.03 * klemm(u / d); g.save(); g.translate(W / 2, M); g.scale(z, z); g.translate(-W / 2, -M); MALE[s.form](g, b, s, u, t - s.schild.start + 0.05, t, plan); g.restore();
+const EFFEKT = effektFarben({ laut: '#ffffff', glut: ['#ffffff', '#cfdcff', '#5a76d8'] });
+function szene(g, b, s, t, plan) { if (maleEffekt(g, s, t, EFFEKT, k => szene(k, b, s, t, plan))) return; const u = t - s.start, d = s.ende - s.start, z = 1 + 0.03 * klemm(u / d); g.save(); g.translate(W / 2, M); g.scale(z, z); g.translate(-W / 2, -M); MALE[s.form](g, b, s, u, t - s.schild.start + 0.05, t, plan); g.restore();
   if (plan.stumm && s.form !== 'frage') { s.mitlesen ||= setzeTitel(s.woerter, 900, 150, 60, 700); maleTitel(g, s.mitlesen, 150, t, { text: '#c9c9cf', laut: WEISS }, { art: 'steig' }); } // ohne Stimme steht der ganze Satz klein oben, sonst versteht man das Bild nicht
 }
 export function zeichneLeucht(g, t, plan, b) {

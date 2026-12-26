@@ -4,6 +4,7 @@
 import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegung.js';
 import { INTER, ansichten, istFuell, zahlText, zaehlzeit, faellt } from './grafik.js';
 import { linienbild, ladeLinien } from './linienbild.js';
+import { maleEffekt, effektFarben, wischWort } from './effekte.js';
 
 const HELL = { nr: 0, text: '#1b1b1f', grau: '#97979d', leise: '#c9c9cf', linie: '#1b1b1f', fein: 'rgba(0,0,0,.16)', karte: '#1c1c1f', aufKarte: '#f5f5f7', chip: '#ffffff' };
 const DUNKEL = { nr: 1, text: '#ffffff', grau: '#85858b', leise: '#3a3a3f', linie: '#ffffff', fein: 'rgba(255,255,255,.2)', karte: '#1b1b1e', aufKarte: '#f5f5f7', chip: '#1b1b1e' };
@@ -34,6 +35,7 @@ export function maleStufen(g, st, y, t, l, { mitte = W / 2, nur = null } = {}) {
   g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   for (const z of st.zeilen) { if (nur && !nur(z)) continue; g.font = `${z.dicke} ${z.gr}px ${INTER}`; if ('letterSpacing' in g) g.letterSpacing = enge(z.gr); for (const w of z.w) {
     const q = (t - w.start + 0.05) / 0.34; if (q <= 0) continue; const p = aus(q), x = mitte - z.b / 2 + w.x + 34 * (1 - p), leise = z.art === 'anlauf' || (z.art === 'mitte' && istFuell(w.wort)); g.fillStyle = leise ? l.grau : l.text;
+    if (wischWort(g, w, t, x, y + z.y)) continue;
     if (q < 1) { g.globalAlpha = 0.2 * klemm(q * 2); const weit = 15 * (1 - p); for (const [a, b] of [[-1, 0], [1, 0], [0, -0.6], [0, 0.6]]) g.fillText(w.wort, x + a * weit, y + z.y + b * weit); g.globalAlpha = klemm(q * 1.2 - 0.15); } else g.globalAlpha = 1; g.fillText(w.wort, x, y + z.y);
   } }
   g.restore();
@@ -102,7 +104,7 @@ function grund(g, l) { // weicher Schein in der Mitte, Ränder etwas dunkler, wi
   g.imageSmoothingEnabled = true; g.drawImage(gruende[l.nr], 0, 0, W, H);
 }
 function szene(g, s, t) {
-  const u = t - s.start, d = s.ende - s.start, k = t - (s.stoesse[0] ?? s.start + 0.5), z = 1 + 0.025 * klemm(u / d); grund(g, s.welt); g.save(); g.translate(W / 2, 860); g.scale(z, z); g.translate(-W / 2, -860);
+  const u = t - s.start, d = s.ende - s.start, k = t - (s.stoesse[0] ?? s.start + 0.5), z = 1 + 0.025 * klemm(u / d); if (!s.effekt?.aus) grund(g, s.welt); if (maleEffekt(g, s, t, effektFarben({ text: s.welt.text, laut: s.welt === HELL ? '#2a62ff' : '#ffffff', dunkel: s.welt !== HELL, ...(s.welt === HELL ? {} : { glut: ['#ffffff', '#c9d4e8', '#5f7396'] }) }), k => szene(k, s, t))) return; g.save(); g.translate(W / 2, 860); g.scale(z, z); g.translate(-W / 2, -860);
   const st = s.stufen, male = (x, y, a = 1) => { g.save(); g.translate(x, y); g.globalAlpha = a; MALE[s.form](g, s, u, k, t); g.restore(); };
   if (s.form === 'wort') maleStufen(g, st, 850 - st.hoehe / 2, t, s.welt);
   else if (s.form === 'frage') male(W / 2, 760);

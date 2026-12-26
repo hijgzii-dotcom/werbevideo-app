@@ -11,6 +11,8 @@ import { gestalteComic, zeichneComic } from './comic.js';
 import { gestalteComic3d, zeichneComic3d, ladeComic3d, ladeSchriftComic3d } from './comic3d.js';
 import { gestalteChronik, zeichneChronik, ladeChronik, ladeSchriftChronik } from './chronik.js';
 import { gestalteFarbrausch, zeichneFarbrausch, ladeFarbrausch } from './farbrausch.js';
+import { gestalteWucht, zeichneWucht, ladeWucht, ladeSchriftWucht } from './wucht.js';
+import { gestalteKugel, zeichneKugel, ladeKugel, ladeSchriftKugel } from './kugel.js';
 import { gestalteSchritte, zeichneSchritte, ladeSchritte } from './schritte.js';
 import { gestaltePov, zeichnePov, ladePov } from './pov.js';
 import { gestalteStrich, zeichneStrich, ladeStrich } from './strich.js';
@@ -18,6 +20,8 @@ import { gestalteBuehne, zeichneBuehne, ladeBuehne, kannBuehne } from './buehne.
 import { gestalteLeucht, zeichneLeucht, ladeLeucht } from './leucht.js';
 import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
+import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './effektwahl.js';
+import { ladeEffekte } from './effekte.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
@@ -33,6 +37,8 @@ const STILE = {
   chronik: { gestalte: gestalteChronik, zeichne: zeichneChronik, schrift: ladeSchriftChronik, bilder: ladeChronik },
   farbrausch: { gestalte: gestalteFarbrausch, zeichne: zeichneFarbrausch, schrift: ladeSchrift, bilder: ladeFarbrausch },
   schritte: { gestalte: gestalteSchritte, zeichne: zeichneSchritte, schrift: ladeSchrift, bilder: ladeSchritte },
+  wucht: { gestalte: gestalteWucht, zeichne: zeichneWucht, schrift: () => Promise.all([ladeSchrift(), ladeSchriftWucht()]), bilder: ladeWucht },
+  kugel: { gestalte: gestalteKugel, zeichne: zeichneKugel, schrift: () => Promise.all([ladeSchrift(), ladeSchriftKugel()]), bilder: ladeKugel },
   pov: { gestalte: gestaltePov, zeichne: zeichnePov, schrift: ladeSchrift, bilder: ladePov },
   strich: { gestalte: gestalteStrich, zeichne: zeichneStrich, schrift: ladeSchrift, bilder: ladeStrich },
   buehne: { gestalte: gestalteBuehne, zeichne: zeichneBuehne, schrift: ladeSchrift, bilder: ladeBuehne },
@@ -40,6 +46,7 @@ const STILE = {
   neon: { gestalte: gestalteNeon, zeichne: zeichneNeon, schrift: ladeSchrift, bilder: ladeNeon },
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
 };
+const MIT_EFFEKTEN = new Set(['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte', 'wucht', 'kugel']), ERSTE = new Set(['raum', 'licht', 'wisch']); // ERSTE = Effekte, die schon vor dem Zeitplan feststehen
 const OHNE_3D = { buehne: 'neon', pov: 'comic2d', comic: 'comic2d' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
 export const imTakt = stil => stil in STILE; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
@@ -73,25 +80,30 @@ export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
 export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   const saat = saatAus(skript.thema + (skript.variante || 0)), LANG = 180;
   const lege = ab => (musik ? legeAuf(musik.takt, musik.song.duration, ab, LANG) : EIGENER_TAKT(saat, LANG));
-  let takt = lege(0), plan = legeSzenen(skript, ton, rate, laute, takt);
+  // Welcher Satz welchen Effekt bekommt, steht vor dem Zeitplan fest: Manche brauchen etwas mehr Zeit zum Lesen
+  // Wird dasselbe Video noch einmal gebaut, bleibt die Wahl gleich (skript.effekte)
+  const fest = skript.effekte?.fuer === effektFuer(skript) ? skript.effekte.liste : null, effekte = !MIT_EFFEKTEN.has(skript.stil) ? null : fest ? fest.map(e => (ERSTE.has(e) ? e : null)) : planeEffekte(skript, saat);
+  let takt = lege(0), plan = legeSzenen(skript, ton, rate, laute, takt, effekte);
   // Die stärkste Stelle gehört auf eine Szene im ersten Drittel, am besten auf die Antwort nach einem Zwischenruf.
   const ziele = plan.szenen.map((s, i) => ({ i, start: s.start, wert: -Math.abs(s.start / plan.dauer - 0.3) + (plan.szenen[i - 1]?.stimme === 'frage' ? 0.2 : 0) })).filter(z => z.start > 3 && z.start < plan.dauer * 0.6).sort((a, b) => b.wert - a.wert);
   if (!musik) takt.drop = ziele[0]?.start ?? null;
   else if (musik.takt.drop != null && musik.einbauen) {
     const ziel = ziele.find(z => z.start <= musik.takt.drop + 0.05);
-    for (let k = 0; ziel && k < 3; k++) { takt = lege(Math.max(0, musik.takt.drop - plan.szenen[ziel.i].start)); plan = legeSzenen(skript, ton, rate, laute, takt); }
+    for (let k = 0; ziel && k < 3; k++) { takt = lege(Math.max(0, musik.takt.drop - plan.szenen[ziel.i].start)); plan = legeSzenen(skript, ton, rate, laute, takt, effekte); }
   }
   if (takt.drop > plan.dauer - 2 || (!TON.musik && !musik)) takt.drop = null; // ohne Musik gibt es keinen Drop
   const puls = new Float32Array(plan.huelle.length); let j = -1;
   for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0 && TON.musik) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
-  return (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  effekte?.forEach((e, i) => { if (e === 'wisch') setzeWisch(plan.szenen[i]); });
+  const fertig = (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  return effekte ? legeEffekte(fertig, effekte, fest) : fertig;
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
 function aufTakt(t, { schlaege }) {
   let i = schlaege.findIndex(s => s >= t - 0.04); if (i <= 0) return t;
   const halb = (schlaege[i - 1] + schlaege[i]) / 2; return halb >= t - 0.04 ? halb : schlaege[i];
 }
-function legeSzenen(skript, ton, rate, laute, takt) {
+function legeSzenen(skript, ton, rate, laute, takt, effekte = null) {
   let t = VORLAUF, nr = 0; const szenen = [], stuecke = [];
   skript.szenen.forEach((s, i) => {
     const start = i ? t - 0.1 : 0, woerter = zerlege(s.text), anzahl = woerter.at(-1).satz + 1;
@@ -101,7 +113,7 @@ function legeSzenen(skript, ton, rate, laute, takt) {
       ws.forEach((w, j) => { w.start = t + (j ? leiseStelle(x, rate, a + (b - a) * p / summe) - a : 0); p += n[j]; });
       t += b - a + (k < anzahl - 1 ? 0.16 : 0); nr++;
     }
-    t += i < skript.szenen.length - 1 ? aufTakt(t + PAUSE_POWER - 0.16, takt) - t + 0.1 : PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
+    t += effekte?.[i] ? mehrZeit(effekte[i]) : 0; t += i < skript.szenen.length - 1 ? aufTakt(t + PAUSE_POWER - 0.16, takt) - t + 0.1 : PAUSE_POWER; szenen.push({ ...s, bild: s.bild && { ...s.bild, sprache: skript.sprache }, woerter, start, ende: t - 0.1 });
   });
   const dauer = Math.ceil((t + 0.9) * BPS) / BPS, huelle = new Float32Array(Math.ceil(dauer * BPS) + 1); szenen.at(-1).ende = dauer;
   if (TON.stimme) for (const s of stuecke) {
@@ -237,6 +249,6 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
   const power = imTakt(skript.stil), plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde(`Bilder und ${TON.musik ? 'Musik' : 'Geräusche'} werden vorbereitet …`);
-  const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
+  const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate), ladeEffekte(plan)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
+  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, effekte: plan.effekte || [], ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
 }

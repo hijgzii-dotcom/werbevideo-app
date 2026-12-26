@@ -5,6 +5,7 @@ import { dinge, dingVerneint } from './bildwoerter.js';
 import { satzVon, zeichenAus } from './typo.js';
 import { wahlAus } from './comic.js';
 import { notbilder } from './notbild.js';
+import { wischWort } from './effekte.js';
 
 export const INTER = 'WvaInter, Inter, Arial, sans-serif';
 const EMOJI_BASIS = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/'; // Fluent Emoji 3D von Microsoft, MIT-Lizenz
@@ -63,6 +64,7 @@ export function maleTitel(g, titel, y, t, farben, { mitte = W / 2, schatten = ''
   g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${titel.dicke} ${titel.gr}px ${INTER}`; if (schatten) { g.shadowColor = schatten; g.shadowBlur = 26; }
   titel.zeilen.forEach((z, nr) => { for (const w of z.w) {
     const q = (t - w.start + 0.06) / 0.26, basis = y + titel.gr * (0.86 + nr * 1.12), x0 = mitte - z.b / 2 + w.x, laut = typeof farben.laut === 'function' ? farben.laut(g, x0, w.b) : farben.laut;
+    if (w.weg && t >= w.weg) { g.fillStyle = w.betont ? laut : farben.fuell && istFuell(w.wort) && art !== 'hell' ? farben.fuell : farben.text; wischWort(g, w, t, x0, basis); continue; }
     if (art === 'hell') { g.globalAlpha = 1; g.fillStyle = farben.fuell; g.fillText(w.wort, x0, basis); if (q > 0) { g.save(); g.globalAlpha *= klemm(q); g.fillStyle = w.betont ? laut : farben.text; if (w.betont && farben.glut) { g.shadowColor = farben.glut; g.shadowBlur = 34; } g.fillText(w.wort, x0, basis); g.restore(); } continue; }
     if (q <= 0) continue; g.fillStyle = w.betont ? laut : farben.fuell && istFuell(w.wort) ? farben.fuell : farben.text;
     if (art !== 'klapp' && q < 1.6) { const p = aus(q); g.save(); g.globalAlpha *= klemm(q * 1.6); if (art === 'steig') g.fillText(w.wort, x0, basis + titel.gr * 0.5 * (1 - p)); else { g.translate(x0 + w.b / 2, basis); g.transform(1, 0, -0.5 * (1 - p), mische(0.35, 1, p), 0, titel.gr * 0.4 * (1 - p)); g.scale(mische(1.3, 1, p), mische(1.3, 1, p)); if (q < 0.7) { g.globalAlpha *= 0.4; for (const d of [-16, 16]) g.fillText(w.wort, -w.b / 2, d * (1 - p) * 2); g.globalAlpha *= 2; } g.fillText(w.wort, -w.b / 2, 0); } g.restore(); continue; }
@@ -109,7 +111,7 @@ export const rein = w => w.replace(/[.,!?…:;"“”„]+$/g, '').replace(/^["�
 // Das Schild: die ein bis vier Wörter, um die es im Satz geht
 export function schildVon(woerter, max = 24) {
   const b = woerter.findIndex(w => w.betont); let a = b < 0 ? woerter.length - 1 : b, z = a; const lang = () => woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' ').length;
-  while (z + 1 < woerter.length && !/[.,!?…]$/.test(woerter[z].wort) && z - a < 3) { z++; if (lang() > max) { z--; break; } } while (z > a && istFuell(rein(woerter[z].wort))) z--;
+  while (z + 1 < woerter.length && !/[.,!?…]$/.test(woerter[z].wort) && z - a < 3) { z++; if (lang() > max) { z--; break; } } while (z > a && (istFuell(rein(woerter[z].wort)) || (/^\d[\d.,]*$/.test(woerter[z].wort) && z + 1 < woerter.length))) z--; // „shorts for 20“ ohne „minutes“ ergibt keinen Sinn
   if (z === a && a > 0 && !/[.,!?…]$/.test(woerter[a - 1].wort) && !istFuell(rein(woerter[a - 1].wort))) { a--; if (lang() > max) a++; }
   return { text: woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' '), start: woerter[a].start };
 }

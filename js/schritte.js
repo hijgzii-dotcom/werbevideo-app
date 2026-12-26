@@ -4,6 +4,7 @@ import { W, H, klemm, aus, beide, feder, mische, streu, flaeche } from './bewegu
 import { INTER, ansichten, textBreite, istFuell, setzeTitel, zahlText, zaehlzeit, faellt, rein, schildVon } from './grafik.js';
 import { dinge } from './bildwoerter.js';
 import { linienbild, ladeLinien } from './linienbild.js';
+import { maleEffekt, effektFarben, wischWort } from './effekte.js';
 
 const WEISS = '#f3f5f8', GRAU = '#8b9099', MATT = 'rgba(255,255,255,.34)', ROT = '#ff5a65', GRUEN = '#34e5a0', M = 960;
 const SCHLECHT = /\b(not|never|no|nobody|nothing|lose|lost|fail\w*|wrong|worse|bad|die[ds]?|dead|kill\w*|danger\w*|pain|hurt\w*|broken?|break\w*|late|stress\w*|tired|afraid|fear|scared|mistake|cost\w*|waste\w*|stop\w*|nicht|nie|kein\w*|niemand|nichts|verlier\w*|verloren|falsch|schlecht\w*|tot|stirb\w*|gefahr|schmerz\w*|kaputt|müde|angst|fehler|kostet|verschwend\w*)\b/i;
@@ -44,10 +45,11 @@ const MALE = {
     const n = plan.etappen.length, x = i => (n > 1 ? mische(170, 910, i / (n - 1)) : W / 2), y = M + 130; strich(g, x(0), y, x(n - 1), y, u / 0.4, 'rgba(255,255,255,.28)', 4); strich(g, x(0), y, x(s.etappe), y, (u - 0.2) / 0.4, f, 5); for (let i = 0; i < n; i++) { const p = feder((u - i * 0.07) / 0.25), an = i <= s.etappe; if (p <= 0) continue; if (i === s.etappe) schein(g, x(i), y, 130, f, 0.6); g.fillStyle = an ? f : '#1b1e25'; g.strokeStyle = an ? f : MATT; g.lineWidth = 4; g.beginPath(); g.arc(x(i), y, 46 * p, 0, 7); g.fill(); g.stroke(); text(g, String(i + 1), x(i), y, 42 * p, an ? '#0a1511' : WEISS); text(g, plan.etappen[i].name, x(i), y + 90, 22, an ? f : GRAU, { b: 700 / n }); } },
 };
 
-function titel(g, st, y, t, laut, mitte = W / 2) { g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${st.dicke} ${st.gr}px ${INTER}`; st.zeilen.forEach((z, nr) => { for (const w of z.w) { const q = (t - w.start + 0.05) / 0.22; if (q <= 0) continue; const p = aus(q); g.globalAlpha = 0.25 + 0.75 * klemm(q); g.fillStyle = w.betont ? laut : WEISS; g.fillText(w.wort, mitte - z.b / 2 + w.x, y + st.gr * (0.86 + nr * 1.12) + 10 * (1 - p)); } }); g.restore(); }
+function titel(g, st, y, t, laut, mitte = W / 2) { g.save(); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `${st.dicke} ${st.gr}px ${INTER}`; st.zeilen.forEach((z, nr) => { for (const w of z.w) { const q = (t - w.start + 0.05) / 0.22; if (q <= 0) continue; const p = aus(q); g.globalAlpha = 0.25 + 0.75 * klemm(q); g.fillStyle = w.betont ? laut : WEISS; if (wischWort(g, w, t, mitte - z.b / 2 + w.x, y + st.gr * (0.86 + nr * 1.12))) continue; g.fillText(w.wort, mitte - z.b / 2 + w.x, y + st.gr * (0.86 + nr * 1.12) + 10 * (1 - p)); } }); g.restore(); }
 const gruende = {}; function grund(g, f) { const c = gruende[f] ||= (() => { const c = flaeche(W / 4, H / 4), k = c.getContext('2d'); k.scale(0.25, 0.25); k.fillStyle = '#0d0f14'; k.fillRect(0, 0, W, H); let v = k.createRadialGradient(W / 2, M, 0, W / 2, M, 780); v.addColorStop(0, `${f}3d`); v.addColorStop(0.45, `${f}17`); v.addColorStop(1, `${f}00`); k.fillStyle = v; k.fillRect(0, 0, W, H); v = k.createRadialGradient(W / 2, M, 500, W / 2, M, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); k.fillStyle = v; k.fillRect(0, 0, W, H); return c; })(); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, W, H); }
 
 function inhalt(g, plan, s, t) {
+  if (maleEffekt(g, s, t, effektFarben({ laut: s.schlecht ? ROT : GRUEN }), k => inhalt(k, plan, s, t))) return;
   const u = t - s.start + 0.05, k = t - (s.stoesse[0] ?? s.start + 0.4), f = s.schlecht && s.form !== 'weg' ? ROT : GRUEN, z = 1 + 0.025 * klemm(u / (s.ende - s.start)); g.save(); g.translate(W / 2, M); g.scale(z, z); g.translate(-W / 2, -M); MALE[s.form](g, s, u, k, f, t, plan); if (s.nein && !['frage', 'wahl', 'weg', 'gegen', 'eine'].includes(s.form)) kreuz(g, W / 2, M, 220, k / 0.3, ROT, 16); g.restore(); if (s.form !== 'frage') titel(g, s.titel, s.titelY, t, f);
 }
 function rahmen(g, plan, s, t) { // Name der Etappe oben, Zähler rechts, Fortschritt unten links

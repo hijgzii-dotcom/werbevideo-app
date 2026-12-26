@@ -15,13 +15,14 @@ export const GRUENDE = {
   sprache: ['Klingt komisch', 'Sätze klangen gestelzt. Schreib nur Sätze, die man wirklich zu einem Freund sagt.'],
   lang: ['Zu lang', 'Es war zu lang. Nimm die kleinste erlaubte Zahl an Zeilen und lass jede Wiederholung weg.'],
   bilder: ['Bilder passen nicht', ''],
+  effekte: ['Zu viele Effekte', ''],
 };
 const BUCHSTABE = { frage: 'Z', jammern: 'G' }, kennung = s => `${s.sprache}|${s.thema}`;
 const zeilenVon = s => s.szenen.filter(x => x.text).map(x => [BUCHSTABE[x.stimme] || 'S', x.text.replace(/\s+/g, ' ').trim()]);
 
 // Ein Video hat immer nur ein Urteil. Wer umentscheidet, ersetzt das alte.
 export function merkeUrteil(skript, gut, gruende = []) {
-  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache, stil: skript.stil };
+  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache, stil: skript.stil, effekte: [...new Set((skript.effekte?.liste || []).filter(Boolean))] };
   return sichere({ ...g,
     gut: gut ? [{ ...eintrag, werbung: !!skript.werbung, zeilen: zeilenVon(skript) }, ...weg(g.gut)].slice(0, 12) : weg(g.gut),
     schlecht: gut ? weg(g.schlecht) : [{ ...eintrag, gruende: gruende.filter(x => GRUENDE[x]) }, ...weg(g.schlecht)].slice(0, 12) });
@@ -48,6 +49,11 @@ export const stilBonus = stil => { const g = ladeGeschmack(), n = g.gut.filter(x
 
 // Kritik zählt nur, solange sie aktuell ist: die letzten 6 Urteile. Was danach gelobt wurde, drängt alte Kritik hinaus.
 const letzteKritik = () => { const z = {}; for (const s of ladeGeschmack().schlecht.slice(0, 6)) for (const x of s.gruende) z[x] = (z[x] || 0) + 1; return z; };
+// Effekte aus gelobten Videos kommen eher wieder. Zweimal „Zu viele Effekte“ zuletzt heißt: sparsamer, „Zu viele Effekte“ einmal trifft nur die benutzten.
+export function effektUrteil() {
+  const g = ladeGeschmack(), arten = {}, plus = (l, n) => { for (const x of l) for (const e of x.effekte || []) arten[e] = Math.max(-0.9, Math.min(0.9, (arten[e] || 0) + n)); };
+  const klage = g.schlecht.slice(0, 4).filter(x => x.gruende.includes('effekte')); plus(g.gut.slice(0, 6), 0.2); plus(klage, -0.45); return { arten, zuViel: klage.length > 0 };
+}
 export const bilderGestoert = () => !!letzteKritik().bilder;
 // Der Bot lernt auch aus den Noten seines eigenen Chef-Prüfers: Was in den letzten Videos immer wieder schwach war, steht beim nächsten im Auftrag.
 const SELBST = 'wva.selbst', SCHWACH = { anfang: GRUENDE.anfang[1], verstanden: GRUENDE.warum[1], spass: GRUENDE.witz[1], ende: 'Auf die Schlussfrage wollte niemand antworten. Frag etwas, bei dem sich zwei Freunde streiten.' };

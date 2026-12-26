@@ -63,6 +63,8 @@ const STIL = {
   strich: { schnitt: ['blatt', 'riss', 'karteschieb', 'umdrehen'], laut: 0.6 },
   farbrausch: { schnitt: ['reinzoom', 'wusch3', 'zippan', 'wusch4'], laut: 0.45 },
   schritte: { schnitt: ['wisch3', 'wisch4', 'wisch1'], laut: 0.45 },
+  wucht: { schnitt: ['wusch3', 'schwert', 'reinzoom', 'wusch1'], laut: 0.5 },
+  kugel: { schnitt: ['wusch5', 'plopp4', 'wisch2'], laut: 0.38 },
 };
 export const hatGeraeusche = stil => stil in STIL;
 // Diese Zeichen sagen allein wenig (ein Arm, ein Mensch). Nennt der Satz etwas Hörbares, geht das vor.
@@ -73,7 +75,7 @@ export const klangFuer = e => FLACH.get(ohne(e || ''))?.split(' ') || null;
 export const klangHaltung = p => HALTUNGEN[p] || null;
 
 // Steht nur Text im Bild, bleibt die Szene ganz ohne Geräusch: den Text spricht später die Stimme.
-export const nurText = (s, stil) => ['wort', 'koerper'].includes(s.form) || (s.form === 'weg' && stil !== 'leucht') || (s.form === 'frage' && ['neon', 'schlicht', 'schritte'].includes(stil)) || (s.form === 'etiketten' && !s.zeichen?.length);
+export const nurText = (s, stil) => ['raum', 'licht'].includes(s.effekt?.art) || ['schnitt', 'form', 'strahl', 'echo', 'punkt', 'tafeln'].includes(s.form) || ['wort', 'koerper'].includes(s.form) || (s.form === 'weg' && stil !== 'leucht') || (s.form === 'frage' && ['neon', 'schlicht', 'schritte'].includes(stil)) || (s.form === 'etiketten' && !s.zeichen?.length);
 
 // ---------- Der Plan: Liste aus { k: Klang, t: Zeitpunkt des Treffers, laut, bis: spätestes Ende, seite: links/rechts, art, nr: Szene }
 export function planeGeraeusche(plan) {
@@ -90,8 +92,20 @@ export function planeGeraeusche(plan) {
     const reihe = (n, schritt, ton, wer = e) => { for (let j = 0; j < n; j++) { const t = a + j * schritt + 0.05; lege(typeof ton === 'function' ? ton(j) : ton, t, 0.45); ding(wer[j], t + 0.04, j < n - 1 ? a + (j + 1) * schritt + 0.25 : z + 0.2, 0.9, { seite: n > 1 ? (j / (n - 1) * 2 - 1) * 0.5 : 0 }); } };
     const nein = t => { lege(plan.stil === 'strich' ? 'stempel' : 'hieb1', t, 0.7); lege('falsch', t + 0.05, 0.6, { art: 'bild', bild: 'nein' }); };
     const einDing = () => { if (s.nein) ding(e[0], kommt, Math.max(kommt + 0.6, stoss + 0.1), 0.9); else ding(e[0], kommt, z + 0.25); };
-    switch (s.form) {
-      case 'kette': { const n = Math.min(3, e.length), anteil = plan.stil === 'schlicht' ? 0.5 : 0.55, schritt = Math.min(plan.stil === 'leucht' ? 0.7 : plan.stil === 'neon' ? 0.55 : 0.6, d * anteil / n); reihe(n, schritt, plan.stil === 'strich' ? 'hieb5' : 'karteleg'); break; }
+    if (s.effekt?.art === 'kipp') lege('wusch2', a + 0.12, 0.4);
+    switch (s.effekt?.art === 'ebenen' ? 'ebenen' : ['wucht', 'kugel'].includes(plan.stil) && s.form === 'karten' ? 'stapel' : s.form) {
+      case 'kette': { const n = Math.min(3, e.length), anteil = plan.stil === 'schlicht' ? 0.5 : 0.55, schritt = plan.stil === 'kugel' ? s.schritt : plan.stil === 'wucht' ? Math.min(0.7, d * 0.6 / n) : Math.min(plan.stil === 'leucht' ? 0.7 : plan.stil === 'neon' ? 0.55 : 0.6, d * anteil / n); reihe(n, schritt, { strich: 'hieb5', kugel: 'ball', wucht: 'schalter' }[plan.stil] || 'karteleg'); break; }
+      case 'ebenen': case 'film': reihe(Math.min(3, e.length), s.form === 'film' ? Math.min(0.75, d * 0.62 / Math.min(3, e.length)) : d * 0.2, s.effekt?.art === 'ebenen' ? 'glut' : 'karteschieb'); break;
+      case 'teilung': reihe(Math.min(3, e.length), s.schritt + 0.1, j => (j ? 'tropfen' : 'plopp2')); break;
+      // ----- „Wucht“ und „Kugel“
+      case 'karte': lege('strom', a + 0.2, 0.35, { bis: a + 0.8 }); lege('schalter', stoss, 0.55); ding(e[0], Math.max(kommt, stoss - 0.1), z + 0.2); break;
+      case 'wuerfel': lege('drehen', kommt, 0.5); lege('hieb4', a + 0.62, 0.45); einDing(); break;
+      case 'stern': lege('hieb2', Math.max(a, stoss - 0.05), 0.6); ding(e[0], stoss, z + 0.25); break;
+      case 'gross': lege('ball', Math.max(kommt, stoss), 0.5); einDing(); break;
+      case 'frass': [0.75, 1.15, 1.55].forEach(x => { if (a + x * s.takt < z - 0.1) lege('kauen', a + x * s.takt - 0.05, 0.8, { bis: a + x * s.takt + 0.3, art: 'bild', bild: 'frass' }); }); ding(e[0], kommt, a + 0.75 * s.takt, 0.7); break;
+      case 'schmelz': lege('blubbern', a + 0.5, 0.6, { bis: z, art: 'bild', bild: 'schmelz' }); lege('platsch', a + d * 0.6, 0.45); ding(e[0], kommt, a + 0.8, 0.8); break;
+      case 'kiste': lege('karton', a + s.takt * 1.02, 0.9, { art: 'bild', bild: 'kiste' }); ding(e[0], kommt, a + s.takt, 0.8); break;
+      case 'stapel': for (let j = 0; j < 3; j++) lege('karteleg', a + 0.2 + j * 0.16, 0.45); lege('stift', stoss + 0.18, 0.6, { bis: stoss + 0.65 }); ding(e[0], a + 0.45, z + 0.2); break;
       case 'gegen': reihe(2, plan.stil === 'neon' || plan.stil === 'schlicht' ? 0.45 : 0.4, plan.stil === 'strich' ? 'schlag' : 'hieb4'); if (plan.stil === 'strich') lege('ding', a + 0.02, 0.6); if (plan.stil === 'leucht') lege('fuellen', a + 0.3, 0.5); lege('zahlda', Math.max(a + 0.9, stoss), 0.5); break;
       case 'wahl': reihe(2, { neon: 0.28, schlicht: 0.28, leucht: 0.3, farbrausch: 0.2 }[plan.stil] ?? 0.25, j => ['stufe1', 'stufe3'][j], s.wahlBild || []); lege('frageton', Math.max(a + 1, z - 0.9), 0.6, { art: 'bild', bild: 'wahl' }); break;
       case 'zahl': { // Zählwerk läuft, bis die Zahl steht

@@ -7,6 +7,7 @@ import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
 import { ARTEN } from './arten.js';
 import { waehleStil, STIL_NAMEN } from './stilwahl.js';
+import { merkeEffekte, effektBericht, effektFuer } from './effektwahl.js';
 import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
 import { videoSprache } from './laender.js';
@@ -77,7 +78,7 @@ const baue = entwurf => arbeite(async (melde, signal) => {
     entwurf.pilot.bericht.push(`Fehler im Video: ${blick.fehler.join('. ')}. Der Bot hat es im Stil „${STIL_NAMEN[entwurf.skript.stil]}“ neu gebaut.`); melde('Der Bot hat einen Fehler gesehen und baut das Video in einem anderen Stil neu …'); lauf = null; return baue(entwurf);
   }
   entwurf.videofehler = blick.fehler;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; if (v.stil === entwurf.skript.stil && v.effekte.length) { if (entwurf.skript.effekte?.fuer !== effektFuer(entwurf.skript)) { merkeEffekte(v.effekte); const text = effektBericht(v.effekte); if (entwurf.pilot && text) entwurf.pilot.bericht.push(`Effekte: ${text}.`); } entwurf.skript.effekte = { fuer: effektFuer(entwurf.skript), liste: v.effekte }; } entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', videoart: t.art, idee: t.idee, hook: t.hook, punkte: t.punkte });

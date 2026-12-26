@@ -7,6 +7,7 @@ import { ladePower } from './power.js';
 import { wesen } from './wesen.js';
 import { alsLinie, linienbild, ladeLinien } from './linienbild.js';
 import { WELT, verlauf, einmal, setzeWer, setzeSaat, weltFuer, weltPasst, tiefe } from './gemaelde.js';
+import { maleEffekt, effektFarben, wischWort } from './effekte.js';
 
 const MITTE = 930, WISCH = 0.12;
 // ---------- Kulissen, einmal vorgemalt
@@ -60,9 +61,12 @@ const FORM = {
 const messer = flaeche(8, 8).getContext('2d'), breit = s => { messer.font = '800 100px WvaRubik'; return messer.measureText(s).width / 100; };
 function wort(g, s, t) {
   const w = s.gross.findLast(x => t >= x.start - 0.04); if (!w) return; const u = t - w.start + 0.04, gr = Math.min(w.betont ? 236 : 200, 930 / breit(w.text)) * (s.form === 'zahl' ? 0.7 : 1), y = s.form === 'zahl' ? 1330 : MITTE, z = mische(1.08, 1, aus(u / 0.1)) + 0.02 * klemm(u / 0.8);
+  const l = s.woerter.at(-1); if (l.weg && t >= l.weg) { g.save(); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff3c4'; wischWort(g, l, t, W / 2 - g.measureText(w.text).width / 2, y + gr * 0.35, w.text); g.restore(); return; }
   g.save(); g.translate(W / 2, y); g.scale(z, z); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.shadowColor = 'rgba(14,0,50,.75)'; g.shadowBlur = 40; g.strokeStyle = 'rgba(24,4,78,.82)'; g.lineJoin = 'round'; g.lineWidth = gr * 0.1; g.strokeText(w.text, 0, gr * 0.35); g.restore(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff3c4'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.86; g.fillText(w.text, 0, gr * 0.35); g.restore();
 }
+const EFFEKT = effektFarben({ text: '#fff3c4', laut: '#ffd84a', glut: ['#fff6b0', '#ff9a5a', '#ff3f8f'], grund: g => g.drawImage(all(), 0, 0), blatt: true, hinten: '#1c0660', streif: '#7a4dff' });
 function szene(g, plan, s, t, b) {
+  if (maleEffekt(g, s, t, EFFEKT, k => szene(k, plan, s, t, b))) return;
   const u = t - s.start + 0.08, d = s.ende - s.start; g.save(); const st = s.stoesse.reduce((m, z) => Math.max(m, t >= z ? Math.exp(-(t - z) * 6) : 0), 0), z = 1 + 0.05 * klemm(u / d) + 0.02 * st; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2); s.stoss = st; FORM[s.form](g, s, u, t, b, d); g.restore();
   if (s.nein && s.form === 'ding') { const p = aus((t - s.stoesse[0]) / 0.2); if (p > 0) { g.strokeStyle = '#ff2f5f'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(W / 2 - 330, MITTE + 330); g.lineTo(W / 2 - 330 + 660 * p, MITTE + 330 - 660 * p); g.stroke(); } } g.drawImage(rand(), 0, 0); wort(g, s, t);
   if (plan.stumm) { s.mitlesen ||= setzeTitel(s.woerter, 880, 230, 64, 800); maleTitel(g, s.mitlesen, 1430, t, { text: '#e9e4ff', laut: '#fff3c4' }, { art: 'steig', schatten: 'rgba(10,0,40,.9)' }); } // ein einzelnes Wort versteht ohne Stimme keiner
