@@ -10,6 +10,7 @@ export function planeFilmklang(plan) {
     const f = k.film, erster = k.start === k.s.start; nr = plan.szenen.indexOf(k.s); const lege = (n, t, laut, mehr = {}) => n && t < plan.dauer - 0.05 && liste.push({ k: n, t: Math.max(0, t), laut, art: 'bild', nr, bild: n, ...mehr }); if (!erster) continue;
     if (k.wischt && k.nr % 2) lege('wusch2', k.start + 0.05, 0.35, { art: 'bewegung' });
     if (f.ort !== ort && k.blick !== 'detail' && k.blick !== 'karte') { const n = f.zeit === 'regen' ? 'regen' : f.zeit === 'nacht' && NACHTS.has(f.ort) ? 'grillen' : ORTE[f.ort]; lege(n, k.start + 0.1, 0.32, { bis: k.start + Math.min(2.6, k.ende - k.start), art: 'ort' }); ort = f.ort; }
+    if (f.sturz) { lege('knarren', k.start + 0.05, 0.6, { bis: k.start + 0.75 }); lege('explosion', k.start + 0.77, 0.6, { bis: k.start + 2 }); lege('holz', k.start + 0.8, 0.9); }
     if (f.klang) lege(f.klang, k.start + 0.3, 0.7, { bis: k.ende });
     else if (k.blick === 'detail') { const t = k.start + 0.15; if (f.kaputt === 'dann') lege('glasbruch', k.start + (f.faellt ? 0.45 : 0.55), 0.9); else lege(f.klingelt ? 'telefon' : DINGE[f.ding], t, 0.6, { bis: k.ende }); if (f.faellt && f.kaputt !== 'dann') lege('hieb5', k.start + 0.45, 0.6); }
     else if (k.blick === 'karte') lege('strichzug', k.start + 0.3, 0.45, { bis: k.ende - 0.3 });

@@ -8,6 +8,7 @@ const PI = Math.PI, w = Math.sin;
 export const MASS = {
   klotz: { bein: 0.74, hx: 0.19, bb: 0.35, bt: 0.36, torso: [0.78, 0.74, 0.42], sx: 0.5, sy: 0.14, ad: 0.28, arm: 0.35, hand: 0.27, kopf: [0.6, 0.56, 0.55], rund: 0.07 },
   wuerfel: { bein: 0.75, hx: 0.125, bb: 0.25, bt: 0.25, torso: [0.5, 0.75, 0.26], sx: 0.375, sy: 0.12, ad: 0.25, arm: 0.34, hand: 0.24, kopf: [0.5, 0.5, 0.5], rund: 0 },
+  echt: { bein: 0.7, hx: 0.135, bb: 0.225, bt: 0.24, torso: [0.6, 0.66, 0.36], sx: 0.37, sy: 0.12, ad: 0.175, arm: 0.3, hand: 0.19, kopf: [0.6, 0.6, 0.56], rund: 0.085 }, // Spielzeugfigur mit weichen Kanten
   lowpoly: { bein: 0.5, hx: 0.12, bb: 0.2, bt: 0.22, torso: [0.6, 0.58, 0.36], sx: 0.33, sy: 0.09, ad: 0.17, arm: 0.27, hand: 0.15, kopf: [0.88, 0.84, 0.82], rund: 0 },
 };
 
@@ -60,6 +61,8 @@ export const HALTUNG3D = {
   putzt: t => ({ l: HAENGT(t), r: [0.15 + 0.28 * w(t * 7), -0.18 + 0.12 * w(t * 14), 0.78], ding: 'r', klein: 0.8 }),
   salutiert: () => ({ l: HAENGT(0), r: [0.3, 0.36, 0.24, 1], nick: -0.05 }),
 };
+// Ein Schirm wird neben der Schulter gehalten, egal was die Figur sonst gerade tut
+const mitSchirm = (h, ding, M, t) => (ding?.userData.schirm ? { ...h, r: [M.kopf[0] > 0.8 ? 0.95 : 0.5, -0.34 + 0.015 * w(t * 2), 0.24], ding: 'r', kipp: 0 } : h);
 const SCHAUTAB = new Set(['liest', 'schreibt', 'tippt', 'handy', 'beugt', 'betet', 'gesicht']);
 
 // ---------- Gesichter
@@ -100,7 +103,7 @@ function gesichtPixel(c, f, m, z) {
 
 // ---------- Haare, Hüte, Bart. Kopf steht mit der Unterkante auf y = 0
 function haare(b, f, [kb, kh, kt]) {
-  const c = f.haarfarbe || '#3a2a22', a = f.haar, m = b.eckig, R = { rund: 0.05, art: b.wuerfel ? 'stoff' : 0 }, H = (x, y, z, B, h, t, o = {}) => b.kiste(x, y, z, B, h, t, c, { ...R, ...o }), kugelig = (bis, dreh, k = 1.07) => b.kugel(0, kh / 2, 0, 0.5, c, { sx: kb * k, sy: kh * k, sz: kt * k, bis, dreh: [dreh, 0, 0], seg: 10 }); if (a === 'glatze' || a === 'tuch') return;
+  const c = f.haarfarbe || '#3a2a22', a = f.haar, m = b.eckig, R = { rund: b.weich ? 0.11 : 0.05, art: b.wuerfel ? 'stoff' : 0 }, H = (x, y, z, B, h, t, o = {}) => b.kiste(x, y, z, B, h, t, c, { ...R, ...o }), kugelig = (bis, dreh, k = 1.07) => b.kugel(0, kh / 2, 0, 0.5, c, { sx: kb * k, sy: kh * k, sz: kt * k, bis, dreh: [dreh, 0, 0], seg: 10 }); if (a === 'glatze' || a === 'tuch') return;
   const hut = f.hut && !['party', 'krone', 'kopfhoerer', 'tuch'].includes(f.hut), oben = kh * (hut ? 0.74 : 0.84), dach = kh * (hut ? 0.12 : 0.24);
   const huelle = ({ seite = 0.42, hinten = 0.12, stirn = 0.2, vorn = 1 } = {}) => { // Kappe aus Haar: oben, hinten, an den Seiten, Fransen
     if (m) { kugelig(1.42, -0.5); if (hinten < 0.1) H(0, kh * hinten, -kt * 0.36, kb * 0.86, kh * 0.7, kt * 0.3, { oben: [1.06, 1.2] }); for (const s of [-1, 1]) H(s * kb * 0.49, kh * seite, 0.0, 0.07, kh * 0.34, kt * 0.34); if (vorn && !hut) H(0, kh * 0.8, kt * 0.4, kb * 0.62, kh * stirn * 0.7, 0.13, { dreh: [-0.5, 0, 0] }); return; }
@@ -153,8 +156,8 @@ export class Figur3D {
     b.netz && this.rumpf.add(b.netz(stoff.fest));
     // Kopf
     this.kopf = new T.Group(); this.kopf.position.y = th + (eckig ? 0.04 : 0.01); this.rumpf.add(this.kopf); const kg = (this.kg = M.kopf.map((x, i) => x * (f.alter === 'kind' ? 1.22 : 1) * (i === 0 && f.breit ? 1 + (breit - 1) * 0.4 : 1))), h = N(), [kb, kh, kt] = kg;
-    if (eckig) { h.kugel(0, kh / 2, 0, 0.5, haut, { sx: kb, sy: kh, sz: kt, seg: 12, dreh: [0, PI / 12, 0] }); for (const s of [-1, 1]) if (f.haar !== 'tuch') h.kiste(s * kb * 0.5, kh * 0.36, -0.02, 0.07, 0.15, 0.11, haut, { k: 0.94 }); h.kiste(0, kh * 0.4, kt * 0.5, 0.08, 0.12, 0.09, haut, { oben: [0.35, 0.3], k: 1.05 }); } else { h.kiste(0, 0, 0, kb, kh, kt, haut, { rund: 0.13, art: stil === 'wuerfel' ? 'stoff' : 0 }); if (stil === 'klotz' && f.alter !== 'kind') h.kiste(0, kh * 0.36, kt / 2 + 0.01, 0.075, 0.085, 0.05, haut, { k: 0.93, rund: 0.02 }); }
-    haare(h, f, kg); hut(h, f, kg); if (f.ohrring) for (const s of [-1, 1]) h.kugel(s * (kb / 2 + 0.035), kh * 0.27, 0, 0.035, '#f2c14b', { seg: 6 });
+    if (eckig) { h.kugel(0, kh / 2, 0, 0.5, haut, { sx: kb, sy: kh, sz: kt, seg: 12, dreh: [0, PI / 12, 0] }); for (const s of [-1, 1]) if (f.haar !== 'tuch') h.kiste(s * kb * 0.5, kh * 0.36, -0.02, 0.07, 0.15, 0.11, haut, { k: 0.94 }); h.kiste(0, kh * 0.4, kt * 0.5, 0.08, 0.12, 0.09, haut, { oben: [0.35, 0.3], k: 1.05 }); } else { h.kiste(0, 0, 0, kb, kh, kt, haut, { rund: stil === 'echt' ? 0.2 : 0.13, art: stil === 'wuerfel' ? 'stoff' : 0 }); if (stil !== 'wuerfel' && f.alter !== 'kind') h.kiste(0, kh * 0.36, kt / 2 + 0.01, 0.075, 0.085, 0.05, haut, { k: 0.93, rund: 0.02 }); }
+    h.weich = stil === 'echt'; haare(h, f, kg); hut(h, f, kg); if (f.ohrring) for (const s of [-1, 1]) h.kugel(s * (kb / 2 + 0.035), kh * 0.27, 0, 0.035, '#f2c14b', { seg: 6 });
     if (stil !== 'wuerfel') { const bart = f.haarfarbe || '#3a2a22', z = kt / 2 + (eckig ? -0.03 : 0.02); if (f.bart === 'voll' || f.bart === 'lang') { const t = f.bart === 'lang' ? 0.34 : 0.06; h.kiste(0, -t, z - 0.02, kb * 0.68, kh * 0.16 + t, 0.12, bart, { rund: 0.04, oben: f.bart === 'lang' ? [1.4, 1] : [1.25, 1] }); for (const s of [-1, 1]) h.kiste(s * kb * (eckig ? 0.39 : 0.47), kh * 0.02, z * 0.62, 0.11, kh * 0.4, kt * 0.4, bart, { rund: 0.03 }); } if (['schnurr', 'voll', 'lang'].includes(f.bart)) for (const s of [-1, 1]) h.kiste(s * 0.065, kh * 0.285, z + 0.012, 0.14, 0.055, 0.05, bart, { dreh: [0, 0, s * -0.22], rund: 0.015 }); if (f.bart === 'spitz') h.kiste(0, -0.08, z - 0.02, 0.14, 0.17, 0.1, bart, { oben: [1.3, 1] });
       if (f.brille) { const y = kh * (eckig ? 0.5 : 0.54), dx = kb * (eckig ? 0.215 : 0.2), r = eckig ? 0.125 : 0.1, zz = z + (eckig ? 0.06 : 0.035); for (const s of [-1, 1]) { if (f.brille === 'rund') h.ring(s * dx, y, zz, r, 0.026, '#17141c', { seg: eckig ? 9 : 16 }); else for (const q of [-1, 1]) { h.kiste(s * dx, y + q * r - 0.013, zz, 2 * r + 0.02, 0.028, 0.03, '#17141c'); h.kiste(s * dx + q * r, y - r, zz, 0.028, 2 * r, 0.03, '#17141c'); } if (f.brille === 'sonne') h.kiste(s * dx, y - r, zz, 2 * r, 2 * r, 0.02, '#15141f'); h.kiste(s * (dx + r + 0.03), y, zz - kt * 0.24, 0.02, 0.025, kt * 0.48, '#17141c', { dreh: null }); } h.kiste(0, y, zz, 2 * (dx - r), 0.026, 0.026, '#17141c'); } }
     this.kopf.add(h.netz(stoff.fest));
@@ -177,7 +180,7 @@ export class Figur3D {
   }
   // st: { pose, gefuehl, t, u, x, z, y, dreh, sitzt, redet, blick:[x,y], ding, faktor }
   stelle(st) {
-    const { M, f } = this, { t, u = 9 } = st, sitzt = st.sitzt, name = HALTUNG3D[st.pose] ? st.pose : 'steht', h = HALTUNG3D[name](t + this.nr * 1.7, u), alt = HALTUNG3D.steht(t + this.nr * 1.7), q = feder(u / 0.38), m = GEFUEHLE[st.gefuehl] || GEFUEHLE.neutral, L = M.arm * 2 + M.hand * 0.1, th = M.torso[1], bl = M.bein / 2;
+    const { M, f } = this, { t, u = 9 } = st, sitzt = st.sitzt, name = HALTUNG3D[st.pose] ? st.pose : 'steht', h = mitSchirm(HALTUNG3D[name](t + this.nr * 1.7, u), st.ding, M, t), alt = HALTUNG3D.steht(t + this.nr * 1.7), q = feder(u / 0.38), m = GEFUEHLE[st.gefuehl] || GEFUEHLE.neutral, L = M.arm * 2 + M.hand * 0.1, th = M.torso[1], bl = M.bein / 2;
     const zit = h.zitter ? h.zitter * w(t * 71) : 0, bein = sitzt && !['jubelt!'].includes(st.pose) ? 'sitzt' : h.bein || (h.tief ? 'hocke' : 'steht'), atem = 0.006 * w(t * 2.2 + this.nr);
     this.wurzel.position.set((st.x || 0) + zit, st.y || 0, st.z || 0); this.wurzel.rotation.set(0, (st.dreh || 0) + (h.dreht || 0), 0);
     const tief = h.tief || 0, becken = bein === 'sitzt' ? (st.sitzhoehe ?? 0.5) / this.gr + M.bt * 0.42 : bein === 'kniet' ? bl + 0.1 : M.bein - tief - (bein === 'geht' || bein === 'rennt' ? 0.025 : 0) + (sitzt ? 0 : (h.hops || 0) * (st.leise ? 0.3 : 1));
@@ -196,6 +199,6 @@ export class Figur3D {
   zeigeGesicht(m, st, t, name) {
     const x = (t + this.nr * 1.37) % (2.7 + (this.nr * 0.37) % 1.3), zu = m.lid < 1 && m.mund !== 'offen' && x < 0.12 ? 1 : 0, auf = st.redet ? 0.25 + 0.75 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3 + 1)) : 0, bx = klemm(st.blick?.[0] ?? 0, -1, 1), by = klemm((st.blick?.[1] ?? 0) + (SCHAUTAB.has(name) ? 0.6 : 0), -1, 1), z = { zu, auf: Math.round(auf * 6) / 6, bx: Math.round(bx * 4) / 4, by: Math.round(by * 4) / 4, t: m.traene || m.schweiss ? Math.round(t * 12) / 12 : 0 }, key = [st.gefuehl, zu, z.auf, z.bx, z.by, z.t].join();
     if (this.stil === 'lowpoly') { const [kb, kh, kt] = this.kg; this.augen.forEach((g, i) => { const s = i ? 1 : -1, ly = zu || m.lid >= 1 ? 0.14 : 1 - klemm(m.lid - 0.1) * 0.75; g.scale.set(m.mund === 'offen' || m.pup ? 1.16 : 1, ly * (m.mund === 'offen' ? 1.2 : 1), 1); g.position.x = s * kb * 0.215 + bx * 0.03; g.position.y = kh * 0.5 - by * 0.025; const [i1, a1] = m.b, br = this.brauen[i]; br.position.y = kh * 0.655 - (i1 + a1) * 0.0022 + (m.einBraue && i ? 0.05 : 0); br.rotation.z = -s * Math.atan2(a1 - i1, 46) * 1.25; }); const w0 = (t * 0.9) % 1; this.traene.visible = !!(m.traene || m.schweiss); this.traene.position.set(m.schweiss ? kb * 0.4 : kb * 0.235, kh * (m.schweiss ? 0.8 - 0.2 * w0 : 0.4 - 0.26 * w0), kt * (m.schweiss ? 0.36 : 0.45)); }
-    if (key === this.zuletzt) return; this.zuletzt = key; if (this.stil === 'wuerfel') gesichtPixel(this.c, this.f, m, z); else if (this.stil === 'klotz') gesichtKlotz(this.c, this.f, m, z); else { const g = this.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 256, 128); g.setTransform(2, 0, 0, 2, 128, 52); maleMund(g, m.mund, z.auf); } this.tx.needsUpdate = true;
+    if (key === this.zuletzt) return; this.zuletzt = key; if (this.stil === 'wuerfel') gesichtPixel(this.c, this.f, m, z); else if (this.stil !== 'lowpoly') gesichtKlotz(this.c, this.f, m, z); else { const g = this.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 256, 128); g.setTransform(2, 0, 0, 2, 128, 52); maleMund(g, m.mund, z.auf); } this.tx.needsUpdate = true;
   }
 }

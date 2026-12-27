@@ -23,6 +23,7 @@ import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
 import { verfilme } from './film/drehbuch.js';
 import { gestalteFilm, zeichneFilm, ladeFilm, ladeSchriftFilm } from './film/film.js';
 import { gestalteWelt, zeichneWelt, ladeWelt, ladeSchriftWelt } from './film3d/film3d.js';
+import { gestalteEcht, zeichneEcht, ladeEcht, ladeSchriftEcht } from './echt/echt.js';
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
 import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './effektwahl.js';
 import { ladeEffekte } from './effekte.js';
@@ -49,12 +50,13 @@ const STILE = {
   buehne: { gestalte: gestalteBuehne, zeichne: zeichneBuehne, schrift: ladeSchrift, bilder: ladeBuehne },
   leucht: { gestalte: gestalteLeucht, zeichne: zeichneLeucht, schrift: ladeSchrift, bilder: ladeLeucht },
   neon: { gestalte: gestalteNeon, zeichne: zeichneNeon, schrift: ladeSchrift, bilder: ladeNeon },
+  echt: { gestalte: gestalteEcht, zeichne: zeichneEcht, schrift: ladeSchriftEcht, bilder: ladeEcht }, // echte Dinge in 3D, Schichten, Querschnitte
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
   ...Object.fromEntries(['film-flach', 'film-bunt', 'film-dunkel'].map(n => [n, { gestalte: gestalteFilm, zeichne: zeichneFilm, schrift: ladeSchriftFilm, bilder: ladeFilm }])), // Hauptstil 2: Geschichten mit Figuren
   ...Object.fromEntries(['welt-klotz', 'welt-wuerfel', 'welt-lowpoly'].map(n => [n, { gestalte: gestalteWelt, zeichne: zeichneWelt, schrift: ladeSchriftWelt, bilder: ladeWelt }])), // dieselben Geschichten in gebauten 3D-Welten
 };
-const MIT_EFFEKTEN = new Set(['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte', 'wucht', 'kugel']), ERSTE = new Set(['raum', 'licht', 'wisch']); // ERSTE = Effekte, die schon vor dem Zeitplan feststehen
-const OHNE_3D = { buehne: 'neon', pov: 'comic2d', comic: 'comic2d', 'welt-klotz': 'film-bunt', 'welt-wuerfel': 'film-flach', 'welt-lowpoly': 'film-flach' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
+const MIT_EFFEKTEN = new Set(['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte', 'wucht', 'kugel']), MIT_SINN = new Set([...MIT_EFFEKTEN, 'echt']), ERSTE = new Set(['raum', 'licht', 'wisch']); // ERSTE = Effekte, die schon vor dem Zeitplan feststehen
+const OHNE_3D = { echt: 'neon', buehne: 'neon', pov: 'comic2d', comic: 'comic2d', 'welt-klotz': 'film-bunt', 'welt-wuerfel': 'film-flach', 'welt-lowpoly': 'film-flach' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
 export const imTakt = stil => stil in STILE; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
@@ -260,7 +262,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   }
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
-  const power = imTakt(skript.stil); if (MIT_EFFEKTEN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
+  const power = imTakt(skript.stil); if (MIT_SINN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
   if (/^(film|welt)-/.test(skript.stil)) skript = verfilme(skript); // Regie: wer, wo, was, wie steht die Kamera
   const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde('Bilder und Ton werden vorbereitet …');

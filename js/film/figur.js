@@ -29,6 +29,7 @@ export const HALTUNGEN = {
   verschraenkt: (t) => ({ l: [54, -292 + wippe(t, 2, 2)], r: [-54, -276 + wippe(t, 2, 2)], ellbogen: 1 }),
   huefte: () => ({ l: [-72, -214], r: [72, -214], weit: 1 }),
   haelt: (t) => ({ l: [-38, -292], r: [38, -292 + wippe(t, 2.2, 3)], ding: [0, -318], ellbogen: 1, kopfY: 6 }),
+  beschirmt: (t) => ({ l: RUHE[0], r: [176, -470 + wippe(t, 2, 3)], ding: [120, -700 + wippe(t, 2, 3)], gross: 4.4, dingDreh: -0.2, kopf: 0.03 }), // offener Schirm über dem Kopf
   zeigtdas: (t) => ({ l: RUHE[0], r: [150, -372 + wippe(t, 3, 4)], ding: [156, -430] }),
   traegt: (t) => ({ l: [-78, -286], r: [78, -286], ding: [0, -330], gross: 1.5, neig: -0.04, zitter: 0.6 }),
   gibt: (t, u) => { const p = sanft(u / 0.6); return { l: RUHE[0], r: [mische(80, 206, p), -316], ding: [mische(90, 222, p), -346], neig: 0.05 * p }; },
@@ -202,9 +203,12 @@ function kleidung(s, f, st, br) {
 export function maleFigur(s, f, st, x, y, gr = 1, nr = 0) {
   const { g } = s, t = st.t + nr * 0.61, kind = f.alter === 'kind', k = gr * (kind ? 0.64 : f.alter === 'alt' ? 0.95 : f.gross || 1), kg = (kind ? 1.3 : 1) * (s.look.kopfGr || 1), br = f.breit || 1;
   const spiegel = st.dreh < -0.05 && ZIELT.has(st.pose) ? -1 : 1, dreh = st.dreh * spiegel, h = HALTUNGEN[st.pose] ? st.pose : 'steht', q = feder((st.u ?? 9) / 0.32), ruhe = HALTUNGEN.steht(t), z = HALTUNGEN[h](t, st.u ?? 9), m = GEFUEHLE[st.gefuehl] || GEFUEHLE.neutral;
+  // Niemand steht wie ein Brett: atmen, Gewicht verlagern, bei jeder neuen Haltung kurz einfedern
+  const still = !z.geht && !z.hops && !z.beine && h !== 'umarmt', federt = st.sitzt ? 0 : Math.exp(-(st.u ?? 9) * 7) * Math.sin(Math.min(st.u ?? 9, 1) * 16);
+  if (still) { z.neig = (z.neig || 0) + 0.022 * w(t * 1.35); z.kopf = (z.kopf || 0) + 0.03 * w(t * 0.9 + 2) * Math.abs(w(t * 0.53)); z.schulter = (z.schulter || 0) + 2.5 * w(t * 2.1); }
   const l = [mische(ruhe.l[0], z.l[0], q), mische(ruhe.l[1], z.l[1], q)], r = [mische(ruhe.r[0], z.r[0], q), mische(ruhe.r[1], z.r[1], q)], zitter = (z.zitter || 0) * Math.sin(t * 47);
   const sitz = st.sitzt ? 74 : z.tief || 0, geht = st.sitzt ? 0 : z.geht || 0, auf = geht ? -10 * Math.abs(Math.sin(t * 7.5 * (geht > 1.2 ? 1.75 : 1))) : 0, arm = (s.look.arm || 27), bein = (s.look.bein || 33) * (f.kleid === 'kleid' ? 0.8 : 1), rock = f.kleid === 'kleid' || f.kleid === 'nachthemd';
-  g.save(); g.translate(x + zitter, y); g.scale(k * spiegel, k); if (!st.ohneBoden && z.beine !== 'zappelt') s.boden(0, 4, 104 * br * (1 + (z.hops || 0) / 400));
+  g.save(); g.translate(x + zitter, y); g.scale(k * spiegel * (1 + 0.07 * federt), k * (1 - 0.09 * federt)); if (!st.ohneBoden && z.beine !== 'zappelt') s.boden(0, 4, 104 * br * (1 + (z.hops || 0) / 400));
   g.translate(0, (z.hops || 0) + auf); const hf = f.hose || '#3d3a4a', sf = f.schuhe || '#2b2320', bf = rock ? f.haut : hf;
   // Beine
   const schuh = (px, py, d) => s.form(pfad(p => { p.moveTo(px - 21 * d, py + 5); p.quadraticCurveTo(px - 24 * d, py - 20, px, py - 21); p.quadraticCurveTo(px + 30 * d, py - 18, px + 33 * d, py + 5); p.closePath(); }), sf, 0.9);

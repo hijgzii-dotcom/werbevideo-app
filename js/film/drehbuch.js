@@ -77,6 +77,7 @@ const DANACH = /\b((?:one|two|three|four|five|six|seven|ten|twenty|thirty|forty|
 
 const sauber = { ort: o => (ORT_NAMEN.includes(o) ? o : null), pose: p => (HALTUNGEN[p] ? p : null), gefuehl: g => (GEFUEHLE[g] ? g : null), ding: d => (DING_NAMEN.includes(d) ? d : dingFuer(d)), blick: b => (['totale', 'halb', 'nah', 'ganznah', 'zwei', 'schulter', 'detail', 'karte', 'leer', 'geteilt'].includes(b) ? b : null), zeit: z => (['tag', 'morgen', 'abend', 'nacht', 'regen'].includes(z) ? z : null) };
 
+const STURZ = /\b(tree|oak|pine|branch)\s+(\p{L}+\s+)?(falls|fell|crashes|crashed|topples|toppled|comes down|came down)\b(?!\s+asleep)|(?<!\p{L})(baum|eiche|tanne)\s+(\p{L}+\s+)?(fällt|fiel|stürzt|stürzte|kracht|krachte|kippt|kippte)(?!\p{L})|(?<!\p{L})(fällt|stürzt|kracht|kippt)\s+(der|ein|die|eine)\s+(\p{L}+\s+)?(baum|eiche|tanne)(?!\p{L})/iu, HAUS = /(?<!\p{L})(house|roof|home|haus|dach|hauses)(?!\p{L})/iu, DRAUSSEN = new Set(['vorort', 'strasse', 'park', 'wald', 'bauernhof', 'dorf']);
 export function verfilme(skript) {
   if (skript.szenen.every(s => s.film)) return skript;
   const sprache = skript.sprache === 'de' ? 'de' : 'en', saat = [...skript.thema].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) + (skript.variante || 0) * 13, texte = skript.szenen.map(s => s.text), leute = findePersonen(texte, skript.vorgabe, sprache), figuren = { ...(skript.figuren || {}) }, haupt = [...leute.values()].find(p => p.held) || [...leute.values()].map(p => [p, texte.filter(t => p.re.test(rein(t))).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -128,6 +129,7 @@ export function verfilme(skript) {
       else if (film.imBett) blick = 'totale'; else if (redner) blick = auf.length > 1 && vorBlick !== 'schulter' && zufall > 0.55 ? 'schulter' : 'nah'; else if (!film.leute.length) blick = 'leer'; else if (film.menge || film.amBoden || erster.geht || erster.kommt || ['rennt', 'geht', 'tanzt', 'jubelt', 'kniet', 'faellt'].includes(erster.pose)) blick = 'totale';
       else if (i === 0) blick = auf.length > 1 ? 'zwei' : 'halb'; else if (wechsel) blick = auf.length > 1 ? 'zwei' : 'totale'; else if (auf.length > 1) blick = vorBlick === 'zwei' ? 'nah' : 'zwei'; else if (gef && gef !== 'froh' && vorBlick !== 'nah') blick = 'nah'; else blick = vorBlick === 'halb' ? 'nah' : vorBlick === 'nah' ? 'totale' : 'halb';
     }
+    if (STURZ.test(aussen) && !film.schildText) { film.sturz = 1; blick = 'totale'; if (!DRAUSSEN.has(film.ort) || HAUS.test(aussen)) film.ort = 'vorort'; if (erster && !redner) { erster.pose = 'erschrickt'; erster.gefuehl = 'schock'; erster.ding = null; } } // Ein Baum fällt: Das muss man sehen, nicht nur das Gesicht dazu
     if (schrift && !film.schildText) { blick = 'detail'; film.ding = TEXT_DINGE.has(letztesDing) ? letztesDing : 'zettel'; film.dingText = zitat.slice(0, 60); film.auf = null; }
     if (blick !== 'detail') details = 0; film.blick = blick; if (film.schildText && zitat) film.leute = film.leute.filter(l => !l.redet);
     if (redner && !schrift) { film.auf = redner.id; letzterRedner = redner; } else if (!redner) letzterRedner = null;

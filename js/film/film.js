@@ -4,6 +4,7 @@ import { klemm, mische, sanft, aus, feder, streu, flaeche, ton, eck, rund, linie
 import { LOOKS, HAUT } from './looks.js';
 import { ORTE } from './orte.js';
 import { maleFigur, maleKopf, herzPfad } from './figur.js';
+import { baum } from './moebel.js';
 import { maleDing, DING_NAMEN } from './dinge.js';
 import { erfinde } from './leute.js';
 
@@ -40,6 +41,9 @@ function stelleAuf(film, figuren) {
   leute.forEach((l, i) => { const zu = l.schaut ? leute.find(m => m.wer === l.schaut) : leute.filter(m => m !== l).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x))[0]; if (l.dreh == null) l.dreh = l.schaut === 'kamera' ? 0 : zu ? Math.sign(zu.x - l.x || 1) * 0.62 : l.kommt ? (l.kommt === 'links' ? 0.6 : -0.6) : l.x > 60 ? -0.4 : 0.4; });
   return leute;
 }
+// Lange Sätze: Wer nur dasteht, wechselt nach gut der Hälfte die Haltung, statt sechs Sekunden zu frieren
+const WEITER = { steht: { neutral: 'huefte', froh: 'huefte', stolz: 'huefte', lacht: 'jubelt', traurig: 'steht', misstrauisch: 'verschraenkt', wuetend: 'verschraenkt', boese: 'verschraenkt', verwirrt: 'fragt' }, huefte: { neutral: 'verschraenkt', froh: 'steht', stolz: 'verschraenkt', misstrauisch: 'denkt', verwirrt: 'zuckt' }, verschraenkt: { neutral: 'denkt', misstrauisch: 'schaut', stolz: 'huefte', froh: 'huefte', wuetend: 'huefte', boese: 'huefte' }, denkt: { neutral: 'huefte', verwirrt: 'zuckt' }, erschrickt: { schock: 'gesicht' } };
+function bewege(leute, dauer) { if (dauer < 2.3) return; leute.forEach((l, i) => { const p = WEITER[l.pose]?.[l.gefuehl]; if (l.dann || l.ding || l.kommt || l.geht || l.fest || l.ruecken || !p || p === l.pose) return; l.dann = { ab: 0.5 + 0.12 * (i % 2), pose: p, ...(l.sitzt || Math.abs(l.dreh) < 0.1 ? {} : { dreh: l.dreh * 0.45 }) }; }); }
 const STEHT = new Set(['geht', 'rennt', 'jubelt', 'faellt', 'kniet', 'tanzt', 'schleicht', 'schiebt', 'umarmt', 'oeffnet', 'klopft', 'salutiert', 'beugt', 'huefte', 'traegt', 'steht!']);
 
 // Kamera: x, y = Punkt in der Welt in der Bildmitte, z = Vergrößerung
@@ -66,7 +70,7 @@ export function gestalteFilm(plan) {
   for (const f of Object.values(figuren)) if (figuren[f.hautWie]) f.haut = figuren[f.hautWie].haut; // Familie und „früher und heute" haben dieselbe Haut
   const schuesse = []; let vorher = null;
   plan.szenen.forEach((s, i) => {
-    const film = { ort: 'leer', zeit: 'tag', blick: 'totale', ...s.film }, ort = ORTE[film.ort] || ORTE.leer, leute = stelleAuf(film, figuren), d = s.ende - s.start, gruppen = wortgruppen(s.woerter, look.woerter), zitat = zitatZeiten(s.woerter);
+    const film = { ort: 'leer', zeit: 'tag', blick: 'totale', ...s.film }, ort = ORTE[film.ort] || ORTE.leer, leute = stelleAuf(film, figuren), d = s.ende - s.start, gruppen = (bewege(leute, d), wortgruppen(s.woerter, look.woerter)), zitat = zitatZeiten(s.woerter);
     const lege = (blick, start, ende, mehr = {}) => {
       const a = kamera(blick, leute, ort, film), q = FAHRT[blick] || 1.05, raus = (schuesse.length + plan.saat) % 3 === 1 && blick !== 'nah', b = { ...a, z: a.z * q }, schwenk = blick === 'leer' ? 60 : 0;
       schuesse.push({ s, film, ort, leute, blick, start, ende, von: raus ? b : { ...a, x: a.x - schwenk }, bis: raus ? a : { ...b, x: b.x + schwenk }, zitat, nr: schuesse.length, ...mehr });
@@ -87,7 +91,7 @@ export const ladeFilm = async plan => { plan.schuesse.forEach(k => { k.kulisse =
 
 // ---------- Malen
 const stelle = (g, k) => { g.translate(W / 2, MITTE); g.scale(k.z, k.z); g.translate(-k.x, -k.y); };
-const oVon = (k, t, plan) => ({ zeit: k.film.zeit || 'tag', t, std: k.film.uhr ?? 10.2, offen: k.film.offen, stock: k.film.stock, tafel: k.film.tafel, farbe: k.film.farbe, bett: k.film.bett, imBett: bettKopf(k, t, plan) });
+const oVon = (k, t, plan) => ({ zeit: k.film.zeit || 'tag', t, std: k.film.uhr ?? 10.2, offen: k.film.offen, stock: k.film.stock, tafel: k.film.tafel, farbe: k.film.farbe, gitter: k.film.blick === 'leer', bett: k.film.bett, imBett: bettKopf(k, t, plan) });
 function bettKopf(k, t, plan) { const f = plan.figuren[k.film.imBett]; return f && ((x, y, s = k.stift) => { const g = s.g; g.save(); g.translate(x, y - 4); g.rotate(-0.5); g.scale(0.92, 0.92); maleKopf(s, f, { gefuehl: k.film.bettGefuehl || 'schlaeft', dreh: 0.25, t: 0, u: 9 }, 0); g.restore(); }); }
 
 // Die Kulisse wird je Einstellung einmal gemalt, so groß wie der größte Ausschnitt der Kamerafahrt
@@ -104,10 +108,12 @@ function person(s, k, l, t, plan) {
   const lauf = 0.95; if (l.kommt && u < lauf) { x = l.x + (l.kommt === 'links' ? -1 : 1) * 620 * (1 - u / lauf); pose = l.rennt ? 'rennt' : 'geht'; dreh = l.kommt === 'links' ? 0.8 : -0.8; }
   if (l.geht && u > d * 0.35) { const p = (u - d * 0.35) / 1.2; x = l.x + (l.geht === 'links' ? -1 : 1) * 720 * p; pose = l.rennt ? 'rennt' : 'geht'; dreh = l.geht === 'links' ? -0.8 : 0.8; }
   if (['geht', 'rennt', 'schleicht'].includes(pose) && !l.kommt && !l.geht && !l.fest) x += (u - d / 2) * 90 * Math.sign(dreh || 1) * (pose === 'rennt' ? 2 : 1); // wer geht, kommt auch voran
+  if (z.ding === 'regenschirm' && k.film.zeit === 'regen' && !l.sitzt && !DRINNEN.has(k.film.ort)) pose = 'beschirmt'; // im Regen hält man ihn über sich
+  if (['geht', 'rennt', 'schleicht'].includes(pose) && ['nah', 'ganznah'].includes(k.blick) && !l.geht) x = l.x + (x - l.x) * 0.15; // im Nahbild bleibt das Gesicht im Bild
   const spricht = (l.redet || k.leute.length === 1) && k.zitat.some(([a, b]) => t >= a && t <= b) ? 1 : 0;
   if (k.ruck && !l.sitzt && (l.wer === k.film.auf || k.leute.length === 1)) y -= 16 * k.ruck; // beim betonten Wort hüpft die Figur kurz mit
   const bewegt = ['geht', 'rennt', 'schleicht'].includes(pose), blick = l.blick || (z.schaut === 'kamera' ? [0, 0] : null);
-  maleFigur(s, l.f, { pose, gefuehl: z.gefuehl, dreh, blick, redet: spricht, t, u: uu, sitzt: bewegt ? 0 : l.sitzt, ruecken: l.ruecken, ohneBoden: l.sitzt, ding: z.ding ? (st, dx, dy, gr, w) => maleDing(st, z.ding, dx, dy, 0.62 * gr, w, { text: z.dingText, t, kopf: kopfVon(plan, z.dingKopf), kaputt: z.kaputt, klingelt: z.klingelt, farbe: z.dingFarbe }) : null }, x, y, 1, l.nr);
+  maleFigur(s, l.f, { pose, gefuehl: z.gefuehl, dreh, blick, redet: spricht, t, u: uu, sitzt: bewegt ? 0 : l.sitzt, ruecken: l.ruecken, ohneBoden: l.sitzt, ding: z.ding ? (st, dx, dy, gr, w) => maleDing(st, z.ding, dx, dy, 0.62 * gr, w, { text: z.dingText, t, kopf: kopfVon(plan, z.dingKopf), kaputt: z.kaputt, klingelt: z.klingelt, farbe: z.dingFarbe, offen: pose === 'beschirmt' }) : null }, x, y, 1, l.nr);
   l.jetzt = [x, y + kopfHoch(l.f, bewegt ? 0 : l.sitzt)];
 }
 
@@ -178,6 +184,7 @@ function einstellung(g, k, t, plan) {
     g.save(); if (wackel) g.translate(wackel * Math.sin(t * 61), wackel * Math.cos(t * 53)); stelle(g, c); g.drawImage(kc, r[0], r[1], r[2] - r[0], r[3] - r[1]); k.ort.lebt?.(s, o); if (f.menge && !['auto', 'aufzug', 'flugzeug', 'zug', 'meer'].includes(f.ort)) menge(s, k, t, plan);
     const haupt = k.leute.find(l => l.wer === f.auf) || k.leute.find(l => l.redet) || k.leute[0]; if (f.effekt === 'strahlen' && haupt) strahlen(g, haupt.x, haupt.y - 420, t);
     const hinten = k.ort.mitte ? k.leute.filter(l => l.x === k.ort.plaetze[0][0] && l.y === k.ort.plaetze[0][1]) : [], vorn = k.leute.filter(l => !hinten.includes(l)).sort((a, b) => a.y - b.y); if (blick === 'schulter' && vorn.length > 1) vorn.splice(0, 9, haupt);
+    if (f.sturz) { const v = t - k.s.start, q = klemm((v - 0.15) / 0.62, 0, 1), n = v - 0.77, w = 0.72 * q * q * q - (n > 0 ? 0.07 * Math.exp(-n * 6) * Math.abs(Math.sin(n * 13)) : 0); s.bei(450, -165, 1, () => baum(s, 0, 0, 1.6, '#4f8a46'), -w); if (n > 0) for (let i = 0; i < 14; i++) { const z = streu(i * 1.7), y = Math.min(20, -620 + 660 * n * n * (0.7 + z)); s.bei(-160 + 520 * streu(i + 4) + (z - 0.5) * 260 * n, y, 0.9, () => s.form(rund(0, 0, 17, 9), ['#4f8a46', '#7fae58'][i % 2], 0.5), n * 5 * z + i); } }
     for (const l of hinten) person(s, k, l, t, plan); k.ort.mitte?.(s, o); for (const l of vorn) person(s, k, l, t, plan); for (const e of f.amBoden || []) maleDing(s, e.ding, (haupt?.x ?? 0) + (e.x || ((haupt?.x ?? 0) > 0 ? -230 : 230)), (haupt?.y ?? 40) - 62, e.gr || 0.72, 0, { t, farbe: e.farbe }); k.ort.vorn?.(s, o);
     if (k.ort.tisch) for (const e of [f.aufTisch || []].flat()) { const [tx, ty] = k.ort.tisch; maleDing(s, e.ding, tx + (e.x || 0), ty - 50 * (e.gr || 0.56) - 6, e.gr || 0.56, 0, { text: e.text, t, kopf: kopfVon(plan, e.kopf), kaputt: e.kaputt, farbe: e.farbe }); }
     if (f.effekt && f.effekt !== 'strahlen') zeichenAmKopf(s, haupt, f.effekt, t - k.s.start - 0.25); for (const l of k.leute) if (l.effekt) zeichenAmKopf(s, l, l.effekt, t - k.s.start - 0.25); g.restore();

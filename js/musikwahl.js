@@ -26,7 +26,7 @@ const WORTE = {
 };
 // Womit eine Textart von allein anfängt, bevor die Worte zählen
 const GRUND = { frei: { klug: 0.9, heimlich: 0.8, witzig: 0.5, froh: 0.4 }, wahr: { klug: 0.7, heimlich: 0.9, spannend: 0.4 }, geschichte: { spannend: 0.9, heimlich: 0.8 }, motivation: { antrieb: 1.4, hart: 1, gross: 0.9 } };
-const ZUM_STIL = { wucht: { hart: 1, gross: 0.4, antrieb: 0.3 }, neon: { klug: 0.4, hart: 0.3, antrieb: 0.3 }, leucht: { gross: 0.3, antrieb: 0.3, ruhig: 0.2 }, schlicht: { klug: 0.3, ruhig: 0.4 }, strich: { witzig: 0.4, froh: 0.3 }, farbrausch: { witzig: 0.3, froh: 0.3, heimlich: 0.2 }, schritte: { klug: 0.4, froh: 0.3 }, kugel: { heimlich: 0.3, wunder: 0.3, spannend: 0.2 } };
+const ZUM_STIL = { wucht: { hart: 1, gross: 0.4, antrieb: 0.3 }, neon: { klug: 0.4, hart: 0.3, antrieb: 0.3 }, leucht: { gross: 0.3, antrieb: 0.3, ruhig: 0.2 }, schlicht: { klug: 0.3, ruhig: 0.4 }, strich: { witzig: 0.4, froh: 0.3 }, farbrausch: { witzig: 0.3, froh: 0.3, heimlich: 0.2 }, schritte: { klug: 0.4, froh: 0.3 }, kugel: { heimlich: 0.3, wunder: 0.3, spannend: 0.2 }, echt: { klug: 0.5, witzig: 0.3, froh: 0.2 } };
 // Bei Tod, Krankheit und Gewalt wäre lustige Musik geschmacklos.
 const ERNST = /\b(died|death|dying|killed|murder\w*|cancer|suicide|funeral|abuse\w*|war crimes?|holocaust|starb|gestorben|tod|sterben|ermordet|mord\w*|krebs|selbstmord|beerdigung|missbrauch\w*)\b/i;
 
