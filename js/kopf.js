@@ -12,7 +12,7 @@ import { dinge } from './bildwoerter.js';
 import { HEIKEL } from './chef.js';
 
 const kurzStil = s => (STIL_NAMEN[s] || s || '').replace(/ \(.*/, '');
-const ART_NAME = { erklaerung: 'Erklärvideo', geschichte: 'Geschichte', wahr: 'wahre Geschichte', motivation: 'Motivationsrede' };
+const ART_NAME = { erklaerung: 'Erklärvideo', geschichte: 'Geschichte', wahr: 'wahre Geschichte', motivation: 'Motivationsrede', film: 'Zeichentrick-Geschichte' };
 const waehl = l => l[Math.floor(Math.random() * l.length)];
 const zahlWort = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 
@@ -76,7 +76,7 @@ export function lesVideoWunsch(t) {
   const lied = MIT_SONG.exec(t); if (lied && !/^(über|zu|zum|von)\b/i.test(lied[1])) { const w = lesVideoWunsch(t.slice(0, lied.index)); if (w) return { ...w, song: lied[1].trim() }; }
   if (!WUNSCH_VIDEO.test(t) || G.de(/\b(nie|keine?|nicht)\b|\bimmer\b|\bwie\b.*\bmach/i).test(t)) return null;
   const stil = G.de(/\bstil\b|\bin (neon|kugel|wucht|rot|plakat|schlicht|leucht)/i).test(t) ? G.stilAus(t) : null;
-  const art = G.de(/\bwahre\w*\b/i).test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
+  const art = G.de(/\b(zeichentrick\w*|cartoon\w*|geschichte mit figuren|figurengeschichte|animierte geschichte)\b/i).test(t) ? 'film' : G.de(/\bwahre\w*\b/i).test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
   const ohneStil = t.replace(G.de(/[,;]?\s*\b(im|in dem|mit dem|mit)?\s*stil\s+[„"“]?[\p{L}]+( über bild)?[“"”]?/iu), '').replace(G.de(/\s+in (neon|kugel|wucht|plakat)\b/i), '');
   let thema = G.de(/\b(?:über|zum thema|zu|darüber,?|von|erklärt,?|wo)\s+(.+)$/iu).exec(ohneStil)?.[1] || G.de(/\b(warum|wieso|weshalb|was passiert|wie|weil)\b.+$/i).exec(ohneStil)?.[0] || '';
   thema = thema.replace(G.de(/\b(bitte|jetzt|mal|für mich|okay)\b/gi), '').replace(/\s+/g, ' ').replace(/^(den|die|das|dem|der)\s+(?=\p{L})/iu, '').replace(/[.!\s]+$/, '').trim();
@@ -117,7 +117,7 @@ export function ohneKI(frage, mitCloud = false) {
   const musik = lesMusikWunsch(t); if (musik) return musik;
   const wunsch = lesVideoWunsch(t);
   if (wunsch) {
-    const { thema, art } = wunsch, hatThema = thema.length >= 3, frei = !hatThema && (art === 'geschichte' || art === 'motivation');
+    const { thema, art } = wunsch, hatThema = thema.length >= 3, frei = !hatThema && (art === 'geschichte' || art === 'motivation' || art === 'film');
     if (!hatThema && !frei) return { text: 'Worüber soll das Video gehen? Hier sind ein paar Ideen, oder schreib mir dein eigenes Thema.', ideen: gibIdeen(3) };
     const alt = hatThema && G.schonGemacht(thema, verlauf()), meidet = hatThema && G.themenNeigung(thema) < 0, stil = wunsch.wunschStil;
     return { text: `${frei ? `Eine ${ART_NAME[art]}, das Thema denke ich mir aus` : `Ein${art === 'erklaerung' ? '' : 'e'} ${ART_NAME[art]} über „${thema}“`}${stil ? ` im Stil ${kurzStil(stil)}` : ''}${wunsch.song ? ` mit dem Song „${wunsch.song}“${findeSong(wunsch.song) ? '' : '. Den Song kenne ich noch nicht, darum suche ich ihn zuerst'}` : ''}.${alt ? ` Achtung, „${alt.name}“ hatten wir schon, das ist fast dasselbe.` : ''}${meidet ? ' Du hast mir aber einmal gesagt, dass du dazu keine Videos willst.' : ''} Tippe auf den Knopf, dann lege ich los.`, tun: wunsch };
@@ -139,12 +139,12 @@ export function lage(frage, kurz = false) {
   const e = S.ladeEinstellungen(), log = verlauf(), letzt = S.ladeEntwurf(), er = G.erinnerungen(frage, kurz ? 6 : 14).map(x => x.replace(/^(Stil, den du (?:nicht )?magst): (\w+)/, (_, a, s) => `${a}: ${kurzStil(s)}`));
   return `${er.length ? `DAS WEISST DU ÜBER DEN NUTZER („du“ ist der Nutzer):\n${er.map(x => `- ${x}`).join('\n')}\n` : 'Über den Nutzer weißt du noch nichts.\n'}${log.length ? `SEINE LETZTEN VIDEOS: ${log.slice(0, kurz ? 3 : 8).map(l => `„${l.name}“`).join(', ')}.\n` : 'Er hat noch kein Video gemacht.\n'}${letzt?.pilot && !kurz ? `DEINE NOTE FÜR DAS LETZTE VIDEO: ${letzt.pilot.note} von 100. ${letzt.pilot.bericht.slice(-3).join(' ')}\n` : ''}Heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Videosprache: ${e.videoSprache === 'de' ? 'Deutsch' : 'Englisch'}.`;
 }
-const WER = 'Du bist der Video-Bot in der Werbevideo-App. Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Schreibt der Nutzer einen Songnamen, suchst du ihn. Freie Songs baust du direkt ein, für geschützte brauchst du einmal die Datei vom Nutzer, sonst fügt er sie beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
+const WER = 'Du bist der Video-Bot in der Werbevideo-App. Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen und erfundene Geschichten als Zeichentrick mit Figuren in 3 Looks, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Schreibt der Nutzer einen Songnamen, suchst du ihn. Freie Songs baust du direkt ein, für geschützte brauchst du einmal die Datei vom Nutzer, sonst fügt er sie beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
 const systemCloud = frage => `${WER}
 ${lage(frage)}
 
 Was du anstoßen kannst (der Nutzer muss es mit einem Knopf bestätigen), Feld "tun":
-{"tun":"video","thema":"...","art":"erklaerung|geschichte|wahr|motivation","stil":"${Object.keys(STIL_NAMEN).join('|')} oder leer"}, {"tun":"themen"} (Themensuche), {"tun":"allein"} (Bot macht ein Video ganz allein), sonst null. Nur wenn der Nutzer es wirklich will.
+{"tun":"video","thema":"...","art":"erklaerung|geschichte|wahr|motivation|film (Zeichentrick-Geschichte mit Figuren)","stil":"${Object.keys(STIL_NAMEN).join('|')} oder leer"}, {"tun":"themen"} (Themensuche), {"tun":"allein"} (Bot macht ein Video ganz allein), sonst null. Nur wenn der Nutzer es wirklich will.
 Was du dir merken sollst, Feld "merken": nur Dauerhaftes, das der Nutzer in DIESER Nachricht über sich oder seine Videos sagt. art = name, person, regel (gilt für jedes Video), mag, meidet (Themen), stil_mag, stil_meidet. Sonst [].
 REGELN: Höchstens 90 Wörter, außer er will mehr. Erfinde nichts über ihn, über Zahlen, Aufrufe oder Funktionen. Weißt du etwas nicht sicher, sag es. Du kannst nichts posten und nichts kaufen. Kein Markdown.
 Antworte exakt so: {"antwort":"...","merken":[{"art":"regel","text":"..."}],"tun":null}`;

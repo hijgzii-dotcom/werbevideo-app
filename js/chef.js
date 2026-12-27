@@ -156,7 +156,7 @@ export function bewerteSkript(skript) {
   if (einzel.length) ab(Math.min(24, einzel.length * 4), `${einzel.length === 1 ? 'ein schwacher Satz' : `${einzel.length} schwache Sätze`}`);
   if (ganz.length) ab(Math.min(20, ganz.length * 6), ganz[0].split('. ')[0].replace(/\.$/, ''));
   const leer = szenen.filter(s => s.stimme !== 'frage' && s.stimme !== 'jammern' && (!s.bild || (s.bild.art === 'figur' && !s.bild.haelt && !s.bild.rolle && GENERISCH.has(s.bild.pose)))).length / szenen.length;
-  if (leer > 0.25) ab(Math.min(15, Math.round((leer - 0.25) * 50)), `${Math.round(leer * 100)} % der Szenen haben kein eigenes Bild`);
+  if (leer > 0.25 && skript.art !== 'film') ab(Math.min(15, Math.round((leer - 0.25) * 50)), `${Math.round(leer * 100)} % der Szenen haben kein eigenes Bild`);
   const w = szenen.map(s => stichworte(s.text)), doppelt = w.filter((x, i) => x.length > 2 && w.slice(0, i).some(y => x.filter(k => y.includes(k)).length >= x.length * 0.8)).length;
   if (doppelt) ab(doppelt * 5, doppelt === 1 ? 'ein Satz sagt fast dasselbe wie ein anderer' : `${doppelt} Sätze sagen fast dasselbe wie andere`);
   const c = skript.chef, werte = Object.values(c?.noten || {});
@@ -165,6 +165,7 @@ export function bewerteSkript(skript) {
   if (c?.offen?.some(o => o.endsWith('taugen nichts'))) sperre.push('mehr als die Hälfte der Zeilen ist schlecht');
   for (const [k, wort] of [['anfang', 'der Anfang'], ['verstanden', 'die Erklärung'], ['spass', 'der Spaß'], ['ende', 'das Ende']]) if (c?.noten?.[k] < 5) ab((5 - c.noten[k]) * 3, `${wort} bekommt nur ${c.noten[k]} von 10`);
   // Messbare Fehler sind nur die halbe Wahrheit: Ein Text kann fehlerfrei und trotzdem langweilig sein. Die andere Hälfte kommt vom Chef-Prüfer.
+  if (skript.fertig) return { note: 80, sperre, gruende: ['eine fertige Geschichte aus dem Vorrat des Bots, von keiner KI benotet'] };
   if (werte.length < 3) { note = Math.min(60, note); sperre.push('der Chef-Prüfer hat keine Noten gegeben'); } else note = note * 0.5 + werte.reduce((a, b) => a + b, 0) / werte.length * 5;
   return { note: Math.max(0, Math.round(note)), sperre, gruende };
 }

@@ -2,6 +2,7 @@
 // Die Aufnahmen liegen in lib/klang1 (alle CC0 oder selbst erzeugt, siehe lib/LIZENZEN.md). Geladen wird nur, was das Video braucht.
 import { zaehlzeit, faellt } from './grafik.js';
 import { KLANG } from './klangliste.js';
+import { planeFilmklang } from './film/klang.js';
 
 // ---------- Was macht welches Geräusch? Mehrere Klänge hinter einem Zeichen wechseln sich ab.
 const DINGE = {
@@ -66,7 +67,7 @@ const STIL = {
   wucht: { schnitt: ['wusch3', 'schwert', 'reinzoom', 'wusch1'], laut: 0.5 },
   kugel: { schnitt: ['wusch5', 'plopp4', 'wisch2'], laut: 0.38 },
 };
-export const hatGeraeusche = stil => stil in STIL;
+export const hatGeraeusche = stil => stil in STIL || stil.startsWith('film-');
 // Diese Zeichen sagen allein wenig (ein Arm, ein Mensch). Nennt der Satz etwas Hörbares, geht das vor.
 const VAGE = new Set(['💪', '🧍', '🖐', '🦵', '🦶', '👣', '👄', '👉', '👇', '👆', '🤷', '🌡', '🔁', '❗']);
 const ohne = e => e.replace(/\uFE0F/g, ''), FLACH = new Map(Object.entries(DINGE).map(([e, k]) => [ohne(e), k]));
@@ -79,6 +80,7 @@ export const nurText = (s, stil) => ['raum', 'licht'].includes(s.effekt?.art) ||
 
 // ---------- Der Plan: Liste aus { k: Klang, t: Zeitpunkt des Treffers, laut, bis: spätestes Ende, seite: links/rechts, art, nr: Szene }
 export function planeGeraeusche(plan) {
+  if (plan.schuesse) return duenneAus(planeFilmklang(plan).filter(x => KLANG[x.k]), plan); // Figurenfilm
   const st = STIL[plan.stil], liste = [], zuletzt = new Map(), ende = plan.dauer; if (!st) return liste; let nr = 0;
   const lege = (k, t, laut, mehr = {}) => { if (k && t < ende - 0.05) liste.push({ k, t: Math.max(0, t), laut, art: 'bewegung', nr, ...mehr }); };
   const reihum = (name, w) => { const i = zuletzt.get(name) ?? plan.saat % w.length; zuletzt.set(name, i + 1); return w[i % w.length]; };

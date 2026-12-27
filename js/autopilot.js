@@ -15,10 +15,12 @@ const merkePech = thema => { try { localStorage.setItem(PECH, JSON.stringify([{ 
 
 // Zwei von vier Videos erklären etwas, dazwischen eine Geschichte und eine Rede. Sonst sieht der Kanal nach fünf Videos gleich aus.
 export function naechsteArt(logbuch, mitSuche = true) {
-  const arten = logbuch.filter(l => l.art === 'thema').slice(0, 4).map(l => (l.videoart === 'wahr' ? 'erklaerung' : l.videoart || 'erklaerung')); // neueste zuerst
-  if (!mitSuche) return arten[0] === 'geschichte' ? 'motivation' : 'geschichte'; // ohne Suche kann der Bot nichts nachprüfen
+  const arten = logbuch.filter(l => l.art === 'thema').slice(0, 4).map(l => (l.videoart === 'wahr' ? 'erklaerung' : l.videoart === 'film' ? 'geschichte' : l.videoart || 'erklaerung')); // neueste zuerst
+  // Geschichten wechseln sich ab: einmal als Zeichentrick mit Figuren, einmal als Du-Geschichte in Schrift
+  const erzaehl = logbuch.find(l => l.art === 'thema' && ['film', 'geschichte'].includes(l.videoart))?.videoart === 'film' ? 'geschichte' : 'film';
+  if (!mitSuche) return arten[0] === 'geschichte' ? 'motivation' : erzaehl; // ohne Suche kann der Bot nichts nachprüfen
   if (arten[0] !== 'erklaerung') return 'erklaerung'; // auch beim allerersten Video
-  return arten.find(a => a !== 'erklaerung') === 'geschichte' ? 'motivation' : 'geschichte';
+  return arten.find(a => a !== 'erklaerung') === 'geschichte' ? 'motivation' : erzaehl;
 }
 
 const GEBIETE = { tier: /\b(dogs?|cats?|birds?|fish|animals?|insects?|mosquito\w*|bees?|whales?|sharks?|hunde?|katzen?|vögel|tiere?|mücken?|bienen?)\b/i, essen: /\b(food|eat\w*|cook\w*|bread|cheese|coffee|fruit|ice cream|onions?|essen|kochen|brot|käse|kaffee|obst|zwiebeln?)\b/i, koerper: /\b(body|brain|skin|eyes?|sleep\w*|yawn\w*|hair|voice|memory|körper|gehirn|haut|augen?|schlaf\w*|gähn\w*|haare?|stimme)\b/i, technik: /\b(phones?|batter\w*|planes?|cars?|wi-?fi|screens?|internet|handys?|akkus?|flugzeuge?|autos?|bildschirm\w*)\b/i, natur: /\b(ocean|sea|sky|rain|snow|clouds?|moon|sun|stars?|space|water|meer|himmel|regen|schnee|wolken?|mond|sonne|sterne?|weltall|wasser)\b/i };
@@ -48,7 +50,7 @@ const AUSSICHTSLOS = /Gratis-Limit|Schlüssel|keine Verbindung|Kein KI|verlangt 
 // Gibt { skript, thema, note, frei, bericht } zurück.
 export async function autopilot({ einstellungen, logbuch, schreibe, sucheThemen, melde = () => {}, abbruch = () => false }) {
   const bericht = [], sag = t => { bericht.push(t); melde(t); }, mitSuche = !!(einstellungen.schluessel.firecrawl || einstellungen.schluessel.jina), art = naechsteArt(logbuch, mitSuche), versuche = [];
-  const NAME = { erklaerung: 'ein Erklärvideo', geschichte: 'eine erfundene Du-Geschichte', motivation: 'eine Motivationsrede' };
+  const NAME = { erklaerung: 'ein Erklärvideo', geschichte: 'eine erfundene Du-Geschichte', film: 'eine Zeichentrick-Geschichte mit Figuren', motivation: 'eine Motivationsrede' };
   const probiere = async vorgabe => {
     try {
       const skript = await schreibe(vorgabe, melde), urteil = bewerteSkript(skript); versuche.push({ skript, thema: vorgabe, ...urteil });
@@ -75,7 +77,7 @@ export async function autopilot({ einstellungen, logbuch, schreibe, sucheThemen,
   if (abbruch()) return null;
   const bester = () => [...versuche].sort((a, b) => !!a.sperre.length - !!b.sperre.length || b.note - a.note)[0];
   // Kein Erklärvideo war gut genug: Eine Geschichte braucht keine Quellen, damit steht heute trotzdem ein ehrliches Video da.
-  if (!fertig && art === 'erklaerung' && !(bester() && !bester().sperre.length && bester().note >= NOTFALL)) { sag('Kein Erklärvideo war gut genug, darum schreibt der Bot heute eine Geschichte.'); await probiere({ art: 'geschichte', thema: '' }); }
+  if (!fertig && art === 'erklaerung' && !(bester() && !bester().sperre.length && bester().note >= NOTFALL)) { sag('Kein Erklärvideo war gut genug, darum schreibt der Bot heute eine Geschichte.'); await probiere({ art: 'film', thema: '' }); }
   const b = bester(); if (!b) throw new Error('Der Bot hat heute kein Video geschafft, das er selbst posten würde. Such neue Themen oder versuch es später noch einmal.');
   const frei = b.note >= GUT && !b.sperre.length;
   sag(frei ? `Freigegeben mit ${b.note} von 100.` : `Nicht freigegeben (${b.note} von 100): ${[...b.sperre, ...b.gruende].slice(0, 3).join('; ')}. Schau es dir an, bevor du es postest.`);

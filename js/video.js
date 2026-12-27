@@ -20,6 +20,8 @@ import { gestalteStrich, zeichneStrich, ladeStrich } from './strich.js';
 import { gestalteBuehne, zeichneBuehne, ladeBuehne, kannBuehne } from './buehne.js';
 import { gestalteLeucht, zeichneLeucht, ladeLeucht } from './leucht.js';
 import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
+import { verfilme } from './film/drehbuch.js';
+import { gestalteFilm, zeichneFilm, ladeFilm, ladeSchriftFilm } from './film/film.js';
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
 import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './effektwahl.js';
 import { ladeEffekte } from './effekte.js';
@@ -47,6 +49,7 @@ const STILE = {
   leucht: { gestalte: gestalteLeucht, zeichne: zeichneLeucht, schrift: ladeSchrift, bilder: ladeLeucht },
   neon: { gestalte: gestalteNeon, zeichne: zeichneNeon, schrift: ladeSchrift, bilder: ladeNeon },
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
+  ...Object.fromEntries(['film-flach', 'film-bunt', 'film-dunkel'].map(n => [n, { gestalte: gestalteFilm, zeichne: zeichneFilm, schrift: ladeSchriftFilm, bilder: ladeFilm }])), // Hauptstil 2: Geschichten mit Figuren
 };
 const MIT_EFFEKTEN = new Set(['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte', 'wucht', 'kugel']), ERSTE = new Set(['raum', 'licht', 'wisch']); // ERSTE = Effekte, die schon vor dem Zeitplan feststehen
 const OHNE_3D = { buehne: 'neon', pov: 'comic2d', comic: 'comic2d' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
@@ -96,7 +99,7 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   const puls = new Float32Array(plan.huelle.length); let j = -1;
   for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0 && musik) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
   effekte?.forEach((e, i) => { if (e === 'wisch') setzeWisch(plan.szenen[i]); });
-  const fertig = (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
+  const fertig = (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, figuren: skript.figuren, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
   return effekte ? legeEffekte(fertig, effekte, fest) : fertig;
 }
 // Schnitte dürfen auch auf halben Schlägen liegen, sonst entstehen zu lange Pausen.
@@ -256,6 +259,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
   const power = imTakt(skript.stil); if (MIT_EFFEKTEN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
+  if (skript.stil.startsWith('film-')) skript = verfilme(skript); // Regie: wer, wo, was, wie steht die Kamera
   const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde('Bilder und Ton werden vorbereitet …');
   const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate), ladeEffekte(plan)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);

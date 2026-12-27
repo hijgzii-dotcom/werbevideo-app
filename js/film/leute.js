@@ -1,0 +1,22 @@
+// Erfindet Menschen für den Figurenfilm. Jede Figur bekommt ein eigenes Aussehen, in einem Video sehen nie zwei gleich aus.
+import { streu } from './stift.js';
+const w = (n, liste) => liste[Math.floor(streu(n) * liste.length) % liste.length];
+const HAARFARBE = ['#2a1d18', '#3f2a1e', '#6b4226', '#8f5a2c', '#c98f3f', '#e3c06a', '#a5432a', '#1d1a22', '#4a3a34'], GRAU = ['#c9c9cf', '#e6e4e0', '#a9a9b3'];
+const FARBEN = ['#4f86b8', '#c8503f', '#5f9a6a', '#e0a23a', '#8a68b0', '#3f8f94', '#d9728a', '#7a8a4a', '#40567a', '#b87a4a'], HOSEN = ['#3b3f52', '#5a4a3e', '#2f4a63', '#4a4650', '#6a6250', '#28262f'];
+const MANN = ['kurz', 'seite', 'tolle', 'igel', 'locken', 'glatze', 'kranz', 'afro'], FRAU = ['lang', 'bob', 'zopf', 'zoepfe', 'dutt', 'locken', 'afro'];
+export const BERUFE = {
+  polizei: { kleid: 'uniform', farbe: '#2f4a7a', hose: '#232c44', hut: 'polizei', hutfarbe: '#24365c' }, arzt: { kleid: 'kittel', farbe: '#f5f7f8', farbe2: '#6fb0b8', brille: 'rund' }, pflege: { kleid: 'shirt', farbe: '#6fb7b0', hose: '#5a9a94' }, koch: { kleid: 'schuerze', farbe: '#f3f1ec', schuerze: '#d9dde0', hut: 'koch' },
+  kellner: { kleid: 'schuerze', farbe: '#5a7a6a', schuerze: '#33303c' }, richter: { kleid: 'umhang', farbe: '#23202c', farbe2: '#23202c' }, anwalt: { kleid: 'anzug', farbe: '#3a4258', krawatte: '#a33327' }, chef: { kleid: 'anzug', farbe: '#2f3444', krawatte: '#c8a03a', hose: '#2f3444' }, lehrer: { kleid: 'pulli', farbe: '#8a6a4a', brille: 'eckig' },
+  bauer: { kleid: 'latz', farbe: '#c8604a', farbe2: '#4a6a94', hut: 'stroh' }, kapitaen: { kleid: 'anzug', farbe: '#24365c', hut: 'kapitaen', bart: 'voll' }, soldat: { kleid: 'uniform', farbe: '#5f6b48', hose: '#4c5639', hut: 'helm', hutfarbe: '#5f6b48' }, bau: { kleid: 'warnweste', farbe: '#e88a2a', hut: 'helm', hutfarbe: '#f0c43a' }, gefangen: { kleid: 'streifen', farbe: '#f1ece0', farbe2: '#2a2733', hose: '#d9d3c6', bart: 'stoppeln' },
+  koenig: { kleid: 'umhang', farbe: '#7a3a94', farbe2: '#a02030', hut: 'krone', bart: 'voll' }, fahrer: { kleid: 'hemd', farbe: '#7d94a8', hut: 'kappe', hutfarbe: '#2f4a63' }, verkauf: { kleid: 'weste', farbe: '#5a8a6a' }, dieb: { kleid: 'hoodie', farbe: '#2f2d38', hut: 'muetze', hutfarbe: '#23212b', bart: 'stoppeln' }, detektiv: { kleid: 'mantel', farbe: '#a8875a', hut: 'hut', hutfarbe: '#7a5f3c' }, forscher: { kleid: 'kittel', farbe: '#f5f7f8', brille: 'rund', haar: 'locken' }, reich: { kleid: 'anzug', farbe: '#3a2f4a', fliege: true, hut: 'zylinder' }, matrose: { kleid: 'streifen', farbe: '#f1f1ee', farbe2: '#2f5fa8', hut: 'matrose' },
+};
+// wunsch: { geschlecht: 'm' | 'w', alter: 'kind' | 'alt', beruf }
+export function erfinde(saat, { geschlecht, alter, beruf, meide = [] } = {}) {
+  const n = saat * 1.13 + 5.7, frau = geschlecht ? geschlecht === 'w' : streu(n) > 0.5, alt = alter === 'alt', kind = alter === 'kind'; let haar = w(n + 1, frau ? (alt ? ['dutt', 'bob', 'locken', 'zopf'] : FRAU) : alt ? ['kranz', 'glatze', 'seite', 'kurz'] : kind ? ['kurz', 'igel', 'locken', 'tolle', 'seite'] : MANN);
+  for (let i = 1; meide.includes(haar) && i < 8; i++) haar = w(n + 1 + i * 0.71, frau ? FRAU : MANN); const farben = FARBEN.filter(f => !meide.includes(f)), farbe = w(n + 2, farben.length ? farben : FARBEN);
+  const f = { haar, haarfarbe: alt ? w(n + 3, GRAU) : w(n + 3, HAARFARBE), farbe, farbe2: w(n + 4, ['#ffffff', '#ffd23f', '#2f2d38', '#f1ece0']), hose: w(n + 5, HOSEN), kleid: frau ? w(n + 6, kind ? ['kleid', 'shirt', 'streifen', 'latz'] : ['kleid', 'pulli', 'hemd', 'hoodie', 'shirt', 'mantel']) : w(n + 6, kind ? ['shirt', 'streifen', 'hoodie', 'latz'] : ['shirt', 'hemd', 'hoodie', 'pulli', 'weste', 'mantel']), frau };
+  if (haar === 'afro' && !alt) f.haarfarbe = w(n + 3, ['#2a1d18', '#1d1a22', '#3f2a1e']);
+  if (frau) { f.wimpern = 1; if (streu(n + 7) > 0.6) f.ohrring = 1; if (streu(n + 8) > 0.7) f.kette = 1; if (f.kleid === 'kleid') f.muster = streu(n + 9) > 0.5 ? 'punkte' : ''; } else if (!kind) { const b = streu(n + 10); if (b > 0.72) f.bart = w(n + 11, ['stoppeln', 'schnurr', 'voll', 'spitz']); if (alt && b > 0.35) f.bart = w(n + 11, ['schnurr', 'voll', 'lang']); if (haar === 'glatze' && !alt && !f.bart) f.bart = 'voll'; f.breit = 1 + 0.16 * streu(n + 12); }
+  if (streu(n + 13) > (alt ? 0.45 : 0.82)) f.brille = w(n + 14, ['rund', 'eckig']); if (kind) f.wangen = 1; if (alter) f.alter = alter; f.gross = 0.96 + 0.09 * streu(n + 15) - (frau ? 0.03 : 0);
+  return Object.assign(f, BERUFE[beruf] || {});
+}

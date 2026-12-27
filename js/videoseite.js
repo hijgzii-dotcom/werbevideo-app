@@ -6,7 +6,7 @@ import { imTakt, baueVideo, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
 import { ARTEN } from './arten.js';
-import { waehleStil, STIL_NAMEN } from './stilwahl.js';
+import { waehleStil, passendeStile, STIL_NAMEN } from './stilwahl.js';
 import { merkeEffekte, effektBericht, effektFuer } from './effektwahl.js';
 import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
@@ -84,7 +84,7 @@ const baue = entwurf => arbeite(async (melde, signal) => {
   const blick = await pruefeVideo(v.blob, v.dauer); if (signal.aborted) return;
   // Arbeitet der Bot allein, versucht er es bei einem Bildfehler einmal selbst in einem anderen Stil.
   if (blick.fehler.length && entwurf.pilot && !entwurf.pilot.neuGebaut) {
-    entwurf.pilot.neuGebaut = true; const alt = entwurf.skript.stil; entwurf.skript.stil = Object.keys(STIL_NAMEN).find(s => s !== alt && s !== 'farbrausch') || alt;
+    entwurf.pilot.neuGebaut = true; const alt = entwurf.skript.stil; entwurf.skript.stil = passendeStile(entwurf.skript).find(s => s !== alt && s !== 'farbrausch') || alt;
     entwurf.pilot.bericht.push(`Fehler im Video: ${blick.fehler.join('. ')}. Der Bot hat es im Stil „${STIL_NAMEN[entwurf.skript.stil]}“ neu gebaut.`); melde('Der Bot hat einen Fehler gesehen und baut das Video in einem anderen Stil neu …'); lauf = null; return baue(entwurf);
   }
   entwurf.videofehler = blick.fehler;
@@ -125,7 +125,7 @@ export function machVideo(thema, fertig) {
   nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
   const los = () => arbeite(async (melde, signal) => {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
-    if (signal.aborted) return; if (skript.stil) skript.stil = thema.wunschStil || waehleStil(skript); if (thema.wunschMusik) skript.musikWunsch = thema.wunschMusik;
+    if (signal.aborted) return; if (skript.stil) skript.stil = passendeStile(skript).includes(thema.wunschStil) ? thema.wunschStil : waehleStil(skript); if (thema.wunschMusik) skript.musikWunsch = thema.wunschMusik;
     const entwurf = { thema: { thema: thema.thema || skript.thema, art: thema.art, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
     S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
     return baue(entwurf);
@@ -325,7 +325,7 @@ function zeigeFertig(entwurf, blob) {
   const quellen = el('details', 'karte'), ul = el('ul', 'liste'); quellen.append(el('summary', null, `Quellen (${skript.quellen.length})`), ul);
   for (const q of skript.quellen) { const li = el('li'), a = el('a', null, q.titel || q.url); if (/^https:\/\//.test(q.url)) { a.href = q.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); ul.append(li); }
   if (power) { // gleicher Text, anderer Unterstil
-    const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil] || 'ein früherer'}. Anderen Stil wählen:`); for (const [id, name] of Object.entries(STIL_NAMEN)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(name, id)); l.append(wahl);
+    const wahl = el('select'), l = el('label', null, `Dieser Stil: ${STIL_NAMEN[entwurf.stil || skript.stil] || 'ein früherer'}. Anderen Stil wählen:`); for (const id of passendeStile(skript)) if (id !== (entwurf.stil || skript.stil)) wahl.append(new Option(STIL_NAMEN[id], id)); l.append(wahl);
     karte.append(l, knopf('gross zweit', 'Dasselbe Video in diesem Stil bauen', () => uebernimm(skript.variante || 0, wahl.value)));
   }
   inhalt.replaceChildren(karte, ...(entwurf.pilot ? [pilotKarte(entwurf.pilot, entwurf.videofehler)] : []), ...(power ? [urteilKarte(skript)] : []), post, ...(power && TON.musik ? [musikKarte(entwurf)] : []), aendern, ...(TON.stimme ? [stimme] : []), quellen);

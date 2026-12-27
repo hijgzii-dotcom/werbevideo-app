@@ -7,8 +7,13 @@ export const STIL_NAMEN = {
   neon: 'Neon (glänzende Dinge, bunte Lichter)', farbrausch: 'Wort über Bild (Riesenwort, violett und blau)',
   strich: 'Plakat (Strichmännchen in kräftigen Farben)', schlicht: 'Schlicht (viel Platz, klare Schrift)', leucht: 'Leucht (weiße Zeichen auf Schwarz)', schritte: 'Schritt für Schritt (Karten in Grün und Rot)',
   wucht: 'Wucht (riesige breite Schrift, Rot, Schwarz, Weiß)', kugel: 'Kugel (glänzende Kugel spielt die Hauptrolle)',
+  // Hauptstil 2: Zeichentrick mit Figuren, die eine Geschichte spielen
+  'film-flach': 'Zeichentrick hell (weiße Rundköpfe, warme Räume)', 'film-bunt': 'Zeichentrick bunt (bunte Köpfe, dicke Linien)', 'film-dunkel': 'Zeichentrick dunkel (gruselig, wenig Licht)',
 };
-const AUSWAHL = Object.keys(STIL_NAMEN), MERK = 'wva.stile';
+export const istFilm = stil => String(stil).startsWith('film-');
+// Erklärtexte gehören in die Grafikstile, Geschichten mit Figuren in den Zeichentrick. Eine erfundene Du-Geschichte kann beides.
+export const passendeStile = skript => Object.keys(STIL_NAMEN).filter(s => (skript.art === 'film' ? istFilm(s) : skript.art === 'geschichte' || !istFilm(s)));
+const MERK = 'wva.stile';
 const PASST = [
   [/\b(money|rich|income|salary|success|habits?|disciplin\w*|motivat\w*|goals?|dreams?|quit|give up|lazy|procrastinat\w*|confiden\w*|geld|reich|einkommen|gehalt|erfolg\w*|gewohnheit\w*|diszipl\w*|ziele?|träume?|aufgeben|faul\w*|mut)\b/i, ['leucht', 'strich', 'farbrausch', 'schritte', 'wucht', 'kugel']],
   [/\b(phones?|apps?|computers?|ai|robots?|internet|wi-?fi|batter\w*|tech\w*|screens?|cars?|space|rockets?|planets?|games?|handys?|ki|roboter|akkus?|technik|bildschirm\w*|autos?|weltall|raketen?|planeten?|spiele?)\b/i, ['neon', 'schlicht', 'wucht']],
@@ -16,14 +21,15 @@ const PASST = [
 ];
 // Welche Grafik gehört zu welcher Textart. Locker gemeint: ein klarer Vorteil, aber kein Zwang.
 const ZUR_ART = { wahr: ['schlicht', 'neon', 'kugel', 'wucht'], geschichte: ['farbrausch', 'neon', 'kugel'], motivation: ['strich', 'farbrausch', 'leucht', 'schritte', 'wucht'], frei: ['schlicht', 'neon', 'kugel', 'wucht'] };
+const GRUSEL = /\b(rule (one|1)|3 am|midnight|haunted|creepy|ghosts?|basement|never (open|answer|look)|regel (eins|1)|3 uhr|mitternacht|spuk\w*|geist\w*|keller|unheimlich\w*|gruselig\w*|stimme hinter)\b/i;
 const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 // zufall ist nur für Tests austauschbar
 export function waehleStil(skript, zufall = Math.random) {
-  const { videoStil } = ladeEinstellungen(); if (STIL_NAMEN[videoStil]) return videoStil;
-  const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = AUSWAHL.filter(s => s !== zuletzt[0]), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
-  const punkte = s => { const alt = zuletzt.indexOf(s); return stilBonus(s) + zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
+  const { videoStil } = ladeEinstellungen(); if (passendeStile(skript).includes(videoStil)) return videoStil;
+  const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = passendeStile(skript).filter(s => (skript.art === 'film' || !istFilm(s)) && s !== (skript.art === 'film' ? zuletzt.find(istFilm) : zuletzt[0])), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
+  const punkte = s => { const alt = zuletzt.indexOf(s); return stilBonus(s) + zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (s === 'film-dunkel' ? (GRUSEL.test(text) ? 4 : -4) : 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
   const neu = moeglich.map(s => [punkte(s), s]).sort((a, b) => b[0] - a[0])[0][1];
-  try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 9))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ }
+  try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 12))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ }
   return neu;
 }

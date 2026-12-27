@@ -33,6 +33,8 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | `lora-kursiv-variabel.woff2` (Lora Italic, unverändert aus `@fontsource-variable/lora`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/cyrealtype/Lora-Cyrillic |
 | `instrument-sans-variabel.woff2` (Instrument Sans, unverändert aus `@fontsource-variable/instrument-sans`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Instrument/instrument-sans |
 | `rubik-variabel.woff2` (Rubik, unverändert aus `@fontsource-variable/rubik`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/rubik |
+| `bangers-400.woff2` (Bangers, unverändert aus `@fontsource/bangers`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/bangers |
+| `patrick-hand-400.woff2` (Patrick Hand, unverändert aus `@fontsource/patrick-hand`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/m4rc1e/PatrickHand |
 | `ding1/` (Fluent Emoji 3D von Microsoft, © Microsoft Corporation; von 256 auf 600 Pixel vergrößert mit Real-ESRGAN general-x4v3) | MIT (Bilder); Real-ESRGAN: BSD-3-Clause, © 2021 Xintao Wang | https://github.com/microsoft/fluentui-emoji · https://github.com/xinntao/Real-ESRGAN |
 | `sinn1/` (Satz-Netz all-MiniLM-L6-v2, auf 8 Bit verkleinert; Beispielsätze und Zuordnung selbst geschrieben) | Apache License 2.0 | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 |
 | `wllama-4.1.0/` (wllama mit llama.cpp, unverändert) | MIT, © 2024 Xuan Son Nguyen; llama.cpp: MIT, © The ggml authors | https://github.com/ngxson/wllama |

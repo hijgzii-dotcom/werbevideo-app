@@ -601,9 +601,10 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
   };
 }
 
-const sauberePost = (r, sprache, art) => ({ ...r, beschreibung: `${kurz(r.beschreibung, 300) || r.thema}${r.erfunden ? (sprache === 'en' ? ' (Fictional story)' : ' (Erfundene Geschichte)') : ''}`, hashtags: sauberHashtags([r.hashtags].flat().some(Boolean) ? r.hashtags : art === 'geschichte' ? ['story', sprache === 'en' ? 'whatwouldyoudo' : 'waswürdestdutun'] : ['motivation', sprache === 'en' ? 'discipline' : 'disziplin']), woerter: r.szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL });
+const sauberePost = (r, sprache, art) => ({ ...r, beschreibung: `${kurz(r.beschreibung, 300) || r.thema}${r.erfunden ? (sprache === 'en' ? ' (Fictional story)' : ' (Erfundene Geschichte)') : ''}`, hashtags: sauberHashtags([r.hashtags].flat().some(Boolean) ? r.hashtags : art === 'film' ? ['story', 'animation', sprache === 'en' ? 'storytime' : 'geschichte'] : art === 'geschichte' ? ['story', sprache === 'en' ? 'whatwouldyoudo' : 'waswürdestdutun'] : ['motivation', sprache === 'en' ? 'discipline' : 'disziplin']), woerter: r.szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL });
 // vorgabe.art: erklaerung (Standard), wahr, geschichte oder motivation. Die letzten beiden sind erfunden und brauchen keine Quellen, siehe arten.js.
 export async function schreibeSkript(einstellungen, vorgabe, melde = () => {}) {
+  if (vorgabe.art === 'film') { const sprache = videoSprache(einstellungen); return sauberePost(await (await import('./film/geschichten.js')).schreibeFilm(einstellungen, vorgabe.thema || '', sprache, melde), sprache, 'film'); }
   if (['geschichte', 'motivation'].includes(vorgabe.art)) { const sprache = videoSprache(einstellungen); return sauberePost(await (await import('./arten.js')).schreibeArt(einstellungen, vorgabe.art, vorgabe.thema, sprache, melde), sprache, vorgabe.art); }
   const sprache = videoSprache(einstellungen), thema = await uebersetzeThema(einstellungen, vorgabe, sprache, melde), power = einstellungen.videoStil !== 'ruhig', art = vorgabe.art;
   const quellen = await sammleQuellen(einstellungen, thema, sprache, melde), zeichen = einstellungen.schluessel.groq ? 4500 : 9000; // Groq erlaubt nur 8.000 Token pro Minute

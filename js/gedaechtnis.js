@@ -35,7 +35,7 @@ export function vergissText(text) {
 }
 export const merkeRede = (wer, text) => { const g = ladeGedaechtnis(); sichere({ ...g, gespraech: [...g.gespraech, { wer, text: String(text).slice(0, 700), zeit: Date.now() }].slice(-REDEN) }); };
 
-export const STILWORTE = { neon: de(/\bneon\b/i), farbrausch: de(/\b(wort über bild|riesenwort|farbrausch)\b/i), strich: de(/\b(plakat|strichm[äa]nnchen)\b/i), schlicht: de(/\bschlicht\w*/i), leucht: de(/\bleucht\w*/i), schritte: de(/\bschritt\w*( für schritt\w*)?/i), wucht: de(/\b(wucht|rote[rn]? stil|stil rot)\b/i), kugel: de(/\bkugel\b/i) };
+export const STILWORTE = { neon: de(/\bneon\b/i), farbrausch: de(/\b(wort über bild|riesenwort|farbrausch)\b/i), strich: de(/\b(plakat|strichm[äa]nnchen)\b/i), schlicht: de(/\bschlicht\w*/i), leucht: de(/\bleucht\w*/i), schritte: de(/\bschritt\w*( für schritt\w*)?/i), wucht: de(/\b(wucht|rote[rn]? stil|stil rot)\b/i), kugel: de(/\bkugel\b/i), 'film-dunkel': de(/\b(zeichentrick|cartoon)\b.*\b(dunkel|grusel\w*|horror)\b|\b(dunkle\w*|grusel\w*|horror)\W*(zeichentrick|cartoon)/i), 'film-bunt': de(/\bbunt\w*\W*(zeichentrick|cartoon)|\b(zeichentrick|cartoon)\W*bunt/i), 'film-flach': de(/\b(zeichentrick|cartoon|film mit figuren)\w*/i) };
 export const stilAus = text => Object.keys(STILWORTE).find(s => STILWORTE[s].test(text)) || null;
 
 // Hört aus einem Satz heraus, was sich zu merken lohnt. Fragen und Aufträge für ein einzelnes Video bleiben draußen.
