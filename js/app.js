@@ -2,7 +2,8 @@ import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
-import { ARTEN, ohneThemaMoeglich } from './arten.js';
+import { ARTEN, fertigVorhanden, ohneThemaMoeglich } from './arten.js';
+import { bekannterFall, nurAllgemein } from './film/wahre.js';
 import { machVideo, allesAllein, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
@@ -208,7 +209,7 @@ function pruefeSchluessel() {
   if (!s.groq && !s.openrouter && !s.mistral && !S.googleZugang()) fehlt.push('mindestens eine KI (OpenRouter oder Groq)');
   $('#schluesselHinweis').textContent = fehlt.length ? `Noch nötig unter Einstellungen: ${fehlt.join(' und ')}.` : '';
   $('#start').disabled = fehlt.length > 0 || laufend.has('produkte');
-  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = $('#videoArt').value === 'film' && !$('#eigenesThema').value.trim() ? false : /* ohne Schlüssel hat der Bot fertige Zeichentrick-Geschichten */ ohneThemaMoeglich($('#videoArt').value) ? fehlt.some(x => x.includes('KI')) : fehlt.length > 0; /* Geschichten und Motivation brauchen keine Suche */ $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
+  $('#themenHinweis').textContent = $('#schluesselHinweis').textContent; $('#eigenesStart').disabled = ohneSchluessel($('#videoArt').value, $('#eigenesThema').value.trim()) ? false : /* ohne Schlüssel hat der Bot fertige Geschichten */ $('#videoArt').value !== 'wahr' && ohneThemaMoeglich($('#videoArt').value) ? fehlt.some(x => x.includes('KI')) : fehlt.length > 0; /* Geschichten und Motivation brauchen keine Suche */ $('#themenStart').disabled = fehlt.length > 0 || laufend.has('themen');
   $('#alleinStart').disabled = fehlt.some(x => x.includes('KI')); // ohne Suche macht der Bot Geschichten und Reden
 }
 async function zeigeGuthaben() {
@@ -450,8 +451,8 @@ function zeigeLetztesVideo() {
   if (e) $('#letztesVideoName').textContent = e.thema.thema;
 }
 for (const [id, name] of Object.entries(ARTEN)) $('#videoArt').append(new Option(name, id));
-const BEISPIEL = { erklaerung: 'z. B. Was passiert, wenn du ein Jahr lang jeden Tag 50 Liegestütze machst?', geschichte: 'Leer lassen, dann denkt sich der Bot etwas aus. Oder z. B. Du findest ein fremdes Handy', wahr: 'z. B. Die Tanzseuche von 1518', motivation: 'Leer lassen, dann sucht der Bot das Thema aus. Oder z. B. Aufschieben', film: 'Leer lassen, dann denkt sich der Bot etwas aus. Oder z. B. Ein alter Mann bestellt jeden Tag zwei Kaffee' };
-const zeigeArt = () => { const art = $('#videoArt').value; $('#eigenesThema').placeholder = BEISPIEL[art]; for (const id of ['#eigenesClaude', '#claudeHinweis']) $(id).classList.toggle('versteckt', ohneThemaMoeglich(art)); pruefeSchluessel(); }; $('#videoArt').addEventListener('change', zeigeArt); zeigeArt();
+const BEISPIEL = { erklaerung: 'z. B. Was passiert, wenn du ein Jahr lang jeden Tag 50 Liegestütze machst?', geschichte: 'Leer lassen, dann denkt sich der Bot etwas aus. Oder z. B. Du findest ein fremdes Handy', wahr: 'Leer lassen, dann nimmt der Bot einen Einzelfall aus dem Zweiten Weltkrieg. Oder z. B. Die Tanzseuche von 1518', motivation: 'Leer lassen, dann sucht der Bot das Thema aus. Oder z. B. Aufschieben', film: 'Leer lassen, dann denkt sich der Bot etwas aus. Oder z. B. Ein alter Mann bestellt jeden Tag zwei Kaffee' };
+const zeigeArt = () => { const art = $('#videoArt').value; $('#eigenesThema').placeholder = BEISPIEL[art]; for (const id of ['#eigenesClaude', '#claudeHinweis']) $(id).classList.toggle('versteckt', art !== 'wahr' && ohneThemaMoeglich(art)); pruefeSchluessel(); }; $('#videoArt').addEventListener('change', zeigeArt); zeigeArt();
 $('#eigenesStart').addEventListener('click', () => {
   const thema = $('#eigenesThema').value.replace(/\s+/g, ' ').trim();
   const art = $('#videoArt').value; if (thema.length < 5 && !(ohneThemaMoeglich(art) && !thema)) { $('#eigenesThema').focus(); return; }
@@ -474,10 +475,12 @@ function zeigeLogbuch() {
 
 // ---------- Gespräch: Was der Bot im Reiter „Bot“ anstoßen darf, immer erst nach einem Tipp auf den Knopf
 const KEIN_SCHLUESSEL = 'Dafür brauche ich zuerst einen KI-Schlüssel. Trag ihn hier ein.';
-const mitSchluessel = tun => { const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
+// Fertige Geschichten gehen ohne KI-Schlüssel, auch wenn jemand einen Kriegsfall nennt, den der Bot schon kennt
+function ohneSchluessel(art, thema) { return fertigVorhanden(art) && (!thema || art === 'wahr' && (nurAllgemein(thema) || !!bekannterFall(thema))); }
+const mitSchluessel = (tun, ohne) => { if (ohne) return tun(); const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
 starteGespraech({
   video: ({ thema, art, wunschStil, song, wunschMusik }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
-    const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(musik && { wunschMusik: musik }) }, nachVideo); }),
+    const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(musik && { wunschMusik: musik }) }, nachVideo); }, ohneSchluessel(art, thema)),
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),
   stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },

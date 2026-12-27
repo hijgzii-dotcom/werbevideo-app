@@ -1,6 +1,7 @@
 // Der Kopf des Bots im Gespräch. Drei Stufen: 1. Aufträge und Fragen zur App versteht er ohne jede KI,
 // 2. alles andere beantwortet die Cloud-KI mit dem Schlüssel des Nutzers, 3. ohne Schlüssel oder Limit die lokale KI auf dem Gerät.
 // Das Gedächtnis (gedaechtnis.js) hört bei allen drei Stufen mit.
+import { nurAllgemein } from './film/wahre.js';
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
 import { frageKI } from './ki.js';
@@ -69,18 +70,20 @@ export function lesMusikWunsch(t) {
   return art ? setze(`art:${art}`, `Ab jetzt nehme ich nur noch Musik aus „${STIMMUNGEN[art]}“. Schreib „Wähl die Musik wieder selbst“, wenn du Abwechslung willst.`) : null;
 }
 
-const WUNSCH_VIDEO = G.de(/\b(mach\w*|bau\w*|erstell\w*|schreib\w*|dreh\w*|will|möchte|brauche|hätte gern\w*|noch)\b.*\b(video|clip|zeichentrick\w*|cartoon|geschichte|rede|erklärvideo|motivationsrede)\b|^\s*(neues )?(erklär)?video\s+(über|zu|zum)\b/i);
+const WUNSCH_VIDEO = G.de(/\b(mach\w*|bau\w*|erstell\w*|schreib\w*|dreh\w*|will|möchte|brauche|hätte gern\w*|noch)\b.*\b(video|clip|zeichentrick\w*|cartoon|\w*geschichten?|rede|erklärvideo|motivationsrede)\b|^\s*(neues )?(erklär)?video\s+(über|zu|zum)\b/i);
 // „… mit dem Song SON6FORMYD34TH“, „… mit Phonk“ am Ende eines Videowunsches
 const MIT_SONG = G.de(/[,;]?\s*\b(?:und\s+)?(?:mit|benutze?|nimm|zu)\s+(?:de[mnr]\s+|das\s+)?(?:song|lied|sound|beat|musik)\s*:?\s+(?:von\s+)?[„“"”']?([^„“"”']{2,80}?)[„“"”']?(?:\s+als (?:musik|song|lied))?[.!\s]*$/i);
+const KRIEGSWUNSCH = G.de(/\bkriegsgeschichten?\b|\bkriegsvideo\b|\b(geschichte|story|einzelfall|video)\b.*\b(welt)?krieg(e?s)?\b(?! der sterne)/i);
 export function lesVideoWunsch(t) {
   const lied = MIT_SONG.exec(t); if (lied && !/^(über|zu|zum|von)\b/i.test(lied[1])) { const w = lesVideoWunsch(t.slice(0, lied.index)); if (w) return { ...w, song: lied[1].trim() }; }
   if (!WUNSCH_VIDEO.test(t) || G.de(/\b(nie|keine?|nicht)\b|\bimmer\b|\bwie\b.*\bmach/i).test(t)) return null;
   const welt = /^(film|welt)-/.test(G.stilAus(t) || '') && !G.de(/\b(über|zum thema)\s+(roblox|minecraft|zeichentrick|cartoon)/i).test(t) ? G.stilAus(t) : null; // „im Roblox-Stil“, „wie Minecraft“, „eckige Köpfe“ meinen immer eine Geschichte mit Figuren
   const stil = welt && !['film-flach', 'film-bunt', 'film-dunkel'].includes(welt) ? welt : G.de(/\bstil\b|\bin (neon|kugel|wucht|rot|plakat|schlicht|leucht)|\b(mit|in) (echten (dingen|gegenst[äa]nden)|3d.?(dingen|gegenst[äa]nden|modellen))/i).test(t) ? G.stilAus(t) : null;
-  const art = G.de(/\b(zeichentrick\w*|cartoon\w*|geschichte mit figuren|figurengeschichte|animierte geschichte)\b/i).test(t) || welt ? 'film' : G.de(/\bwahre\w*\b/i).test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
+  const art = G.de(/\b(zeichentrick\w*|cartoon\w*|geschichte mit figuren|figurengeschichte|animierte geschichte)\b/i).test(t) || welt ? 'film' : G.de(/\bwahre\w*\b/i).test(t) || KRIEGSWUNSCH.test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
   const ohneStil = (welt ? t.replace(G.de(/[,;]?\s*\b(im|in|wie( in)?|mit|als)?\s*(dem |einer |den )?(roblox\w*|minecraft\w*|kl[öo]tzchen\w*|w[üu]rfelwelt|low.?poly|eckigen k[öo]pfen|gro(ß|ss)en k[öo]pfen)([- ](stil|look|figuren|welt|video))?\b/iu), '').replace(G.SONDERSATZ, '') : t).replace(G.de(/[,;]?\s*\b(im|in einem|mit dem|mit)\s+[\p{L}]+[- ]stil\b/iu), '').replace(G.de(/[,;]?\s*\b(im|in dem|mit dem|mit)?\s*stil\s+[„"“]?[\p{L}]+( über bild)?[“"”]?/iu), '').replace(G.de(/\s+in (neon|kugel|wucht|plakat)\b/i), '');
   let thema = G.de(/\b(?:über|zum thema|zu|darüber,?|von|erklärt,?|wo)\s+(.+)$/iu).exec(ohneStil)?.[1] || G.de(/\b(warum|wieso|weshalb|was passiert|wie|weil)\b.+$/i).exec(ohneStil)?.[0] || '';
   thema = thema.replace(G.de(/\b(bitte|jetzt|mal|für mich|okay)\b/gi), '').replace(/\s+/g, ' ').replace(/^(den|die|das|dem|der)\s+(?=\p{L})/iu, '').replace(/[.!\s]+$/, '').trim();
+  if (art === 'wahr' && nurAllgemein(thema)) thema = ''; // „vom Zweiten Weltkrieg, so ein Einzelfall“ nennt keinen Fall, den sucht der Bot selbst aus
   return { tun: 'video', thema, art, ...(stil && { wunschStil: stil }) };
 }
 
@@ -118,10 +121,10 @@ export function ohneKI(frage, mitCloud = false) {
   const musik = lesMusikWunsch(t); if (musik) return musik;
   const wunsch = lesVideoWunsch(t);
   if (wunsch) {
-    const { thema, art } = wunsch, hatThema = thema.length >= 3, frei = !hatThema && (art === 'geschichte' || art === 'motivation' || art === 'film');
+    const { thema, art } = wunsch, hatThema = thema.length >= 3, frei = !hatThema && (art === 'geschichte' || art === 'motivation' || art === 'film' || art === 'wahr');
     if (!hatThema && !frei) return { text: 'Worüber soll das Video gehen? Hier sind ein paar Ideen, oder schreib mir dein eigenes Thema.', ideen: gibIdeen(3) };
     const alt = hatThema && G.schonGemacht(thema, verlauf()), meidet = hatThema && G.themenNeigung(thema) < 0, stil = wunsch.wunschStil;
-    return { text: `${frei ? `Eine ${ART_NAME[art]}, das Thema denke ich mir aus` : `Ein${art === 'erklaerung' ? '' : 'e'} ${ART_NAME[art]} über „${thema}“`}${stil ? ` im Stil ${kurzStil(stil)}` : ''}${wunsch.song ? ` mit dem Song „${wunsch.song}“${findeSong(wunsch.song) ? '' : '. Den Song kenne ich noch nicht, darum suche ich ihn zuerst'}` : ''}.${alt ? ` Achtung, „${alt.name}“ hatten wir schon, das ist fast dasselbe.` : ''}${meidet ? ' Du hast mir aber einmal gesagt, dass du dazu keine Videos willst.' : ''} Tippe auf den Knopf, dann lege ich los.`, tun: wunsch };
+    return { text: `${frei ? art === 'wahr' ? 'Eine wahre Geschichte aus dem Zweiten Weltkrieg, den Fall suche ich aus' : `Eine ${ART_NAME[art]}, das Thema denke ich mir aus` : `Ein${art === 'erklaerung' ? '' : 'e'} ${ART_NAME[art]} über „${thema}“`}${stil ? ` im Stil ${kurzStil(stil)}` : ''}${wunsch.song ? ` mit dem Song „${wunsch.song}“${findeSong(wunsch.song) ? '' : '. Den Song kenne ich noch nicht, darum suche ich ihn zuerst'}` : ''}.${alt ? ` Achtung, „${alt.name}“ hatten wir schon, das ist fast dasselbe.` : ''}${meidet ? ' Du hast mir aber einmal gesagt, dass du dazu keine Videos willst.' : ''} Tippe auf den Knopf, dann lege ich los.`, tun: wunsch };
   }
   if (!URTEIL.some(r => r.test(t)) && G.de(/\b(idee|ideen|vorschl[aä]g\w*|worüber|welches thema|was für ein video)\b/i).test(t)) { const l = gibIdeen(G.de(/\b(zehn|10|viele)\b/i).test(t) ? 8 : G.de(/\b(fünf|5)\b/i).test(t) ? 5 : 3); return { text: l.length ? `${l[0].punkte ? 'Aus deiner letzten Themensuche und meinen Notizen' : 'Diese Themen lassen sich gut zeigen'}${G.ladeGedaechtnis().fakten.some(f => f.art === 'mag') ? ', passend zu dem, was du magst' : ''}:` : 'Mir fällt gerade nichts Neues ein. Starte unter „Themen“ eine neue Suche.', ideen: l }; }
   if (G.de(/\b(such\w*|find\w*)\b.*\bthemen\b|\bthemen\b.*\bsuchen\b/i).test(t)) return { text: 'Ich suche gefragte Themen im Internet. Das dauert ein paar Minuten.', tun: { tun: 'themen' } };
@@ -158,7 +161,7 @@ const TUN = new Set(['video', 'themen', 'allein']);
 export function pruefeTun(x) {
   if (!x || !TUN.has(x.tun)) return null; if (x.tun !== 'video') return { tun: x.tun };
   const art = ART_NAME[x.art] ? x.art : 'erklaerung', thema = String(x.thema || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-  return thema.length < 3 && (art === 'erklaerung' || art === 'wahr') ? null : { tun: 'video', thema, art, ...(STIL_NAMEN[x.stil] && { wunschStil: x.stil }) };
+  return thema.length < 3 && art === 'erklaerung' ? null : { tun: 'video', thema, art, ...(STIL_NAMEN[x.stil] && { wunschStil: x.stil }) };
 }
 
 // Der ganze Weg einer Nachricht. lokal = { bereit(), frage(nachrichten, beiText, signal) } oder null, beiText bekommt den wachsenden Text.

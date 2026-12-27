@@ -6,6 +6,8 @@ import { filterDa, filtere } from './bildfilter.js';
 import { ORTE } from './orte.js';
 import { maleFigur, maleKopf, herzPfad } from './figur.js';
 import { baum } from './moebel.js';
+import { luftkampf } from './krieg.js';
+import { datumstafel, quelle, weltkarte, ladeWelt, optik, portraets } from './doku.js';
 import { maleDing, DING_NAMEN } from './dinge.js';
 import { erfinde } from './leute.js';
 
@@ -50,8 +52,8 @@ const STEHT = new Set(['geht', 'rennt', 'jubelt', 'faellt', 'kniet', 'tanzt', 's
 // Kamera: x, y = Punkt in der Welt in der Bildmitte, z = Vergrößerung
 function kamera(blick, leute, ort, film) {
   const auf = leute.find(l => l.wer === film.auf) || leute.find(l => l.redet) || leute[0], xs = leute.map(l => l.x), m = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0, breite = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
-  if (film.kamera) return film.kamera; const total = { x: klemm(m, -150, 150), y: -390, z: klemm(900 / (breite + 420), 0.82, 1.02) };
-  if (!auf || blick === 'leer') return blick === 'leer' ? { x: 0, y: -480, z: 0.86 } : total;
+  if (film.kamera) return { ...(ort.sicht || { x: 0, y: -480, z: 1 }), ...film.kamera }; const total = ort.sicht ? ort.sicht : { x: klemm(m, -150, 150), y: -390, z: klemm(900 / (breite + 420), 0.82, 1.02) };
+  if (!auf || blick === 'leer') return blick === 'leer' ? ort.sicht || { x: 0, y: -480, z: 0.86 } : total;
   const ky = auf.y + kopfHoch(auf.f, auf.sitzt);
   if (blick === 'nah') return { x: auf.x + auf.dreh * 26, y: ky + 72, z: auf.f.alter === 'kind' ? 3.1 : 2.65 };
   if (blick === 'ganznah') return { x: auf.x + auf.dreh * 30, y: ky + 26, z: 3.5 };
@@ -88,11 +90,11 @@ export function gestalteFilm(plan) {
 // Zeiten, in denen eine Figur selbst spricht: Wörter in Anführungszeichen
 function zitatZeiten(woerter) { const z = []; let auf = null; for (const w of woerter) { if (/^[(]?[“„"]/.test(w.wort) && auf == null) auf = w.start; if (auf != null && /[”“"][.,!?]?$/.test(w.wort) && w.wort.length > 1) { z.push([auf, w.ende]); auf = null; } } if (auf != null) z.push([auf, woerter.at(-1).ende]); return z; }
 
-export const ladeFilm = async plan => { plan.schuesse.forEach(k => { k.kulisse = null; }); return {}; };
+export const ladeFilm = async plan => { plan.schuesse.forEach(k => { k.kulisse = null; }); if (plan.schuesse.some(k => k.blick === 'welt')) await ladeWelt(); return {}; };
 
 // ---------- Malen
 const stelle = (g, k) => { g.translate(W / 2, MITTE); g.scale(k.z, k.z); g.translate(-k.x, -k.y); };
-const oVon = (k, t, plan) => ({ zeit: k.film.zeit || 'tag', t, std: k.film.uhr ?? 10.2, offen: k.film.offen, stock: k.film.stock, tafel: k.film.tafel, farbe: k.film.farbe, gitter: k.film.blick === 'leer', bett: k.film.bett, imBett: bettKopf(k, t, plan) });
+const oVon = (k, t, plan) => ({ zeit: k.film.zeit || 'tag', t, std: k.film.uhr ?? 10.2, offen: k.film.offen, stock: k.film.stock, tafel: k.film.tafel, farbe: k.film.farbe, gitter: k.film.blick === 'leer', bett: k.film.bett, film: k.film, imBett: bettKopf(k, t, plan) });
 function bettKopf(k, t, plan) { const f = plan.figuren[k.film.imBett]; return f && ((x, y, s = k.stift) => { const g = s.g; g.save(); g.translate(x, y - 4); g.rotate(-0.5); g.scale(0.92, 0.92); maleKopf(s, f, { gefuehl: k.film.bettGefuehl || 'schlaeft', dreh: 0.25, t: 0, u: 9 }, 0); g.restore(); }); }
 
 // Die Kulisse wird je Einstellung einmal gemalt, so groß wie der größte Ausschnitt der Kamerafahrt
@@ -179,10 +181,10 @@ function geteilt(g, s, k, t, plan) {
 // ---------- Eine Einstellung
 function einstellung(g, k, t, plan) {
   const s = stift(g, plan.look), f = k.film, u = t - k.start, d = k.ende - k.start, p = sanft(u / d), blick = k.blick, zeit = f.zeit || 'tag'; k.stift = s;
-  if (blick === 'detail' && DING_NAMEN.includes(f.ding)) detail(g, s, k, t, plan); else if (blick === 'karte') landkarte(g, s, k, t, plan); else if (blick === 'geteilt') geteilt(g, s, k, t, plan);
+  if (blick === 'detail' && DING_NAMEN.includes(f.ding)) detail(g, s, k, t, plan); else if (blick === 'karte') landkarte(g, s, k, t, plan); else if (blick === 'geteilt') geteilt(g, s, k, t, plan); else if (blick === 'welt') weltkarte(g, s, k, t, plan); else if (blick === 'portraet') portraets(g, s, k, t, plan);
   else {
     const wort = k.s.woerter.find(w => w.betont && t >= w.start && t < w.start + 0.5 && w.start > k.start + 0.25), ruck = wort ? Math.sin(Math.PI * klemm((t - wort.start) / 0.5, 0, 1)) : 0; k.ruck = ruck; const stoss = 1 + 0.045 * (1 - aus(u / 0.22)) + 0.022 * ruck, c = { x: mische(k.von.x, k.bis.x, p), y: mische(k.von.y, k.bis.y, p), z: mische(k.von.z, k.bis.z, p) * stoss }, wackel = f.wackelt || k.leute.some(l => l.gefuehl === 'schock') && u < 0.5 ? 9 * (f.wackelt ? 1 : 1 - u / 0.5) : 0; const { c: kc, r } = kulisse(k, plan), o = oVon(k, t, plan); k.stift = s;
-    g.save(); if (wackel) g.translate(wackel * Math.sin(t * 61), wackel * Math.cos(t * 53)); stelle(g, c); g.drawImage(kc, r[0], r[1], r[2] - r[0], r[3] - r[1]); k.ort.lebt?.(s, o); if (f.menge && !['auto', 'aufzug', 'flugzeug', 'zug', 'meer'].includes(f.ort)) menge(s, k, t, plan);
+    g.save(); if (wackel) g.translate(wackel * Math.sin(t * 61), wackel * Math.cos(t * 53)); stelle(g, c); g.drawImage(kc, r[0], r[1], r[2] - r[0], r[3] - r[1]); k.ort.lebt?.(s, o); if (f.flugzeuge || f.flak || f.blaetter) luftkampf(s, f, t - k.s.start, k.s.ende - k.s.start, t, kopfZeichner(k, plan, t)); if (f.fallschirme) schirme(s, k, t, plan); if (f.menge && !['auto', 'aufzug', 'flugzeug', 'zug', 'meer'].includes(f.ort)) menge(s, k, t, plan);
     const haupt = k.leute.find(l => l.wer === f.auf) || k.leute.find(l => l.redet) || k.leute[0]; if (f.effekt === 'strahlen' && haupt) strahlen(g, haupt.x, haupt.y - 420, t);
     const hinten = k.ort.mitte ? k.leute.filter(l => l.x === k.ort.plaetze[0][0] && l.y === k.ort.plaetze[0][1]) : [], vorn = k.leute.filter(l => !hinten.includes(l)).sort((a, b) => a.y - b.y); if (blick === 'schulter' && vorn.length > 1) vorn.splice(0, 9, haupt);
     if (f.sturz) { const v = t - k.s.start, q = klemm((v - 0.15) / 0.62, 0, 1), n = v - 0.77, w = 0.72 * q * q * q - (n > 0 ? 0.07 * Math.exp(-n * 6) * Math.abs(Math.sin(n * 13)) : 0); s.bei(450, -165, 1, () => baum(s, 0, 0, 1.6, '#4f8a46'), -w); if (n > 0) for (let i = 0; i < 14; i++) { const z = streu(i * 1.7), y = Math.min(20, -620 + 660 * n * n * (0.7 + z)); s.bei(-160 + 520 * streu(i + 4) + (z - 0.5) * 260 * n, y, 0.9, () => s.form(rund(0, 0, 17, 9), ['#4f8a46', '#7fae58'][i % 2], 0.5), n * 5 * z + i); } }
@@ -195,15 +197,20 @@ function einstellung(g, k, t, plan) {
   if (plan.look.ohneLicht) { /* Tafel und Bauplan kennen keine Tageszeit */ } else if (zeit === 'nacht' || zeit === 'abend') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = zeit === 'nacht' ? (DRINNEN.has(f.ort) || blick === 'detail' ? '#c3c8ea' : '#aab4e6') : '#f6dad2'; g.fillRect(0, 0, W, H); g.restore(); }
   if (f.farbe2 === 'erinnerung' || f.erinnerung) { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(176,128,74,.86)'; g.fillRect(0, 0, W, H); g.restore(); const v = g.createRadialGradient(540, 860, 520, 540, 860, 1120); v.addColorStop(0, 'rgba(255,240,214,0)'); v.addColorStop(1, 'rgba(255,240,214,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
   else rand(g, plan.look.vignette * (blick === 'karte' ? 0.4 : 1));
-  if (f.effekt === 'schreck') linienKranz(g, u); if (f.zeitText) uhrtafel(s, f.zeitText, t - k.s.start); if (f.schildText) regelschild(s, f.schildText, t - k.s.start - 0.1, f.schildTitel); if (f.tafelText) tafel(s, 540, 330, f.tafelText, t - k.s.start);
+  if (f.optik) optik(g, s, f.optik, t - k.s.start, k.s.ende - k.s.start); if (f.blende) { const a = 1 - sanft((t - k.s.start) / 0.7); if (a > 0.01) { g.fillStyle = `rgba(6,5,10,${a})`; g.fillRect(0, 0, W, H); } }
+  if (f.datum) datumstafel(s, f.datum, t - k.s.start); if (f.quelle) quelle(s, f.quelle, t - k.s.start); if (f.effekt === 'schreck') linienKranz(g, u); if (f.zeitText) uhrtafel(s, f.zeitText, t - k.s.start); if (f.schildText) regelschild(s, f.schildText, t - k.s.start - 0.1, f.schildTitel); if (f.tafelText) tafel(s, 540, 330, f.tafelText, t - k.s.start);
 }
+// Kopf des Piloten unter der Haube, wenn das Flugzeug von der Seite zu sehen ist
+const kopfZeichner = (k, plan, t) => Object.fromEntries((k.film.flugzeuge || []).filter(e => e.wer && plan.figuren[e.wer]).map(e => [e.wer, (s, x, y) => { s.g.save(); s.g.translate(x, y); s.g.scale(0.26, 0.26); maleKopf(s, plan.figuren[e.wer], { gefuehl: e.gefuehl || 'neutral', dreh: e.schaut ?? 0.5, t, u: 9 }, 0); s.g.restore(); }]));
+// Menschen am Fallschirm, langsam sinkend. film.fallschirme = [{ wer, x, y, gr }]
+function schirme(s, k, t, plan) { const u = t - k.s.start; k.film.fallschirme.forEach((e, i) => { const f = plan.figuren[e.wer]; if (!f) return; s.bei((e.x || 0) + 22 * Math.sin(u * 0.9 + i * 2), (e.y || 0) + 46 * u, e.gr || 0.6, () => { for (const x of [-190, -95, 0, 95, 190]) s.strich(linie([x, -930 - (x ? 0 : 6)], [x * 0.18, -395]), 0.55); s.form(pfad(p => { p.moveTo(-250, -900); p.bezierCurveTo(-250, -1210, 250, -1210, 250, -900); for (let j = 0; j < 5; j++) p.quadraticCurveTo(200 - j * 100, -960, 150 - j * 100, -900); p.closePath(); }), '#ece6d4', 1.1, [-250, -1130, 500, 230]); for (const x of [-140, 0, 140]) s.strich(pfad(p => { p.moveTo(x, -925); p.quadraticCurveTo(x * 0.95, -1060, 0, -1132); }), 0.5); maleFigur(s, f, { pose: 'haende', gefuehl: e.gefuehl || 'angst', dreh: i % 2 ? -0.4 : 0.4, t, u: 9, ohneBoden: true }, 0, 0, 1, i); }, 0.05 * Math.sin(u * 0.9 + i * 2)); }); }
 let randBild = null, randStark = 0;
 function rand(g, a) { if (!randBild || randStark !== a) { randBild = flaeche(135, 240); randStark = a; const h = randBild.getContext('2d'); h.scale(1 / 8, 1 / 8); const v = h.createRadialGradient(540, 860, 480, 540, 900, 1260); v.addColorStop(0, 'rgba(8,4,16,0)'); v.addColorStop(1, `rgba(8,4,16,${a})`); h.fillStyle = v; h.fillRect(0, 0, W, H); } g.drawImage(randBild, 0, 0, W, H); }
 // Leute im Hintergrund, etwas blasser
-function menge(s, k, t, plan) { const g = s.g, n = k.film.menge === true ? 6 : k.film.menge; k.masse ||= Array.from({ length: n }, (_, i) => { const f = erfinde(plan.saat + 90 + i * 3.7, {}); f.haut = plan.look.haut === 'weiss' ? '#f3f1ee' : HAUT[plan.look.haut][i % HAUT[plan.look.haut].length]; return f; }); g.save(); g.globalAlpha = 1; k.masse.forEach((f, i) => maleFigur(s, f, { pose: k.film.mengePose || 'steht', gefuehl: k.film.mengeGefuehl || 'neutral', dreh: i < n / 2 ? 0.5 : -0.5, t, u: 9 }, -520 + i * 1040 / (n - 1), -96 - 26 * (i % 2), 0.84, i)); g.restore(); }
+function menge(s, k, t, plan) { const g = s.g, n = k.film.menge === true ? 6 : k.film.menge; k.masse ||= Array.from({ length: n }, (_, i) => { const f = erfinde(plan.saat + 90 + i * 3.7, k.film.mengeBeruf ? { geschlecht: k.film.mengeFrau ? 'w' : 'm', beruf: k.film.mengeBeruf } : {}); if (k.film.mengeBeruf === 'soldat' && k.film.mengeFarbe) { f.farbe = f.hutfarbe = k.film.mengeFarbe; f.hose = k.film.mengeFarbe; } f.haut = plan.look.haut === 'weiss' ? '#f3f1ee' : HAUT[plan.look.haut][i % HAUT[plan.look.haut].length]; return f; }); g.save(); g.globalAlpha = 1; k.masse.forEach((f, i) => maleFigur(s, f, { pose: k.film.mengePose || 'steht', gefuehl: k.film.mengeGefuehl || 'neutral', dreh: i < n / 2 ? 0.5 : -0.5, t, u: 9 }, (n < 5 ? -170 * (n - 1) + (i >= n / 2 ? 110 : -110) : -520) + i * (n < 5 ? 340 : 1040 / (n - 1)), -96 - 26 * (i % 2), 0.84, i)); g.restore(); }
 
 export function untertitel(g, s, sz, t, look) {
-  const gr = sz.gruppen, i = gr.findLastIndex(x => t >= x.start - 0.03); if (i < 0) return; const x = gr[i]; if (sz.film?.tafelText && x.woerter.map(y => y.text).join(' ') === sz.film.tafelText) return; const p = feder((t - x.start + 0.05) / 0.16), px = look.gross; g.save(); g.translate(540, sz.film?.blick === 'geteilt' ? 975 : look.hoehe || 1470); g.scale(0.82 + 0.18 * p, 0.82 + 0.18 * p); if (look.kursiv) g.transform(1, -0.02, -0.1, 1, 0, 0);
+  const gr = sz.gruppen, i = gr.findLastIndex(x => t >= x.start - 0.03); if (i < 0) return; const x = gr[i]; if (sz.film?.tafelText && x.woerter.map(y => y.text).join(' ') === sz.film.tafelText) return; const p = feder((t - x.start + 0.05) / 0.16), px = look.gross; g.save(); g.translate(540, sz.film?.textHoehe || (sz.film?.blick === 'geteilt' ? 975 : look.hoehe || 1470)); g.scale(0.82 + 0.18 * p, 0.82 + 0.18 * p); if (look.kursiv) g.transform(1, -0.02, -0.1, 1, 0, 0);
   g.font = `${look.dicke} ${px}px ${look.schrift}, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const w = x.woerter.map(y => ({ ...y, text: look.versal ? y.text.toUpperCase() : look.klein ? y.text.toLowerCase() : y.text })), luecke = px * 0.26, breiten = w.map(y => g.measureText(y.text).width), ganz = breiten.reduce((a, b) => a + b, 0) + luecke * (w.length - 1), k = Math.min(1, 960 / ganz); g.scale(k, k);
   for (const farbe of [0, 1]) { let bx = -ganz / 2; w.forEach((y, j) => { if (!farbe && look.versatz) { g.fillStyle = '#2a2730'; g.fillText(y.text, bx + look.versatz, look.versatz); g.strokeStyle = 'rgba(20,18,26,.55)'; g.lineWidth = 8; g.strokeText(y.text, bx, 0); } else if (!farbe) { g.strokeStyle = '#0d0b12'; g.lineWidth = look.rand; g.strokeText(y.text, bx, 0); g.strokeText(y.text, bx, px * 0.06); } else { g.fillStyle = y.betont ? look.betont : '#fff'; g.fillText(y.text, bx, 0); } bx += breiten[j] + luecke; }); } g.restore();
 }

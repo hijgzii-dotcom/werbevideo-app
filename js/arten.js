@@ -9,7 +9,8 @@ import { naechsterKern, merkeKern } from './kerne.js';
 import { saubererBeat, textMaengel, strenger } from './skript.js';
 
 export const ARTEN = { erklaerung: 'Erklärung (warum ist das so?)', geschichte: 'Du-Geschichte (erfunden, mit Wahl)', wahr: 'Wahre Geschichte (wirklich passiert)', motivation: 'Motivation (kurze Rede)', film: 'Zeichentrick-Geschichte mit Figuren (erfunden)' };
-export const ohneThemaMoeglich = art => art === 'geschichte' || art === 'motivation' || art === 'film';
+export const ohneThemaMoeglich = art => art === 'geschichte' || art === 'motivation' || art === 'film' || art === 'wahr'; // wahr ohne Thema = ein Einzelfall aus dem Zweiten Weltkrieg
+export const fertigVorhanden = art => art === 'film' || art === 'wahr'; // ohne Thema geht es hier sogar ohne Schlüssel
 
 const SYSTEM = sprache => ({ role: 'system', content: sprache === 'en' ? 'You write short TikTok videos that nobody skips. The instructions are in German, but every text for viewers is in simple, natural, spoken American English. You answer only with JSON in exactly the format shown at the end. No real people, no brands.' : 'Du schreibst kurze TikTok-Videos, die keiner wegwischt. Einfaches, gesprochenes, fehlerfreies Deutsch, du duzt die Zuschauer. Du antwortest nur mit JSON in genau dem Format, das am Ende steht. Keine echten Personen, keine Marken.' });
 const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max), rein = s => s.replace(/\*/g, '');

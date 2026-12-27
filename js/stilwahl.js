@@ -1,6 +1,7 @@
 // Der Grafikstil hat viele Unterstile. Der Bot sucht für jedes Video selbst einen aus: passend zum Thema und nie zweimal denselben hintereinander.
 import { ladeEinstellungen } from './speicher.js';
 import { stilBonus } from './geschmack.js';
+import { istKrieg } from './film/kriegsregie.js';
 
 // Sechs Stile aus der Wahl des Besitzers vom 26.12.2026, dazu Wucht und Kugel nach seinen zwei Laptop-Videos vom selben Abend.
 export const STIL_NAMEN = {
@@ -39,7 +40,10 @@ function sonderDran(text, thema, zuletzt, zufall) {
 }
 export const istFilm = stil => /^(film|welt)-/.test(stil);
 // Erklärtexte gehören in die Grafikstile, Geschichten mit Figuren in den Zeichentrick. Eine erfundene Du-Geschichte kann beides.
-export const passendeStile = skript => Object.keys(STIL_NAMEN).filter(s => (skript.art === 'film' ? istFilm(s) : skript.art === 'geschichte' || !istFilm(s)));
+// Wahre Kriegsgeschichten spielen immer mit Figuren. Flugzeuge, Schiffe und Landkarten gibt es nur gezeichnet, nicht in den 3D-Welten.
+export const istKriegsfilm = skript => skript.art === 'wahr' && istKrieg(skript);
+const KRIEGSLOOK = ['film-flach', 'film-papier', 'film-comic', 'film-kreide', 'film-holz', 'film-stumm'];
+export const passendeStile = skript => Object.keys(STIL_NAMEN).filter(s => (istKriegsfilm(skript) ? KRIEGSLOOK.includes(s) : skript.art === 'film' ? istFilm(s) : skript.art === 'geschichte' || !istFilm(s)));
 const MERK = 'wva.stile';
 const PASST = [
   [/\b(money|rich|income|salary|success|habits?|disciplin\w*|motivat\w*|goals?|dreams?|quit|give up|lazy|procrastinat\w*|confiden\w*|geld|reich|einkommen|gehalt|erfolg\w*|gewohnheit\w*|diszipl\w*|ziele?|träume?|aufgeben|faul\w*|mut)\b/i, ['leucht', 'strich', 'farbrausch', 'schritte', 'wucht', 'kugel']],
@@ -55,7 +59,7 @@ const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); 
 
 // zufall ist nur für Tests austauschbar
 export function waehleStil(skript, zufall = Math.random) {
-  const { videoStil } = ladeEinstellungen(); if (passendeStile(skript).includes(videoStil)) return videoStil;
+  const { videoStil } = ladeEinstellungen(); if (passendeStile(skript).includes(videoStil)) return videoStil; if (istKriegsfilm(skript)) return 'film-flach'; // so wie im Vorbild des Besitzers vom 27.12.
   const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = passendeStile(skript).filter(s => !(s === 'echt' && ['motivation', 'geschichte'].includes(skript.art)) && (skript.art === 'film' || !istFilm(s)) && !istSonder(s) && s !== (skript.art === 'film' ? zuletzt.find(s => istFilm(s) && !istSonder(s)) : zuletzt[0])), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
   if (skript.art === 'film') { const besonders = sonderDran(text, skript.thema || '', zuletzt, zufall); if (besonders) return merke(besonders, zuletzt); }
   if (skript.art === 'film' && GRUSEL.test(text)) return merke(zuletzt.find(s => ['film-dunkel', 'welt-klotz'].includes(s)) === 'film-dunkel' ? 'welt-klotz' : 'film-dunkel', zuletzt); // Grusel sieht im Hellen lächerlich aus, nachts gehen nur diese zwei

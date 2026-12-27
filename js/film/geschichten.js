@@ -5,6 +5,7 @@ import { gelernt } from '../geschmack.js';
 import { betone } from '../schreiber.js';
 import { saubererBeat, schlauereBilder, textMaengel } from '../skript.js';
 import { ORT_NAMEN } from './orte.js';
+import { KRIEGSORT_NAMEN } from './krieg.js';
 import { DING_NAMEN } from './dinge.js';
 import { HALTUNGEN, GEFUEHLE } from './figur.js';
 import { BERUFE } from './leute.js';
@@ -197,11 +198,11 @@ noten: 1 bis 10 für den ${texte.length > 1 ? 'besseren ' : ''}Text. anfang (ble
 Sei streng, lob nichts. Antworte exakt so: {${texte.length > 1 ? '"besser":"A",' : ''}"noten":{"anfang":5,"verstanden":5,"ende":5},"ersatz":[{"nr":4,"grund":"...","text":"..."}]}`;
 const regiePrompt = (zeilen, figuren) => `Du bist Regisseur eines Zeichentrickfilms. Sag für jede Zeile, was man sieht. Nimm nur Wörter aus den Listen.
 FIGUREN: ${figuren.join(', ')}
-ort: ${ORT_NAMEN.join(', ')}
+ort: ${ORT_NAMEN.filter(o => !KRIEGSORT_NAMEN.includes(o)).join(', ')}
 zeit: tag, morgen, abend, nacht, regen
 tut: ${Object.keys(HALTUNGEN).join(', ')}
 gefuehl: ${Object.keys(GEFUEHLE).join(', ')}
-ding (nur wenn eins wichtig ist, sonst leer): ${DING_NAMEN.join(', ')}
+ding (nur wenn eins wichtig ist, sonst leer): ${DING_NAMEN.filter(d => !['akte', 'orden', 'ordenstern', 'verwundeter', 'gewehr', 'visum'].includes(d)).join(', ')}
 blick: totale (ganzer Raum), zwei (zwei Figuren), halb (eine Figur), nah (Gesicht), detail (nur das Ding, groß), schulter (über die Schulter), karte (Weg auf der Landkarte), leer (nur der Ort)
 
 ZEILEN:
