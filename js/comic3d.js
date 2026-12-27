@@ -51,7 +51,7 @@ export function gestalteComic3d(plan) {
 
 // ---------- Welt aufbauen
 export async function ladeComic3d(plan) {
-  T ||= await import('./lib/three-auswahl-2.min.mjs'); await ladeSchriftComic3d(); const sz = plan.szenen, de = sz.some(s => s.bild?.sprache === 'de'), roh = sz.flatMap(s => [s.dingE, s.bild.art === 'tier' && s.bild.icon, ...(s.wahl ? [] : ZAHLEN.has(s.bild.art) ? [s.bild.icon, ...(s.bild.icons || [])] : [])]).filter(Boolean), bilder = await lade3d(roh.filter(e => !gebaut(e) || sz.some(s => ZAHLEN.has(s.bild.art))));
+  T ||= await import('./lib/three-auswahl-3.min.mjs'); await ladeSchriftComic3d(); const sz = plan.szenen, de = sz.some(s => s.bild?.sprache === 'de'), roh = sz.flatMap(s => [s.dingE, s.bild.art === 'tier' && s.bild.icon, ...(s.wahl ? [] : ZAHLEN.has(s.bild.art) ? [s.bild.icon, ...(s.bild.icons || [])] : [])]).filter(Boolean), bilder = await lade3d(roh.filter(e => !gebaut(e) || sz.some(s => ZAHLEN.has(s.bild.art))));
   if (r3) { r3.dispose(); r3.forceContextLoss(); } const leinwand = flaeche(W, H); r3 = new T.WebGLRenderer({ canvas: leinwand, antialias: true, alpha: true, powerPreference: 'high-performance' }); r3.setSize(W, H, false);
   const UV = lichtsatz(T), UH = lichtsatz(T), V = werkstatt(T, UV), R = werkstatt(T, UH), welt = { verloren: false, bilder, V, UV, UH, orte: new Map(), leute: new Map(), vorn: new T.Scene(), hinten: new T.Scene(), kamera: new T.PerspectiveCamera(40, W / H, 0.05, 90) }; leinwand.addEventListener('webglcontextlost', () => { welt.verloren = true; });
   const kasten = baukasten(T, { stoff: f => R.stoff(f), ohneRand: true }), Z = raeume(R, kasten, plan.saat); welt.kasten = kasten; welt.vorn.add(welt.kamera);

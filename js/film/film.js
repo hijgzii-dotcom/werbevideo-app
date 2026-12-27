@@ -11,18 +11,18 @@ const W = 1080, H = 1920, MITTE = 960, FLACH = new Set(['brief', 'zettel', 'zeit
 const kopfVon = (plan, wer) => (typeof wer === 'string' ? plan.figuren[wer] : wer); // Foto zeigt eine Figur aus der Geschichte
 
 // ---------- Schriften
-const SCHRIFTEN = { WvaFilm: ['inter-anzeige-variabel', '100 900'], WvaKomik: ['bangers-400', '400'], WvaHand: ['patrick-hand-400', '400'], WvaOswald: ['oswald-variabel', '200 700'], WvaZeitung: ['dm-serif-italic', '400'] }, geladen = new Map();
+const SCHRIFTEN = { WvaFilm: ['inter-anzeige-variabel', '100 900'], WvaKomik: ['bangers-400', '400'], WvaHand: ['patrick-hand-400', '400'], WvaOswald: ['oswald-variabel', '200 700'], WvaZeitung: ['dm-serif-italic', '400'], WvaPixel: ['pixelify-600', '600'] }, geladen = new Map();
 const schrift = n => { if (!geladen.has(n)) geladen.set(n, new FontFace(n, `url(${new URL(`../lib/${SCHRIFTEN[n][0]}.woff2`, import.meta.url).href})`, { weight: SCHRIFTEN[n][1] }).load().then(f => document.fonts.add(f)).catch(e => { geladen.delete(n); throw e; })); return geladen.get(n); };
 export const ladeSchriftFilm = () => Promise.all(Object.keys(SCHRIFTEN).map(schrift));
-export const lookVon = stil => LOOKS[String(stil).replace(/^film-?/, '')] || LOOKS.flach;
+export const lookVon = stil => LOOKS[String(stil).replace(/^(film|welt)-?/, '')] || LOOKS.flach;
 
 // ---------- Untertitel: ein bis drei Wörter, höchstens 16 Zeichen
 const nackt = w => w.replace(/[“”„"*]/g, '').replace(/[.,;:…]+$/g, '').replace(/^[(]|[)]$/g, '').trim();
-export function wortgruppen(woerter) {
+export function wortgruppen(woerter, hoechstens = 3) {
   const aus = []; let g = null;
   for (const w of woerter) {
     const text = nackt(w.wort); if (!text) continue; const laenge = g ? g.woerter.reduce((n, x) => n + x.text.length + 1, 0) + text.length : 0;
-    if (!g || g.zu || g.woerter.length >= 3 || laenge > 16) { g = { woerter: [], start: w.start }; aus.push(g); }
+    if (!g || g.zu || g.woerter.length >= hoechstens || laenge > 16) { g = { woerter: [], start: w.start }; aus.push(g); }
     g.woerter.push({ text, betont: w.betont }); if (/[.,!?…:;]["“”]?$/.test(w.wort)) g.zu = true;
   }
   return aus;
@@ -34,7 +34,7 @@ function stelleAuf(film, figuren) {
   const ort = ORTE[film.ort] || ORTE.leer, belegt = new Set(film.leute?.map(l => l.platz).filter(p => p != null)); let frei = 0;
   const leute = (film.leute || []).map((l, i) => {
     let p = l.platz; if (p == null) { while (belegt.has(frei)) frei++; p = frei; belegt.add(p); } const [x, y, sitz] = ort.plaetze[p % ort.plaetze.length], sitzt = l.sitzt ?? (sitz && !STEHT.has(l.pose) ? 1 : 0);
-    return { pose: 'steht', gefuehl: 'neutral', ...l, x: l.x ?? x, y: l.y ?? y, sitzt, f: figuren[l.wer], nr: Object.keys(figuren).indexOf(l.wer) };
+    return { pose: 'steht', gefuehl: 'neutral', ...l, platz: p, frei: l.x != null, x: l.x ?? x, y: l.y ?? y, sitzt, f: figuren[l.wer], nr: Object.keys(figuren).indexOf(l.wer) };
   }).filter(l => l.f);
   // Wer nichts anderes gesagt bekommt, schaut die nächste Person an
   leute.forEach((l, i) => { const zu = l.schaut ? leute.find(m => m.wer === l.schaut) : leute.filter(m => m !== l).sort((a, b) => Math.abs(a.x - l.x) - Math.abs(b.x - l.x))[0]; if (l.dreh == null) l.dreh = l.schaut === 'kamera' ? 0 : zu ? Math.sign(zu.x - l.x || 1) * 0.62 : l.kommt ? (l.kommt === 'links' ? 0.6 : -0.6) : l.x > 60 ? -0.4 : 0.4; });
@@ -66,7 +66,7 @@ export function gestalteFilm(plan) {
   for (const f of Object.values(figuren)) if (figuren[f.hautWie]) f.haut = figuren[f.hautWie].haut; // Familie und „früher und heute" haben dieselbe Haut
   const schuesse = []; let vorher = null;
   plan.szenen.forEach((s, i) => {
-    const film = { ort: 'leer', zeit: 'tag', blick: 'totale', ...s.film }, ort = ORTE[film.ort] || ORTE.leer, leute = stelleAuf(film, figuren), d = s.ende - s.start, gruppen = wortgruppen(s.woerter), zitat = zitatZeiten(s.woerter);
+    const film = { ort: 'leer', zeit: 'tag', blick: 'totale', ...s.film }, ort = ORTE[film.ort] || ORTE.leer, leute = stelleAuf(film, figuren), d = s.ende - s.start, gruppen = wortgruppen(s.woerter, look.woerter), zitat = zitatZeiten(s.woerter);
     const lege = (blick, start, ende, mehr = {}) => {
       const a = kamera(blick, leute, ort, film), q = FAHRT[blick] || 1.05, raus = (schuesse.length + plan.saat) % 3 === 1 && blick !== 'nah', b = { ...a, z: a.z * q }, schwenk = blick === 'leer' ? 60 : 0;
       schuesse.push({ s, film, ort, leute, blick, start, ende, von: raus ? b : { ...a, x: a.x - schwenk }, bis: raus ? a : { ...b, x: b.x + schwenk }, zitat, nr: schuesse.length, ...mehr });
@@ -113,7 +113,7 @@ function person(s, k, l, t, plan) {
 
 const imDunkeln = new WeakMap(), dunkler = f => { if (!imDunkeln.has(f)) imDunkeln.set(f, { ...f, ...Object.fromEntries(['haut', 'farbe', 'farbe2', 'haarfarbe', 'hose', 'hutfarbe'].filter(k => f[k]).map(k => [k, ton(f[k], -0.45)])) }); return imDunkeln.get(f); }; // wer nah vor der Kamera steht, steht im Schatten
 // Zeichen neben dem Kopf und Licht hinter der Figur
-function zeichenAmKopf(s, l, art, u) {
+export function zeichenAmKopf(s, l, art, u) {
   if (!l?.jetzt) return; const [x, y] = l.jetzt, d = -Math.sign(l.dreh || 1), p = feder(u / 0.3), g = s.g; if (u < 0) return;
   if (art === 'frage' || art === 'ausruf') s.bei(x + d * -150, y - 120, p, () => s.text(art === 'frage' ? '?' : '!', 0, 0, 170, art === 'frage' ? '#ffd83d' : '#ff4a3d', { font: 'WvaKomik', dicke: 400, rand: 22 }), d * -0.16 + 0.05 * Math.sin(u * 5));
   else if (art === 'herz') for (let i = 0; i < 4; i++) { const q = (u * 0.55 + i * 0.25) % 1; g.globalAlpha = Math.min(1, 3 * (1 - q)); s.form(herzPfad(x + (streu(i + 3) - 0.5) * 230 + 14 * Math.sin(u * 4 + i), y - 90 - 210 * q, 20 + 12 * streu(i)), '#ff5470', 0.7); g.globalAlpha = 1; }
@@ -122,7 +122,7 @@ function zeichenAmKopf(s, l, art, u) {
   else if (art === 'idee') s.bei(x, y - 230, p, () => { g.fillStyle = 'rgba(255,226,120,.35)'; g.beginPath(); g.arc(0, 0, 96 + 6 * Math.sin(u * 6), 0, 7); g.fill(); s.form(pfad(q => { q.arc(0, 0, 46, 2.2, 0.94); q.lineTo(20, 62); q.lineTo(-20, 62); q.closePath(); }), '#ffe066', 0.9); s.form(eck(-20, 62, 40, 22, 5), '#8f979d', 0.8); });
 }
 function strahlen(g, x, y, t, farbe = '255,214,110') { g.save(); g.translate(x, y); g.rotate(t * 0.12); const v = g.createRadialGradient(0, 0, 60, 0, 0, 1100); v.addColorStop(0, `rgba(${farbe},.75)`); v.addColorStop(1, `rgba(${farbe},0)`); g.fillStyle = v; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; g.moveTo(0, 0); g.lineTo(Math.cos(a) * 1500, Math.sin(a) * 1500); g.lineTo(Math.cos(a + 0.19) * 1500, Math.sin(a + 0.19) * 1500); } g.fill(); g.restore(); }
-function linienKranz(g, u, farbe = 'rgba(12,8,20,.86)') { const n = Math.floor(u * 12); g.fillStyle = farbe; g.beginPath(); for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283 + streu(i + n * 0.37) * 0.07, r = 760 + 260 * streu(i * 1.3 + n), b = 0.012 + 0.03 * streu(i * 2.1 + n); g.moveTo(540 + Math.cos(a) * r * 0.72, 860 + Math.sin(a) * r); g.lineTo(540 + Math.cos(a - b) * 1700, 860 + Math.sin(a - b) * 1700); g.lineTo(540 + Math.cos(a + b) * 1700, 860 + Math.sin(a + b) * 1700); } g.fill(); }
+export function linienKranz(g, u, farbe = 'rgba(12,8,20,.86)') { const n = Math.floor(u * 12); g.fillStyle = farbe; g.beginPath(); for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283 + streu(i + n * 0.37) * 0.07, r = 760 + 260 * streu(i * 1.3 + n), b = 0.012 + 0.03 * streu(i * 2.1 + n); g.moveTo(540 + Math.cos(a) * r * 0.72, 860 + Math.sin(a) * r); g.lineTo(540 + Math.cos(a - b) * 1700, 860 + Math.sin(a - b) * 1700); g.lineTo(540 + Math.cos(a + b) * 1700, 860 + Math.sin(a + b) * 1700); } g.fill(); }
 
 // ----- Großaufnahme eines Dings: flach auf dem Tisch oder in der Hand vor dem unscharfen Raum
 function detail(g, s, k, t, plan) {
@@ -156,9 +156,9 @@ function landkarte(g, s, k, t, plan) {
   g.restore(); if (m.text) tafel(s, 540, 330, m.text, u);
 }
 // Weißes Schild mit einer Zeile, zum Beispiel „14 miles"
-function tafel(s, x, y, text, u, farbe = '#ffffff', tinte = '#17141c') { const g = s.g, p = feder((u - 0.2) / 0.3); if (p <= 0) return; s.bei(x, y, p, () => { g.font = '800 84px WvaFilm, sans-serif'; const b = Math.min(960, g.measureText(text).width + 90); s.form(eck(-b / 2, -74, b, 148, 22), farbe, 1.2); s.text(text, 0, 6, 84, tinte, { max: b - 50 }); }, -0.025); }
-function uhrtafel(s, text, u) { const p = aus(u / 0.25), g = s.g; s.bei(540, 330, p, () => { g.font = '700 120px WvaOswald, sans-serif'; const b = g.measureText(text).width + 100; s.form(eck(-b / 2, -92, b, 184, 20), '#15131b', 1.4); s.form(eck(-b / 2 + 14, -78, b - 28, 156, 12), '#23202b', 0.5); s.text(text, 0, 8, 120, '#ff4a3a', { font: 'WvaOswald', dicke: 700 }); }); }
-function regelschild(s, text, u, titel) { const g = s.g, p = feder(u / 0.34), rot = -0.03 + 0.012 * Math.sin(u * 2); s.bei(540, 420, p, () => { g.font = '700 72px WvaOswald, sans-serif'; const w = text.split(' '), z = ['']; for (const x of w) { if (z.at(-1) && g.measureText(`${z.at(-1)} ${x}`).width > 700) z.push(x); else z[z.length - 1] += (z.at(-1) ? ' ' : '') + x; } const h = z.length * 88 + (titel ? 210 : 100); for (const d of [-260, 260]) s.strich(linie([d, -h / 2], [d * 0.9, -700]), 1.2, '#2a211d'); s.form(eck(-430, -h / 2, 860, h, 14), '#f0e3c4', 1.6, [-430, -h / 2, 860, h]); s.strich(eck(-408, -h / 2 + 22, 816, h - 44, 8), 0.6, '#a33327'); if (titel) s.text(titel, 0, -h / 2 + 92, 96, '#b3261c', { font: 'WvaOswald', dicke: 700, max: 760 }); z.forEach((x, i) => s.text(x, 0, -h / 2 + (titel ? 188 : 94) + i * 88, 72, '#241a18', { font: 'WvaOswald', dicke: 700, max: 780 })); }, rot); }
+export function tafel(s, x, y, text, u, farbe = '#ffffff', tinte = '#17141c') { const g = s.g, p = feder((u - 0.2) / 0.3); if (p <= 0) return; s.bei(x, y, p, () => { g.font = '800 84px WvaFilm, sans-serif'; const b = Math.min(960, g.measureText(text).width + 90); s.form(eck(-b / 2, -74, b, 148, 22), farbe, 1.2); s.text(text, 0, 6, 84, tinte, { max: b - 50 }); }, -0.025); }
+export function uhrtafel(s, text, u) { const p = aus(u / 0.25), g = s.g; s.bei(540, 330, p, () => { g.font = '700 120px WvaOswald, sans-serif'; const b = g.measureText(text).width + 100; s.form(eck(-b / 2, -92, b, 184, 20), '#15131b', 1.4); s.form(eck(-b / 2 + 14, -78, b - 28, 156, 12), '#23202b', 0.5); s.text(text, 0, 8, 120, '#ff4a3a', { font: 'WvaOswald', dicke: 700 }); }); }
+export function regelschild(s, text, u, titel) { const g = s.g, p = feder(u / 0.34), rot = -0.03 + 0.012 * Math.sin(u * 2); s.bei(540, 420, p, () => { g.font = '700 72px WvaOswald, sans-serif'; const w = text.split(' '), z = ['']; for (const x of w) { if (z.at(-1) && g.measureText(`${z.at(-1)} ${x}`).width > 700) z.push(x); else z[z.length - 1] += (z.at(-1) ? ' ' : '') + x; } const h = z.length * 88 + (titel ? 210 : 100); for (const d of [-260, 260]) s.strich(linie([d, -h / 2], [d * 0.9, -700]), 1.2, '#2a211d'); s.form(eck(-430, -h / 2, 860, h, 14), '#f0e3c4', 1.6, [-430, -h / 2, 860, h]); s.strich(eck(-408, -h / 2 + 22, 816, h - 44, 8), 0.6, '#a33327'); if (titel) s.text(titel, 0, -h / 2 + 92, 96, '#b3261c', { font: 'WvaOswald', dicke: 700, max: 760 }); z.forEach((x, i) => s.text(x, 0, -h / 2 + (titel ? 188 : 94) + i * 88, 72, '#241a18', { font: 'WvaOswald', dicke: 700, max: 780 })); }, rot); }
 
 // ----- Geteiltes Bild: jede Figur in ihrem Feld
 function geteilt(g, s, k, t, plan) {
@@ -194,10 +194,10 @@ function rand(g, a) { if (!randBild || randStark !== a) { randBild = flaeche(135
 // Leute im Hintergrund, etwas blasser
 function menge(s, k, t, plan) { const g = s.g, n = k.film.menge === true ? 6 : k.film.menge; k.masse ||= Array.from({ length: n }, (_, i) => { const f = erfinde(plan.saat + 90 + i * 3.7, {}); f.haut = plan.look.haut === 'weiss' ? '#f3f1ee' : HAUT[plan.look.haut][i % HAUT[plan.look.haut].length]; return f; }); g.save(); g.globalAlpha = 1; k.masse.forEach((f, i) => maleFigur(s, f, { pose: k.film.mengePose || 'steht', gefuehl: k.film.mengeGefuehl || 'neutral', dreh: i < n / 2 ? 0.5 : -0.5, t, u: 9 }, -520 + i * 1040 / (n - 1), -96 - 26 * (i % 2), 0.84, i)); g.restore(); }
 
-function untertitel(g, s, sz, t, look) {
-  const gr = sz.gruppen, i = gr.findLastIndex(x => t >= x.start - 0.03); if (i < 0) return; const x = gr[i]; if (sz.film?.tafelText && x.woerter.map(y => y.text).join(' ') === sz.film.tafelText) return; const p = feder((t - x.start + 0.05) / 0.16), px = look.gross; g.save(); g.translate(540, sz.film?.blick === 'geteilt' ? 975 : 1470); g.scale(0.82 + 0.18 * p, 0.82 + 0.18 * p); if (look.kursiv) g.transform(1, -0.02, -0.1, 1, 0, 0);
-  g.font = `${look.dicke} ${px}px ${look.schrift}, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const w = x.woerter.map(y => ({ ...y, text: look.versal ? y.text.toUpperCase() : y.text })), luecke = px * 0.26, breiten = w.map(y => g.measureText(y.text).width), ganz = breiten.reduce((a, b) => a + b, 0) + luecke * (w.length - 1), k = Math.min(1, 960 / ganz); g.scale(k, k);
-  for (const farbe of [0, 1]) { let bx = -ganz / 2; w.forEach((y, j) => { if (!farbe) { g.strokeStyle = '#0d0b12'; g.lineWidth = look.rand; g.strokeText(y.text, bx, 0); g.strokeText(y.text, bx, px * 0.06); } else { g.fillStyle = y.betont ? look.betont : '#fff'; g.fillText(y.text, bx, 0); } bx += breiten[j] + luecke; }); } g.restore();
+export function untertitel(g, s, sz, t, look) {
+  const gr = sz.gruppen, i = gr.findLastIndex(x => t >= x.start - 0.03); if (i < 0) return; const x = gr[i]; if (sz.film?.tafelText && x.woerter.map(y => y.text).join(' ') === sz.film.tafelText) return; const p = feder((t - x.start + 0.05) / 0.16), px = look.gross; g.save(); g.translate(540, sz.film?.blick === 'geteilt' ? 975 : look.hoehe || 1470); g.scale(0.82 + 0.18 * p, 0.82 + 0.18 * p); if (look.kursiv) g.transform(1, -0.02, -0.1, 1, 0, 0);
+  g.font = `${look.dicke} ${px}px ${look.schrift}, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const w = x.woerter.map(y => ({ ...y, text: look.versal ? y.text.toUpperCase() : look.klein ? y.text.toLowerCase() : y.text })), luecke = px * 0.26, breiten = w.map(y => g.measureText(y.text).width), ganz = breiten.reduce((a, b) => a + b, 0) + luecke * (w.length - 1), k = Math.min(1, 960 / ganz); g.scale(k, k);
+  for (const farbe of [0, 1]) { let bx = -ganz / 2; w.forEach((y, j) => { if (!farbe && look.versatz) { g.fillStyle = '#2a2730'; g.fillText(y.text, bx + look.versatz, look.versatz); g.strokeStyle = 'rgba(20,18,26,.55)'; g.lineWidth = 8; g.strokeText(y.text, bx, 0); } else if (!farbe) { g.strokeStyle = '#0d0b12'; g.lineWidth = look.rand; g.strokeText(y.text, bx, 0); g.strokeText(y.text, bx, px * 0.06); } else { g.fillStyle = y.betont ? look.betont : '#fff'; g.fillText(y.text, bx, 0); } bx += breiten[j] + luecke; }); } g.restore();
 }
 
 let alt = null, altFuer = null;

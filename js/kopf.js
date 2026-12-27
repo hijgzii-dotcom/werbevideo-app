@@ -75,9 +75,10 @@ const MIT_SONG = G.de(/[,;]?\s*\b(?:und\s+)?(?:mit|benutze?|nimm|zu)\s+(?:de[mnr
 export function lesVideoWunsch(t) {
   const lied = MIT_SONG.exec(t); if (lied && !/^(über|zu|zum|von)\b/i.test(lied[1])) { const w = lesVideoWunsch(t.slice(0, lied.index)); if (w) return { ...w, song: lied[1].trim() }; }
   if (!WUNSCH_VIDEO.test(t) || G.de(/\b(nie|keine?|nicht)\b|\bimmer\b|\bwie\b.*\bmach/i).test(t)) return null;
-  const stil = G.de(/\bstil\b|\bin (neon|kugel|wucht|rot|plakat|schlicht|leucht)/i).test(t) ? G.stilAus(t) : null;
-  const art = G.de(/\b(zeichentrick\w*|cartoon\w*|geschichte mit figuren|figurengeschichte|animierte geschichte)\b/i).test(t) ? 'film' : G.de(/\bwahre\w*\b/i).test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
-  const ohneStil = t.replace(G.de(/[,;]?\s*\b(im|in dem|mit dem|mit)?\s*stil\s+[„"“]?[\p{L}]+( über bild)?[“"”]?/iu), '').replace(G.de(/\s+in (neon|kugel|wucht|plakat)\b/i), '');
+  const welt = /^(film|welt)-/.test(G.stilAus(t) || '') && !G.de(/\b(über|zum thema)\s+(roblox|minecraft|zeichentrick|cartoon)/i).test(t) ? G.stilAus(t) : null; // „im Roblox-Stil“, „wie Minecraft“, „eckige Köpfe“ meinen immer eine Geschichte mit Figuren
+  const stil = welt?.startsWith('welt-') ? welt : G.de(/\bstil\b|\bin (neon|kugel|wucht|rot|plakat|schlicht|leucht)/i).test(t) ? G.stilAus(t) : null;
+  const art = G.de(/\b(zeichentrick\w*|cartoon\w*|geschichte mit figuren|figurengeschichte|animierte geschichte)\b/i).test(t) || welt ? 'film' : G.de(/\bwahre\w*\b/i).test(t) ? 'wahr' : G.de(/\b(geschichte|story)\b/i).test(t) && !/video über die geschichte/i.test(t) ? 'geschichte' : G.de(/\b(rede|motivation\w*|motivier\w*)\b/i).test(t) ? 'motivation' : 'erklaerung';
+  const ohneStil = (welt ? t.replace(G.de(/[,;]?\s*\b(im|in|wie( in)?|mit|als)?\s*(dem |einer |den )?(roblox\w*|minecraft\w*|kl[öo]tzchen\w*|w[üu]rfelwelt|low.?poly|eckigen k[öo]pfen|gro(ß|ss)en k[öo]pfen)([- ](stil|look|figuren|welt|video))?\b/iu), '') : t).replace(G.de(/[,;]?\s*\b(im|in dem|mit dem|mit)?\s*stil\s+[„"“]?[\p{L}]+( über bild)?[“"”]?/iu), '').replace(G.de(/\s+in (neon|kugel|wucht|plakat)\b/i), '');
   let thema = G.de(/\b(?:über|zum thema|zu|darüber,?|von|erklärt,?|wo)\s+(.+)$/iu).exec(ohneStil)?.[1] || G.de(/\b(warum|wieso|weshalb|was passiert|wie|weil)\b.+$/i).exec(ohneStil)?.[0] || '';
   thema = thema.replace(G.de(/\b(bitte|jetzt|mal|für mich|okay)\b/gi), '').replace(/\s+/g, ' ').replace(/^(den|die|das|dem|der)\s+(?=\p{L})/iu, '').replace(/[.!\s]+$/, '').trim();
   return { tun: 'video', thema, art, ...(stil && { wunschStil: stil }) };

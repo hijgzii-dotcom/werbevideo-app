@@ -67,7 +67,7 @@ const STIL = {
   wucht: { schnitt: ['wusch3', 'schwert', 'reinzoom', 'wusch1'], laut: 0.5 },
   kugel: { schnitt: ['wusch5', 'plopp4', 'wisch2'], laut: 0.38 },
 };
-export const hatGeraeusche = stil => stil in STIL || stil.startsWith('film-');
+export const hatGeraeusche = stil => stil in STIL || /^(film|welt)-/.test(stil);
 // Diese Zeichen sagen allein wenig (ein Arm, ein Mensch). Nennt der Satz etwas Hörbares, geht das vor.
 const VAGE = new Set(['💪', '🧍', '🖐', '🦵', '🦶', '👣', '👄', '👉', '👇', '👆', '🤷', '🌡', '🔁', '❗']);
 const ohne = e => e.replace(/\uFE0F/g, ''), FLACH = new Map(Object.entries(DINGE).map(([e, k]) => [ohne(e), k]));

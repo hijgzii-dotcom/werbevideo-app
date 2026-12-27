@@ -9,8 +9,10 @@ export const STIL_NAMEN = {
   wucht: 'Wucht (riesige breite Schrift, Rot, Schwarz, Weiß)', kugel: 'Kugel (glänzende Kugel spielt die Hauptrolle)',
   // Hauptstil 2: Zeichentrick mit Figuren, die eine Geschichte spielen
   'film-flach': 'Zeichentrick hell (weiße Rundköpfe, warme Räume)', 'film-bunt': 'Zeichentrick bunt (bunte Köpfe, dicke Linien)', 'film-dunkel': 'Zeichentrick dunkel (gruselig, wenig Licht)',
+  // dieselben Geschichten in gebauten 3D-Welten
+  'welt-klotz': 'Klötzchen-Figuren (3D, weiches Licht, runde Kanten)', 'welt-wuerfel': 'Würfelwelt (3D, alles aus Blöcken)', 'welt-lowpoly': 'Eckige Köpfe (3D, große Köpfe, helle Farben)',
 };
-export const istFilm = stil => String(stil).startsWith('film-');
+export const istFilm = stil => /^(film|welt)-/.test(stil);
 // Erklärtexte gehören in die Grafikstile, Geschichten mit Figuren in den Zeichentrick. Eine erfundene Du-Geschichte kann beides.
 export const passendeStile = skript => Object.keys(STIL_NAMEN).filter(s => (skript.art === 'film' ? istFilm(s) : skript.art === 'geschichte' || !istFilm(s)));
 const MERK = 'wva.stile';
@@ -28,9 +30,9 @@ const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); 
 export function waehleStil(skript, zufall = Math.random) {
   const { videoStil } = ladeEinstellungen(); if (passendeStile(skript).includes(videoStil)) return videoStil;
   const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = passendeStile(skript).filter(s => (skript.art === 'film' || !istFilm(s)) && s !== (skript.art === 'film' ? zuletzt.find(istFilm) : zuletzt[0])), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
-  if (skript.art === 'film' && GRUSEL.test(text)) return 'film-dunkel'; // Grusel sieht im Hellen lächerlich aus
+  if (skript.art === 'film' && GRUSEL.test(text)) return merke(zuletzt.find(s => ['film-dunkel', 'welt-klotz'].includes(s)) === 'film-dunkel' ? 'welt-klotz' : 'film-dunkel', zuletzt); // Grusel sieht im Hellen lächerlich aus, nachts gehen nur diese zwei
   const punkte = s => { const alt = zuletzt.indexOf(s); return stilBonus(s) + zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (s === 'film-dunkel' ? (GRUSEL.test(text) ? 4 : -4) : 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
   const neu = moeglich.map(s => [punkte(s), s]).sort((a, b) => b[0] - a[0])[0][1];
-  try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 12))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ }
-  return neu;
+  return merke(neu, zuletzt);
 }
+function merke(neu, zuletzt) { try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 16))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ } return neu; }

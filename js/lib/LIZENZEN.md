@@ -5,7 +5,7 @@
 | mediabunny, @mediabunny/aac-encoder | MP4 bauen | MPL-2.0 | https://github.com/Vanilagy/mediabunny |
 | onnxruntime-web 1.18.0 | Stimme berechnen | MIT | https://github.com/microsoft/onnxruntime |
 | piper_phonemize | Text in Laute | MIT, enthält espeak-ng (GPL-3.0-or-later) | https://github.com/rhasspy/piper-phonemize, https://github.com/espeak-ng/espeak-ng |
-| three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl-2.min.mjs` gebündelt) | 3D-Bühne, Ich-Sicht und Comic | MIT | https://github.com/mrdoob/three.js |
+| three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl-3.min.mjs` gebündelt) | 3D-Bühne, Ich-Sicht, Comic und die 3D-Welten | MIT | https://github.com/mrdoob/three.js |
 | Musik in `musik1/` (71 Stücke, einzeln in `musik1/QUELLEN.md`) | Hintergrundmusik | CC BY 4.0 (Kevin MacLeod), CC0, eigene | https://incompetech.com/ |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
@@ -34,6 +34,7 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | `instrument-sans-variabel.woff2` (Instrument Sans, unverändert aus `@fontsource-variable/instrument-sans`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Instrument/instrument-sans |
 | `rubik-variabel.woff2` (Rubik, unverändert aus `@fontsource-variable/rubik`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/rubik |
 | `bangers-400.woff2` (Bangers, unverändert aus `@fontsource/bangers`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/bangers |
+| `pixelify-600.woff2` (Pixelify Sans, unverändert aus `@fontsource/pixelify-sans`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/eifetx/Pixelify-Sans |
 | `patrick-hand-400.woff2` (Patrick Hand, unverändert aus `@fontsource/patrick-hand`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/m4rc1e/PatrickHand |
 | `ding1/` (Fluent Emoji 3D von Microsoft, © Microsoft Corporation; von 256 auf 600 Pixel vergrößert mit Real-ESRGAN general-x4v3) | MIT (Bilder); Real-ESRGAN: BSD-3-Clause, © 2021 Xintao Wang | https://github.com/microsoft/fluentui-emoji · https://github.com/xinntao/Real-ESRGAN |
 | `sinn1/` (Satz-Netz all-MiniLM-L6-v2, auf 8 Bit verkleinert; Beispielsätze und Zuordnung selbst geschrieben) | Apache License 2.0 | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 |

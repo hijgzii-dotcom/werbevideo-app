@@ -50,7 +50,7 @@ Object.assign(HALTUNG, { schreit: HALTUNG.erschrickt, schautauf: HALTUNG.erschri
 
 // ---------- Welt aufbauen
 export async function ladePov(plan) {
-  T ||= await import('./lib/three-auswahl-2.min.mjs'); await ladeSchriftComic3d().catch(() => {}); // Schrift auf den gebauten Dingen
+  T ||= await import('./lib/three-auswahl-3.min.mjs'); await ladeSchriftComic3d().catch(() => {}); // Schrift auf den gebauten Dingen
   const sz = plan.szenen, bilder = await ladePower(sz.map(s => ({ bild: { ...s.bild, icons: [...(s.bild.icons || []), ...(s.zeichen || []), ...(s.wahlBild || []), s.dingE, s.bild.dazu, s.bild.haelt].filter(Boolean) } })));
   if (r3) { r3.dispose(); r3.forceContextLoss(); } const leinwand = flaeche(W, H); r3 = new T.WebGLRenderer({ canvas: leinwand, antialias: true, powerPreference: 'high-performance' }); r3.setSize(W, H, false);
   const welt = { bilder, verloren: false, orte: new Map(), leute: new Map(), texturen: new Map() }; leinwand.addEventListener('webglcontextlost', () => { welt.verloren = true; }); const k = welt.kasten = baukasten(T), szene = welt.szene = new T.Scene();
