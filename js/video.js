@@ -27,6 +27,7 @@ import { mitSinn } from './sinn.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
+import { kurzNennung } from './musikliste.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
@@ -78,7 +79,7 @@ export function baueZeitplan(skript, saetzeJeSzene, ton, rate) {
 }
 
 // Zeitplan für den Stil „Power": jedes Wort bekommt seinen Moment, dazu die Lautstärke der Stimme für jedes Bild.
-// musik: { song, takt, einbauen } oder nichts, dann spielt der eigene Beat. Alle Schnitte liegen auf dem Takt, der Drop auf einer Antwort.
+// musik: { song, takt, einbauen } oder nichts. Alle Schnitte liegen auf dem Takt, der Drop auf einer Antwort.
 export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   const saat = saatAus(skript.thema + (skript.variante || 0)), LANG = 180;
   const lege = ab => (musik ? legeAuf(musik.takt, musik.song.duration, ab, LANG) : EIGENER_TAKT(saat, LANG));
@@ -88,14 +89,13 @@ export function bauePowerplan(skript, ton, rate, laute = [], musik = null) {
   let takt = lege(0), plan = legeSzenen(skript, ton, rate, laute, takt, effekte);
   // Die stärkste Stelle gehört auf eine Szene im ersten Drittel, am besten auf die Antwort nach einem Zwischenruf.
   const ziele = plan.szenen.map((s, i) => ({ i, start: s.start, wert: -Math.abs(s.start / plan.dauer - 0.3) + (plan.szenen[i - 1]?.stimme === 'frage' ? 0.2 : 0) })).filter(z => z.start > 3 && z.start < plan.dauer * 0.6).sort((a, b) => b.wert - a.wert);
-  if (!musik) takt.drop = ziele[0]?.start ?? null;
-  else if (musik.takt.drop != null && musik.einbauen) {
+  if (musik?.takt.drop != null && musik.einbauen) {
     const ziel = ziele.find(z => z.start <= musik.takt.drop + 0.05);
     for (let k = 0; ziel && k < 3; k++) { takt = lege(Math.max(0, musik.takt.drop - plan.szenen[ziel.i].start)); plan = legeSzenen(skript, ton, rate, laute, takt, effekte); }
   }
-  if (takt.drop > plan.dauer - 2 || (!TON.musik && !musik)) takt.drop = null; // ohne Musik gibt es keinen Drop
+  if (takt.drop > plan.dauer - 2 || !musik) takt.drop = null; // ohne Musik gibt es keinen Drop
   const puls = new Float32Array(plan.huelle.length); let j = -1;
-  for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0 && TON.musik) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
+  for (let i = 0; i < puls.length; i++) { const t = (i + 0.5) / BPS; while (takt.schlaege[j + 1] <= t) j++; if (j >= 0 && musik) puls[i] = takt.staerke[j] * Math.exp(-(t - takt.schlaege[j]) / 0.12); }
   effekte?.forEach((e, i) => { if (e === 'wisch') setzeWisch(plan.szenen[i]); });
   const fertig = (STILE[skript.stil] || STILE.power).gestalte({ stil: imTakt(skript.stil) ? skript.stil : 'power', thema: skript.thema, stumm: !TON.stimme, ...plan, saat, takt, puls, drop: takt.drop, musik: musik && { ...musik, teile: takt.teile } });
   return effekte ? legeEffekte(fertig, effekte, fest) : fertig;
@@ -185,6 +185,12 @@ async function waehleFormat(mb) {
   throw new Error('Dieser Browser kann keine Videos bauen. Bitte nimm Chrome in der neuesten Version.');
 }
 
+// Freie Musik ist kostenlos, solange der Musiker genannt wird. Falls der Nutzer die Zeile im Beitrag vergisst, steht der Name klein in den letzten Sekunden im Bild.
+function zeigeNennung(g, text, sicht, stil) {
+  const y = ['neon', 'farbrausch'].includes(stil) ? 1720 : 1545; // diese zwei Stile haben ihren Satz weiter unten
+  g.save(); g.setTransform(g.canvas.width / W, 0, 0, g.canvas.height / H, 0, 0); g.globalAlpha = sicht * 0.85; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; g.font = '500 25px system-ui,"Segoe UI",Roboto,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const b = Math.min(W - 80, g.measureText(text).width + 36); g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(W / 2 - b / 2, y - 22, b, 44, 22); g.fill(); g.globalAlpha = sicht; g.fillStyle = '#fff'; g.fillText(text, W / 2, y + 1, W - 116); g.restore();
+}
 async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const mb = await lade(), { codec, faktor, bitrate } = await waehleFormat(mb);
   if (!await mb.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: TON_RATE, bitrate: 128000 }).catch(() => false)) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
@@ -194,12 +200,12 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
-  const male = STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * BPS); let zuletzt = -1;
+  const male = STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * BPS), nenne = plan.musik?.einbauen && kurzNennung(plan.musik.id); let zuletzt = -1;
   try {
     for (let i = 0; i < gesamt; i++) {
       if (abbruch?.aborted) throw new Error('Abgebrochen.');
       if (i % BPS === 0) { const b = stueck(ton, i / BPS, i / BPS + 1); if (b) await audio.add(b); await new Promise(r => setTimeout(r)); } // kurz Luft für die Anzeige
-      male(g, i / BPS, plan, bilder);
+      male(g, i / BPS, plan, bilder); if (nenne && i / BPS > plan.dauer - 3) zeigeNennung(g, nenne, Math.min(1, (i / BPS - plan.dauer + 3) / 0.4), plan.stil);
       await bild.add(i / BPS, 1 / BPS);
       const pct = Math.floor(100 * i / gesamt); if (pct >= zuletzt + 2) { zuletzt = pct; melde(`Video wird gebaut: ${pct} %`); }
     }
@@ -236,7 +242,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   if (OHNE_3D[skript.stil] && !kannBuehne()) skript = { ...skript, stil: OHNE_3D[skript.stil] }; // Handys ohne 3D-Grafik bekommen den ähnlichsten Stil
   const power = imTakt(skript.stil), saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
   if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
-  melde(TON.stimme ? 'Stimme wird vorbereitet …' : 'Szenen werden geplant …'); if (!TON.musik) musik = null;
+  melde(TON.stimme ? 'Stimme wird vorbereitet …' : 'Szenen werden geplant …'); if (!TON.musik || musik?.nurName) musik = null;
   lokalSchliessen(); // die lokale KI belegt über 1 GB Arbeitsspeicher, den braucht jetzt das Video
   const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
   gestoppt.catch(() => {});
@@ -252,7 +258,7 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
   const power = imTakt(skript.stil); if (MIT_EFFEKTEN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
   const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
-  melde(`Bilder und ${TON.musik ? 'Musik' : 'Geräusche'} werden vorbereitet …`);
+  melde('Bilder und Ton werden vorbereitet …');
   const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate), ladeEffekte(plan)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
   return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, effekte: plan.effekte || [], ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
 }

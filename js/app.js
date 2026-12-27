@@ -13,6 +13,8 @@ import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
 import { TON } from './tonwahl.js';
+import { merkeSong } from './musik.js';
+import { musikFeld, stoppeProbe } from './musikauswahl.js';
 import { ladePech } from './autopilot.js';
 import { starteGespraech } from './gespraech.js';
 import * as S from './speicher.js';
@@ -30,19 +32,22 @@ const LIMIT_PRO_TAG = 3; // TikTok-Shop-Pilot: 3 Shop-Videos pro Tag
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('aktiv', x === b));
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('versteckt', s.id !== `tab-${b.dataset.tab}`));
-  if (b.dataset.tab === 'logbuch') zeigeLogbuch();
+  stoppeProbe(); if (b.dataset.tab === 'logbuch') zeigeLogbuch();
 }));
 
 // ---------- Einstellungen
 if (!TON.stimme) document.querySelectorAll('[data-nur-stimme]').forEach(n => { n.classList.add('versteckt'); }); // Stimme ist gerade aus, siehe tonwahl.js
 fuelleLaender($('#land'));
+let musik = null; // Feld aus musikauswahl.js
+const zeigeMusik = () => { musik = musikFeld(S.ladeEinstellungen().musikWahl); $('#musikFeld').replaceChildren(musik.feld); };
+document.addEventListener('wva-musik', zeigeMusik); // unter dem fertigen Video „für alle neuen Videos“ gewählt
 function ladeFormular() {
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'huggingface', 'groq', 'openrouter', 'mistral']) $(`#k-${k}`).value = e.schluessel[k] || '';
   $('#kategorien').value = e.kategorien.join(', ');
   $('#zweite').checked = !!e.zweiteKIandererAnbieter; $('#videoStil').value = e.videoStil; $('#videoSprache').value = e.videoSprache; $('#land').value = landVon(e); $('#stimmQuelle').value = e.stimmQuelle;
   $('#googleBereich').classList.toggle('versteckt', !e.googleStimme.frei); $('#googleName').value = e.googleStimme.name;
-  zeigeHauptstimmen(); $('#topLand').value = themenLand(e); zeigeDienst(); $('#landHinweis').textContent = shopHinweis(landVon(e));
+  zeigeMusik(); zeigeHauptstimmen(); $('#topLand').value = themenLand(e); zeigeDienst(); $('#landHinweis').textContent = shopHinweis(landVon(e));
   $('#anzahl-werbung').value = e.plan.werbung; $('#anzahl-normal').value = e.plan.normal;
   document.querySelectorAll('.stile input').forEach(c => { c.checked = e.plan.stile.includes(c.value); });
 }
@@ -52,7 +57,8 @@ function zeigeTagesplan() {
   const stile = p.stile.map(s => STILNAMEN[s]).filter(Boolean).join(', ') || 'keine Stile gewählt';
   $('#tagesplan').textContent = `Tagesplan: ${p.werbung} Werbevideos + ${p.normal} normale Videos (${stile})`;
 }
-$('#speichern').addEventListener('click', () => {
+$('#speichern').addEventListener('click', async () => {
+  let musikWahl; try { musikWahl = await musik.sichere(); } catch (x) { $('#gespeichert').textContent = x.message; $('#musikFeld').scrollIntoView({ block: 'center' }); return; }
   const e = S.ladeEinstellungen();
   for (const k of ['firecrawl', 'jina', 'apify', 'google', 'elevenlabs', 'huggingface', 'groq', 'openrouter', 'mistral']) e.schluessel[k] = $(`#k-${k}`).value.trim();
   e.kategorien = $('#kategorien').value.split(',').map(s => s.trim()).filter(Boolean);
@@ -60,7 +66,7 @@ $('#speichern').addEventListener('click', () => {
   const zahl = (v, min, max, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   e.plan = { stand: 2, werbung: zahl($('#anzahl-werbung').value, 0, 25, 2), normal: zahl($('#anzahl-normal').value, 0, 10, 2),
     stile: [...document.querySelectorAll('.stile input:checked')].map(c => c.value) };
-  S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
+  e.musikWahl = musikWahl; S.speichereEinstellungen(e); ladeFormular(); zeigeTagesplan(); zeigeZaehler(); zeigeGuthaben();
   $('#gespeichert').textContent = 'Gespeichert.';
   pruefeSchluessel(); testeSchluessel();
 });
@@ -474,6 +480,7 @@ starteGespraech({
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),
   stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },
+  musik: async ({ wahl, name }) => { if (wahl === 'song') await merkeSong(name, null, false); S.speichereEinstellungen({ ...S.ladeEinstellungen(), musikWahl: wahl }); ladeFormular(); },
 });
 
 // ---------- Start

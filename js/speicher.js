@@ -8,6 +8,7 @@ export const STANDARD = {
   land: 'DE', // Wohnland: Produktsuche, Preise, Google Trends (siehe laender.js)
   videoSprache: 'en', // Sprache der fertigen Videos: 'en' oder 'de'. Die App selbst bleibt deutsch.
   videoStil: 'wechsel', // 'wechsel' (der Bot wählt selbst, siehe stilwahl.js), oder ein fester Stil
+  musikWahl: 'auto', // 'auto', 'aus', 'art:hart' (nur diese Stimmung), ein Stück aus musikliste.js oder 'song' (siehe musik.js)
   stimmQuelle: 'auto', // 'auto': der Bot spricht selbst, 'datei': Aufnahme aus einer anderen App
   hauptstimmen: [], // bis zu 8: { dienst, id, name, sprache }, siehe hauptstimmen.js
   googleStimme: { frei: false, name: 'Fenrir' }, // frei: nur nach dem eigenen Link sichtbar, siehe ANLEITUNG.md

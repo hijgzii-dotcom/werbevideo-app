@@ -4,6 +4,8 @@
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
 import { frageKI } from './ki.js';
+import { MUSIK, STIMMUNGEN } from './musikliste.js';
+import { songInfo } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
 import { nachfrage } from './themen.js';
 import { dinge } from './bildwoerter.js';
@@ -26,10 +28,11 @@ export function gibIdeen(anzahl = 3) {
 // ---------- 1. Was er ohne KI versteht
 const FRAGEN = [
   [G.de(/\b(wer|was) bist du\b|\bdein name\b/i), () => 'Ich bin dein Video-Bot. Ich suche Themen, schreibe den Text, prüfe ihn, wähle den Stil und baue das ganze Video auf deinem Gerät. Und ich merke mir, was du mir sagst.'],
-  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Das kannst du mir schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
+  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Das kannst du mir schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\n• „Nimm immer Phonk“ oder „Musik aus“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
   [G.de(/\bwelche stile|stile (hast|kannst|gibt)|was für stile/i), () => `Ich kann ${Object.keys(STIL_NAMEN).length} Stile: ${Object.values(STIL_NAMEN).join(', ')}. Normalerweise wähle ich selbst, damit dein Kanal abwechslungsreich bleibt.`],
   [G.de(/\b(kostet|kostenlos|gratis|bezahlen|abo)\b/i), () => 'Die App ist kostenlos. Die KI läuft über deinen eigenen Gratis-Schlüssel. Ist das Tageslimit leer, geht es am nächsten Tag weiter, oder du redest mit der lokalen KI, die hat kein Limit.'],
-  [G.de(/\b(stimme|musik|lied|song|ton)\b.*\b(wo|warum|wann|aus|fehlt|kein\w*)\b|\b(wo|warum|wann|kein\w*)\b.*\b(stimme|musik|lied|song)\b/i), () => 'Stimme und Musik sind gerade aus und kommen später wieder. Bis dahin spiele ich zu jedem Bild ein passendes Geräusch.'],
+  [G.de(/\b(stimme|sprecher\w*)\b.*\b(wo|warum|wann|aus|fehlt|kein\w*)\b|\b(wo|warum|wann|kein\w*)\b.*\b(stimme|sprecher\w*)\b/i), () => 'Die Stimme ist gerade aus und kommt später wieder. Bis dahin liest man den Text mit, und du hörst Musik und zu jedem Bild ein passendes Geräusch.'],
+  [G.de(/\b(was|welche\w*|woher|wo|warum|wieso|wie|wann|kannst|hast|gibt)\b.*\b(musik|lied\w*|songs?|beats?)\b|\b(musik|lied\w*|songs?|beats?)\b.*(\?|\b(wo|warum|wieso)\b)/i), () => `${musikStand()} Ich wähle aus ${Object.keys(MUSIK).length} Stücken, die jeder kostenlos benutzen darf. Du kannst mir schreiben: „Nimm immer Phonk“, „Nimm lustige Musik“, „Nimm den Song SON6FORMYD34TH“, „Musik aus“ oder „Wähl die Musik wieder selbst“. Anhören kannst du alle unter „Einstellungen“ oder unter dem fertigen Video bei „Musik ändern“.`],
   [G.de(/\b(poste\w*|veröffentlich\w*|hochladen|hochlädst|tiktok lade)\b/i), () => 'Posten musst du selbst: Tippe unter dem fertigen Video auf Teilen oder Speichern. Ich sage dir vorher, ob ich das Video gut genug finde.'],
   [G.de(/\b(daten|datenschutz|privat|wer liest|gespeichert|server)\b/i), () => 'Was ich mir merke, liegt nur auf diesem Gerät. Fragst du etwas mit der Cloud-KI, gehen deine Nachricht und die passenden Erinnerungen an den Anbieter deines Schlüssels. Mit der lokalen KI geht nichts raus.'],
   [G.de(/\b(schlüssel|api|key)\b/i), () => 'Schlüssel trägst du unter „Einstellungen“ ein. Dort führt dich auch die Einrichtung Schritt für Schritt hin. Am wichtigsten ist OpenRouter für den Text und Firecrawl für die Themensuche.'],
@@ -41,6 +44,23 @@ const HOEFLICH = [
   [G.de(/^(danke\w*|vielen dank|super|cool|nice|gut gemacht|perfekt|top)\b[\s\p{L}]{0,14}[!.]*$/iu), () => waehl(['Gern. Sag Bescheid, wenn das nächste dran ist.', 'Gern. Wenn dich etwas stört, sag es mir, dann merke ich es mir.'])],
   [G.de(/^(tschüss?|ciao|bis (dann|später|morgen)|gute nacht)\b.{0,12}$/i), () => 'Bis dann. Was du mir erzählt hast, weiß ich beim nächsten Mal noch.'],
 ];
+
+// „Nimm immer Phonk“, „Musik aus“, „Nimm den Song SON6FORMYD34TH“
+const MUSIKWORT = [['hart', /\b(phonk|hood ?trap|trap|harte?\w*|krasse?\w*|aggressiv\w*|drift\w*)\b/i], ['witzig', /\b(lustig\w*|witzig\w*|komisch\w*|albern\w*)\b/i], ['heimlich', /\b(neugierig\w*|heimlich\w*|schleich\w*)\b/i], ['gross', /\b(kino\w*|episch\w*|groß\w*)\b/i], ['antrieb', /\b(motivi\w*|motivation\w*|energie\w*|antreib\w*)\b/i], ['ruhig', /\b(ruhig\w*|entspannt\w*|sanft\w*|leise)\b/i], ['traurig', /\b(traurig\w*|emotional\w*)\b/i], ['froh', /\b(fröhlich\w*|froh\w*|gute laune)\b/i], ['spannend', /\b(spannend\w*|spannung)\b/i], ['grusel', /\b(grusel\w*|horror)\b/i], ['klug', /\b(modern\w*|technik|elektronisch\w*)\b/i], ['wunder', /\b(zauber\w*|magisch\w*)\b/i], ['retro', /\b(retro|8.?bit|videospiel\w*)\b/i], ['alt', /\b(mittelalter\w*|klassi\w*)\b/i]].map(([s, r]) => [s, G.de(r)]);
+const musikStand = () => { const w = S.ladeEinstellungen().musikWahl; return w === 'aus' ? 'Musik ist gerade aus, so hast du es eingestellt.' : w === 'song' ? `Gerade ist „${songInfo()?.name || 'dein Song'}“ eingestellt.` : MUSIK[w] ? `Gerade nehme ich immer „${MUSIK[w].titel}“.` : w.startsWith('art:') ? `Gerade nehme ich nur Musik aus „${STIMMUNGEN[w.slice(4)]}“.` : 'Ich wähle die Musik selbst, passend zum Thema und zur Stimmung.'; };
+export function lesMusikWunsch(t) {
+  const wort = G.de(/\b(musik|lied|lieder|songs?|sound|beats?|phonk|hood ?trap)\b/i).test(t); if (!wort || /\?/.test(t) || G.de(/^\s*(merk|warum|wieso|wo|wann|wie|was|welche\w*|kannst|hast)\b/i).test(t) || G.de(/\b(video|geschichte|rede)\b.*\b(über|zu)\b/i).test(t)) return null;
+  const setze = (wahl, text, mehr = {}) => ({ text, tun: { tun: 'musik', wahl, sofort: true, ...mehr } });
+  if (G.de(/\b(wähl\w*|such\w*|nimm|entscheid\w*)\b.*\b(selbst|selber|allein\w*|egal|abwechsel\w*)\b/i).test(t) || G.de(/\bmusik\b.*\b(wieder )?(an|einschalten)\b[\s!.]*$/i).test(t)) return setze('auto', 'Gut, ich wähle die Musik wieder selbst, passend zum Thema.');
+  if (G.de(/\b(aus|weg|ohne|keine|ausschalten|abschalten|stopp?)\b/i).test(t) && G.de(/\b(musik|lied|lieder|songs?|beats?)\b/i).test(t)) return setze('aus', 'Ab jetzt baue ich Videos ohne Musik. Schreib „Musik an“, wenn du sie zurückhaben willst.');
+  if (!G.de(/\b(nimm|nehme?|nutze?|benutze?|mach|will|möchte|spiel\w*|immer|nur|ab jetzt|hätte)\b/i).test(t)) return null;
+  const klein = t.toLowerCase(), da = Object.entries(MUSIK).find(([, m]) => klein.includes(m.titel.toLowerCase())); if (da) return setze(da[0], `Ab jetzt nehme ich immer „${da[1].titel}“. Schreib „Wähl die Musik wieder selbst“, wenn du Abwechslung willst.`);
+  const als = /^(.{2,80}?)\s+(?:will|möchte|hätte|nehme|nimm|benutze?)\b.*\bals\s+(?:musik|lied|song|sound|beat)/i.exec(t)?.[1];
+  const name = als && !G.de(/^(ich|bitte|du)\b/i).test(als) ? als : /[„“"”']([^„“"”']{2,80})[„“"”']/.exec(t)?.[1] || G.de(/\b(?:song|lied|sound|beat)\s+(?!wieder|immer|selbst|aus\b)(?:von\s+)?([^.!]{2,80})/i).exec(t)?.[1]?.replace(G.de(/\s+(immer|bitte|ab jetzt|nehmen|benutzen|haben|dazu)\b.*$/i), '').trim();
+  const art = MUSIKWORT.find(([, r]) => r.test(t))?.[0];
+  if (name && !(art && MUSIKWORT.some(([, r]) => r.test(name) && name.split(' ').length < 3))) return setze('song', `Ab jetzt nehme ich „${name}“. Selbst einbauen darf ich ihn nicht, dafür fehlt mir das Recht. Ich baue das Video ohne Musik, und du fügst den Song beim Posten in TikTok hinzu. Unter dem fertigen Video steht, wie das geht. Schreib „Wähl die Musik wieder selbst“, wenn ich wieder aussuchen soll.`, { name });
+  return art ? setze(`art:${art}`, `Ab jetzt nehme ich nur noch Musik aus „${STIMMUNGEN[art]}“. Schreib „Wähl die Musik wieder selbst“, wenn du Abwechslung willst.`) : null;
+}
 
 const WUNSCH_VIDEO = G.de(/\b(mach\w*|bau\w*|erstell\w*|schreib\w*|dreh\w*|will|möchte|brauche|hätte gern\w*|noch)\b.*\b(video|clip|geschichte|rede|erklärvideo|motivationsrede)\b|^\s*(neues )?(erklär)?video\s+(über|zu|zum)\b/i);
 export function lesVideoWunsch(t) {
@@ -84,6 +104,7 @@ export function ohneKI(frage, mitCloud = false) {
   if (!mitCloud && (m = URTEIL.map(r => r.exec(t)).find(Boolean))) return { text: beurteile(m[1].replace(/[?.!]+$/, '').trim()) };
   if ((m = G.de(/\b(nimm|nutze?|benutze?|mach)\b.*\b(immer|nur noch|ab jetzt)\b/i).exec(t)) && G.de(/\bstil\b/i).test(t) && G.stilAus(t)) return { text: `Ab jetzt nehme ich immer den Stil ${kurzStil(G.stilAus(t))}. Schreib „Wähl den Stil wieder selbst“, wenn du Abwechslung willst.`, tun: { tun: 'stil', stil: G.stilAus(t), sofort: true } };
   if (G.de(/\bstil\b.*\b(selbst|abwechsel\w*|wechsel\w*|egal)\b|\b(wechsel|wähl)\w*\b.*\bstile?\b/i).test(t)) return { text: 'Gut, ich wähle den Stil wieder selbst und wechsle ab.', tun: { tun: 'stil', stil: 'wechsel', sofort: true } };
+  const musik = lesMusikWunsch(t); if (musik) return musik;
   const wunsch = lesVideoWunsch(t);
   if (wunsch) {
     const { thema, art } = wunsch, hatThema = thema.length >= 3, frei = !hatThema && (art === 'geschichte' || art === 'motivation');
@@ -108,7 +129,7 @@ export function lage(frage, kurz = false) {
   const e = S.ladeEinstellungen(), log = verlauf(), letzt = S.ladeEntwurf(), er = G.erinnerungen(frage, kurz ? 6 : 14).map(x => x.replace(/^(Stil, den du (?:nicht )?magst): (\w+)/, (_, a, s) => `${a}: ${kurzStil(s)}`));
   return `${er.length ? `DAS WEISST DU ÜBER DEN NUTZER („du“ ist der Nutzer):\n${er.map(x => `- ${x}`).join('\n')}\n` : 'Über den Nutzer weißt du noch nichts.\n'}${log.length ? `SEINE LETZTEN VIDEOS: ${log.slice(0, kurz ? 3 : 8).map(l => `„${l.name}“`).join(', ')}.\n` : 'Er hat noch kein Video gemacht.\n'}${letzt?.pilot && !kurz ? `DEINE NOTE FÜR DAS LETZTE VIDEO: ${letzt.pilot.note} von 100. ${letzt.pilot.bericht.slice(-3).join(' ')}\n` : ''}Heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Videosprache: ${e.videoSprache === 'de' ? 'Deutsch' : 'Englisch'}.`;
 }
-const WER = 'Du bist der Video-Bot in der Werbevideo-App. Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen, mit Geräuschen, gerade ohne Stimme und Musik. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
+const WER = 'Du bist der Video-Bot in der Werbevideo-App. Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Bekannte Chart-Songs darfst du nicht einbauen, die fügt der Nutzer beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
 const systemCloud = frage => `${WER}
 ${lage(frage)}
 

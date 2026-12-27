@@ -1,5 +1,5 @@
-// Was das Video gerade hören lässt. Stimme und Musik kommen später zurück: dafür hier auf true stellen, der ganze Rest ist noch da.
-export const TON = { stimme: false, musik: false, geraeusche: true };
+// Was das Video gerade hören lässt. Die Stimme kommt später zurück: dafür hier auf true stellen, der ganze Rest ist noch da.
+export const TON = { stimme: false, musik: true, geraeusche: true };
 
 // Ohne Stimme gibt es keine Aufnahme, aus der die App die Zeiten lesen kann. Darum bekommt jeder Satz so viel Zeit, wie man zum Mitlesen braucht.
 export const STUMM_RATE = 8000;

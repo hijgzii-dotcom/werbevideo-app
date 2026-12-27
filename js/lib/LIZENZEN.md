@@ -6,6 +6,7 @@
 | onnxruntime-web 1.18.0 | Stimme berechnen | MIT | https://github.com/microsoft/onnxruntime |
 | piper_phonemize | Text in Laute | MIT, enthält espeak-ng (GPL-3.0-or-later) | https://github.com/rhasspy/piper-phonemize, https://github.com/espeak-ng/espeak-ng |
 | three.js 0.188.0 (nur die benutzten Teile, mit esbuild zu `three-auswahl-2.min.mjs` gebündelt) | 3D-Bühne, Ich-Sicht und Comic | MIT | https://github.com/mrdoob/three.js |
+| Musik in `musik1/` (71 Stücke, einzeln in `musik1/QUELLEN.md`) | Hintergrundmusik | CC BY 4.0 (Kevin MacLeod), CC0, eigene | https://incompetech.com/ |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
 | Anton (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/googlefonts/AntonFont |

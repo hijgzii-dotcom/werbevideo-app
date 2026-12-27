@@ -227,7 +227,8 @@ ${szenen.map((s, nr) => `${nr}. ${ART[s.stimme] || 'S'}: ${s.text.replace(/\*/g,
 
 Zu jeder Zeile gehört noch "ding": genau 1 Emoji für das Ding, Tier oder Essen, an das man bei dieser Zeile zuerst denkt. Kein Gesicht, keine Person.
 Schreib außerdem "beschreibung" (Text für den TikTok-Beitrag, 1 bis 2 Sätze${sprache === 'en' ? ', auf Englisch' : ''}, macht neugierig und verrät nicht alles${werbung ? ', kein Preis' : ''}) und 4 "hashtags", die zum Thema passen.
-Antworte exakt so, für jede Nummer: {"bilder":[{"nr":0,"stimme":"laut","bild":{"art":"figur","pose":"sitzt","ort":"wohnzimmer"},"ding":"🛋️"},{"nr":1,"stimme":"laut","bild":{"art":"icon","icon":"🚪","icons":[],"effekt":"stampft"},"ding":"🚪"}, ...],"beschreibung":"...","hashtags":["#...","#..."]}`;
+Wähle "stimmung", die Hintergrundmusik für das ganze Video, genau eins von: hart (Hoodtrap, Phonk), antrieb (Motivation), gross (wie im Kino), witzig, heimlich (neugierig), froh, klug (modern), spannend, grusel, wunder (zauberhaft), ruhig, traurig, retro (Videospiel), alt (früher), fest (nur Weihnachten).
+Antworte exakt so, für jede Nummer: {"bilder":[{"nr":0,"stimme":"laut","bild":{"art":"figur","pose":"sitzt","ort":"wohnzimmer"},"ding":"🛋️"},{"nr":1,"stimme":"laut","bild":{"art":"icon","icon":"🚪","icons":[],"effekt":"stampft"},"ding":"🚪"}, ...],"beschreibung":"...","hashtags":["#...","#..."],"stimmung":"heimlich"}`;
 
 // KIs setzen die Kurve gern irgendwo ein. Sie passt nur, wenn der Satz von mehr oder weniger spricht.
 const VERLAUF = /\b(more|less|fewer|grows?|growing|rises?|falls?|drops?|faster|slower|stronger|weaker|better|worse|increas\w*|higher|lower|mehr|weniger|wächst|steigt|sinkt|fällt|schneller|langsamer|stärker|schwächer|besser|schlechter|höher|niedriger)(?!\p{L})/iu;
@@ -314,7 +315,7 @@ export async function waehleBilder(frage, szenen, sprache, werbung, melde) {
     const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b]));
     szenen = szenen.map((s, nr) => { const b = je.get(nr); return b?.bild && s.stimme !== 'frage' ? saubererBeat({ text: s.text, stimme: s.stimme === 'jammern' || b.stimme === 'frage' || b.stimme === 'jammern' ? s.stimme : b.stimme, bild: b.bild.art === 'kurve' && !VERLAUF.test(s.text) ? { art: 'figur', pose: 'zeigt' } : b.bild }) : s; });
   } catch (e) { melde(`Bildauswahl übersprungen: ${e.message}`); }
-  return { szenen: mitDingen(schlauereBilder(szenen, sprache), new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b?.ding]))), beschreibung: extra.beschreibung, hashtags: extra.hashtags };
+  return { szenen: mitDingen(schlauereBilder(szenen, sprache), new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b?.ding]))), beschreibung: extra.beschreibung, hashtags: extra.hashtags, stimmung: String(extra.stimmung || '').toLowerCase().match(/[a-z]+/)?.[0] || '' };
 }
 
 // Gibt { szenen, beschreibung, hashtags, anbieter, modell, ohneGrund } zurück. Die Fakten prüft danach skript.js mit einer zweiten KI.

@@ -2,6 +2,7 @@
 // Alles bleibt auf dem Gerät. Was hier steht, geht nur an die KI, die ohnehin den Text schreibt.
 import { stichworte } from './stellen.js';
 import { wuensche, stilNeigung } from './gedaechtnis.js';
+import { hauptStimmung } from './musikliste.js';
 
 const ORT = 'wva.geschmack', LEER = { gut: [], schlecht: [], geaendert: [] };
 export const ladeGeschmack = () => { try { return { ...LEER, ...JSON.parse(localStorage.getItem(ORT) || '{}') }; } catch { return { ...LEER }; } };
@@ -17,13 +18,14 @@ export const GRUENDE = {
   lang: ['Zu lang', 'Es war zu lang. Nimm die kleinste erlaubte Zahl an Zeilen und lass jede Wiederholung weg.'],
   bilder: ['Bilder passen nicht', ''],
   effekte: ['Zu viele Effekte', ''],
+  musik: ['Musik passt nicht', ''],
 };
 const BUCHSTABE = { frage: 'Z', jammern: 'G' }, kennung = s => `${s.sprache}|${s.thema}`;
 const zeilenVon = s => s.szenen.filter(x => x.text).map(x => [BUCHSTABE[x.stimme] || 'S', x.text.replace(/\s+/g, ' ').trim()]);
 
 // Ein Video hat immer nur ein Urteil. Wer umentscheidet, ersetzt das alte.
 export function merkeUrteil(skript, gut, gruende = []) {
-  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache, stil: skript.stil, effekte: [...new Set((skript.effekte?.liste || []).filter(Boolean))] };
+  const g = ladeGeschmack(), id = kennung(skript), weg = l => l.filter(x => x.id !== id), eintrag = { id, thema: skript.thema, sprache: skript.sprache, stil: skript.stil, musik: skript.musik?.id, effekte: [...new Set((skript.effekte?.liste || []).filter(Boolean))] };
   return sichere({ ...g,
     gut: gut ? [{ ...eintrag, werbung: !!skript.werbung, zeilen: zeilenVon(skript) }, ...weg(g.gut)].slice(0, 12) : weg(g.gut),
     schlecht: gut ? weg(g.schlecht) : [{ ...eintrag, gruende: gruende.filter(x => GRUENDE[x]) }, ...weg(g.schlecht)].slice(0, 12) });
@@ -54,6 +56,11 @@ const letzteKritik = () => { const z = {}; for (const s of ladeGeschmack().schle
 export function effektUrteil() {
   const g = ladeGeschmack(), arten = {}, plus = (l, n) => { for (const x of l) for (const e of x.effekte || []) arten[e] = Math.max(-0.9, Math.min(0.9, (arten[e] || 0) + n)); };
   const klage = g.schlecht.slice(0, 4).filter(x => x.gruende.includes('effekte')); plus(g.gut.slice(0, 6), 0.2); plus(klage, -0.45); return { arten, zuViel: klage.length > 0 };
+}
+// Lob für ein Video macht seine Musik etwas wahrscheinlicher. „Musik passt nicht“ sperrt das Stück fast und bremst die ganze Stimmung ein wenig.
+export function musikUrteil() {
+  const g = ladeGeschmack(), stueck = {}, art = {}, plus = (id, a, b) => { if (!id) return; stueck[id] = (stueck[id] || 0) + a; const s = hauptStimmung(id); art[s] = Math.max(-0.9, Math.min(0.6, (art[s] || 0) + b)); };
+  for (const x of g.gut.slice(0, 8)) plus(x.musik, 0.3, 0.12); for (const x of g.schlecht) if (x.gruende.includes('musik')) plus(x.musik, -2.5, -0.3); return { stueck, art };
 }
 export const bilderGestoert = () => !!letzteKritik().bilder;
 // Der Bot lernt auch aus den Noten seines eigenen Chef-Prüfers: Was in den letzten Videos immer wieder schwach war, steht beim nächsten im Auftrag.

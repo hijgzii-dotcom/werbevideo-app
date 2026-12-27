@@ -308,5 +308,5 @@ export async function schreibeArt(einstellungen, art, thema, sprache, melde) {
   if (kern) merkeKern(kern.id);
   let chef = null; ({ szenen, chef } = await chefPruefung({ szenen, thema: thema || e.titel || ARTEN[art].split(' (')[0], sprache, art, mindestens: 9, frage: text => frage(text, { temperatur: 0.2, nichtModell: e.modell, start: 1 }), neueBilder: s => s }, melde));
   const b = await waehleBilder(frage, szenen, sprache, false, melde); szenen = strenger(b.szenen, sprache).map(s => ({ ...s, ...(kern?.ort && s.bild ? { bild: { ...s.bild, ort: kern.ort } } : {}), warnung: [] }));
-  return { thema: thema || e.titel || ARTEN[art].split(' (')[0], art, sprache, stil: 'power', szenen, geprueft: true, ...(chef ? { chef } : {}), erfunden: geschichte, beschreibung: b.beschreibung, hashtags: b.hashtags, quellen: [], anbieter: e.anbieter, modell: e.modell };
+  return { thema: thema || e.titel || ARTEN[art].split(' (')[0], art, sprache, stil: 'power', szenen, geprueft: true, ...(chef ? { chef } : {}), erfunden: geschichte, beschreibung: b.beschreibung, hashtags: b.hashtags, ...(b.stimmung ? { stimmung: b.stimmung } : {}), quellen: [], anbieter: e.anbieter, modell: e.modell };
 }

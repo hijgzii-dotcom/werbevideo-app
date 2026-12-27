@@ -46,6 +46,7 @@ async function sende(text) {
     t.textContent = r.text;
     for (const i of r.ideen || []) b.append(knopf('neu idee', i.zahl || i.punkte ? `${i.thema} (${i.punkte} Punkte)` : i.thema, () => aktionen.video?.({ tun: 'video', thema: i.thema, art: 'erklaerung' })));
     if (r.tun?.sofort && r.tun.tun === 'stil') { aktionen.stil?.(r.tun.stil); }
+    if (r.tun?.sofort && r.tun.tun === 'musik') { aktionen.musik?.(r.tun); }
     tuKnopf(r.tun, b);
     if (r.gemerkt.length) b.append(el('p', 'gemerkt', `Gemerkt: ${r.gemerkt.map(f => `${G.ARTEN_GEDAECHTNIS[f.art]}: ${faktText(f)}`).join(' · ')}`));
     if (VON[r.von]) b.append(el('p', 'von', VON[r.von]));
@@ -72,7 +73,7 @@ async function ladeLokal() {
   zeigeLokal();
 }
 
-// aktionen: { video(tun), themen(), allein(), stil(name) } aus app.js
+// aktionen: { video(tun), themen(), allein(), stil(name), musik({ wahl, name }) } aus app.js
 export function starteGespraech(a) {
   aktionen = a; zeigeStarter(); zeigeAlles(); zeigeGedaechtnis(); zeigeLokal();
   $('#gForm').addEventListener('submit', e => { e.preventDefault(); if (laeuft) laeuft.abort(); else sende($('#gText').value); });

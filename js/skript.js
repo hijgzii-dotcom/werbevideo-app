@@ -594,7 +594,7 @@ async function schreibeUndPruefe(einstellungen, { auftrag, thema, idee, hook, su
   szenen = szenen.map((s, i) => ({ ...s, warnung: unbelegt(s, quelltext), ...(power ? {} : { typ: i === 0 && s.typ === 'bild' ? 'hook' : s.typ }) }));
   return {
     thema, sprache, szenen, geprueft, ...(chef ? { chef } : {}), ...(power ? { stil: 'power' } : {}), ...(r.ohneGrund ? { ohneGrund: true } : {}),
-    beschreibung: kurz(r.beschreibung, 300) || thema,
+    ...(r.stimmung ? { stimmung: r.stimmung } : {}), beschreibung: kurz(r.beschreibung, 300) || thema,
     hashtags: sauberHashtags([r.hashtags].flat().some(Boolean) ? r.hashtags : suchworte(suchbegriff || thema).toLowerCase().split(' ').slice(0, 3).concat(sprache === 'en' ? 'facts' : 'wissen')), // manchmal vergisst die KI sie
     quellen: quellen.map(q => ({ titel: q.titel, url: q.url })),
     woerter: szenen.reduce((n, s) => n + s.text.split(/\s+/).length, 0), ziel: WOERTER_ZIEL,
