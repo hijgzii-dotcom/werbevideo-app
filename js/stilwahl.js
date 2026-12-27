@@ -28,6 +28,7 @@ const verlauf = () => { try { const v = JSON.parse(localStorage.getItem(MERK)); 
 export function waehleStil(skript, zufall = Math.random) {
   const { videoStil } = ladeEinstellungen(); if (passendeStile(skript).includes(videoStil)) return videoStil;
   const zuletzt = verlauf(), art = ZUR_ART[skript.art] ? skript.art : 'frei', eigene = ZUR_ART[art], moeglich = passendeStile(skript).filter(s => (skript.art === 'film' || !istFilm(s)) && s !== (skript.art === 'film' ? zuletzt.find(istFilm) : zuletzt[0])), text = `${skript.thema} ${skript.szenen.map(s => s.text).join(' ')}`.replace(/\*/g, '');
+  if (skript.art === 'film' && GRUSEL.test(text)) return 'film-dunkel'; // Grusel sieht im Hellen lächerlich aus
   const punkte = s => { const alt = zuletzt.indexOf(s); return stilBonus(s) + zufall() * 1.6 + (alt < 0 ? 1.5 : alt * 0.45) + PASST.reduce((n, [wort, stile]) => n + (stile.includes(s) ? (wort.test(skript.thema) ? 1 : wort.test(text) ? 0.35 : 0) : 0), 0) + (s === 'film-dunkel' ? (GRUSEL.test(text) ? 4 : -4) : 0) + (eigene.includes(s) ? (art === 'frei' ? 0.7 : 2.6) : ['strich', 'farbrausch', 'schritte'].includes(s) ? -0.8 : 0); };
   const neu = moeglich.map(s => [punkte(s), s]).sort((a, b) => b[0] - a[0])[0][1];
   try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 12))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ }

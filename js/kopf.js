@@ -69,7 +69,7 @@ export function lesMusikWunsch(t) {
   return art ? setze(`art:${art}`, `Ab jetzt nehme ich nur noch Musik aus „${STIMMUNGEN[art]}“. Schreib „Wähl die Musik wieder selbst“, wenn du Abwechslung willst.`) : null;
 }
 
-const WUNSCH_VIDEO = G.de(/\b(mach\w*|bau\w*|erstell\w*|schreib\w*|dreh\w*|will|möchte|brauche|hätte gern\w*|noch)\b.*\b(video|clip|geschichte|rede|erklärvideo|motivationsrede)\b|^\s*(neues )?(erklär)?video\s+(über|zu|zum)\b/i);
+const WUNSCH_VIDEO = G.de(/\b(mach\w*|bau\w*|erstell\w*|schreib\w*|dreh\w*|will|möchte|brauche|hätte gern\w*|noch)\b.*\b(video|clip|zeichentrick\w*|cartoon|geschichte|rede|erklärvideo|motivationsrede)\b|^\s*(neues )?(erklär)?video\s+(über|zu|zum)\b/i);
 // „… mit dem Song SON6FORMYD34TH“, „… mit Phonk“ am Ende eines Videowunsches
 const MIT_SONG = G.de(/[,;]?\s*\b(?:und\s+)?(?:mit|benutze?|nimm|zu)\s+(?:de[mnr]\s+|das\s+)?(?:song|lied|sound|beat|musik)\s*:?\s+(?:von\s+)?[„“"”']?([^„“"”']{2,80}?)[„“"”']?(?:\s+als (?:musik|song|lied))?[.!\s]*$/i);
 export function lesVideoWunsch(t) {
