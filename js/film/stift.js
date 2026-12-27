@@ -38,13 +38,14 @@ export function stift(g, look) {
     g, look,
     // Fläche mit Rand. dicke = Vielfaches der normalen Linie, 0 = ohne Rand; schatten = Seite [x, y, breite, höhe], die dunkler wird
     form(p, farbe, dicke = 1, schatten = null, staerke = 1) {
-      if (farbe) { g.fillStyle = farbe; g.fill(p); }
+      if (look.papier && farbe && dicke) { g.save(); g.shadowColor = 'rgba(28,14,34,.5)'; g.shadowBlur = 11; g.shadowOffsetX = 4; g.shadowOffsetY = 8; g.fillStyle = farbe; g.fill(p); g.restore(); if (dicke >= 0.6) { g.strokeStyle = ton(farbe, 0.34); g.lineWidth = 2.6; g.stroke(p); } dicke = 0; } // ausgeschnitten: Schatten und heller Schnittrand statt Linie
+      else if (farbe) { g.fillStyle = farbe; g.fill(p); }
       if (schatten && look.schatten) { const [x, y, b, h] = schatten; g.save(); g.clip(p); const v = g.createLinearGradient(x, y, x + b, y + h * 0.35); v.addColorStop(0, `rgba(255,255,255,${0.16 * look.schatten * staerke})`); v.addColorStop(0.45, 'rgba(255,255,255,0)'); v.addColorStop(0.55, 'rgba(20,10,40,0)'); v.addColorStop(1, `rgba(20,10,40,${0.3 * look.schatten * staerke})`); g.fillStyle = v; g.fillRect(x - 30, y - 30, b + 60, h + 60); g.restore(); }
       if (dicke) { g.strokeStyle = F; g.lineWidth = L * dicke; g.stroke(p); }
     },
     strich(p, dicke = 1, farbe = F) { g.strokeStyle = farbe; g.lineWidth = L * dicke; g.stroke(p); },
     // Schlauch: Arm, Bein, Rohr. Erst die dunkle Linie, dann die Farbe darüber
-    schlauch(p, breite, farbe) { g.strokeStyle = F; g.lineWidth = breite + L * 2; g.stroke(p); g.strokeStyle = farbe; g.lineWidth = breite; g.stroke(p); },
+    schlauch(p, breite, farbe) { if (look.papier) { g.save(); g.shadowColor = 'rgba(28,14,34,.45)'; g.shadowBlur = 9; g.shadowOffsetX = 3; g.shadowOffsetY = 7; g.strokeStyle = farbe; g.lineWidth = breite + 3; g.stroke(p); g.restore(); return; } g.strokeStyle = F; g.lineWidth = breite + L * 2; g.stroke(p); g.strokeStyle = farbe; g.lineWidth = breite; g.stroke(p); },
     boden(x, y, b, a = 0.26) { g.fillStyle = `rgba(10,6,24,${a})`; g.beginPath(); g.ellipse(x, y, b, b * 0.17, 0, 0, 7); g.fill(); },
     in(p, fn) { g.save(); g.clip(p); fn(); g.restore(); },
     bei(x, y, gr, fn, dreh = 0) { g.save(); g.translate(x, y); if (dreh) g.rotate(dreh); g.scale(Array.isArray(gr) ? gr[0] : gr, Array.isArray(gr) ? gr[1] : gr); fn(); g.restore(); },

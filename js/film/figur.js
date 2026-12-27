@@ -196,7 +196,7 @@ function kleidung(s, f, st, br) {
     else if (art === 'warnweste') { s.strich(linie([0, o], [0, unten]), 0.7); for (const y of [o + 84, o + 132]) { g.fillStyle = '#f4f4ea'; g.fillRect(-120, y, 240, 18); } }
     else { s.strich(pfad(q => { q.moveTo(-32, o); q.quadraticCurveTo(0, o + 28, 32, o); }), 0.8); if (f.motiv === 'herz') s.form(herzPfad(0, o + 92, 22), zwei, 0.6); else if (f.motiv === 'balken') s.form(eck(-34, o + 74, 68, 32, 6), zwei, 0.7); }
   });
-  s.strich(p, 1);
+  if (!s.look.papier) s.strich(p, 1);
 }
 
 // ---------- Ganze Figur. st: { pose, gefuehl, dreh -1..1, blick, redet, t, u, sitzt, ruecken, ding(s, x, y, größe, dreh) }

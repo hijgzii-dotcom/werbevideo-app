@@ -6,6 +6,7 @@ import { mensch } from './menschen.js';
 
 const ORT = new URL('../lib/echt1/', import.meta.url).href, BILDER = new URL('../lib/ding1/', import.meta.url).href;
 export const kern = e => String(e).replace(/\uFE0F/g, '');
+// Zeichen, die mit # beginnen, sind direkt der Name eines Modells: echte Menschen und Dinge ohne eigenes Emoji.
 let liste = null, geholt = new Map(); // Zeichen -> Rohdaten, bleiben auch dann, wenn der Zeichner neu startet
 export async function verzeichnis() { return (liste ||= await fetch(new URL('./liste.json', import.meta.url).href).then(r => (r.ok ? r.json() : {})).catch(() => ({}))); }
 
@@ -34,7 +35,7 @@ function relief(bild) {
 }
 export async function holeDinge(zeichen) { // Personen werden gebaut, nur 🧍 braucht ein Bild: seinen Umriss für „dein Körper besteht aus …“
   const v = await verzeichnis(); if (geholt.size > 90) geholt = new Map();
-  await Promise.all([...new Set(zeichen.map(e => (mensch(e) ? '🧍' : kern(e))))].filter(e => e && !geholt.has(e)).map(async e => { try { const roh = (v[e] && await lies(v[e])) || null; if (roh) return geholt.set(e, roh); const b = await holeBild(e, BILDER) || await holeBild(e); if (b) geholt.set(e, relief(b)); } catch (f) { console.warn('Ding fehlt', e, f.message); } }));
+  await Promise.all([...new Set(zeichen.map(e => (mensch(e) ? '🧍' : kern(e))))].filter(e => e && !geholt.has(e)).map(async e => { try { const roh = (e[0] === '#' ? await lies(e.slice(1)) : v[e] && await lies(v[e])) || null; if (roh || e[0] === '#') return roh && geholt.set(e, roh); const b = await holeBild(e, BILDER) || await holeBild(e); if (b) geholt.set(e, relief(b)); } catch (f) { console.warn('Ding fehlt', e, f.message); } }));
 }
 export const hatDing = e => !!mensch(e) || geholt.has(kern(e));
 export const rohVon = e => geholt.get(kern(e));

@@ -4,7 +4,7 @@ import { streu, flaeche } from '../film/stift.js';
 
 export const ART = { glatt: 0, bretter: 1, ziegel: 2, stein: 3, gras: 4, fliesen: 5, streifen: 6, putz: 7, wasser: 8, latten: 9, kacheln: 10, karo: 11, dach: 12, erde: 13, laub: 14, stoff: 15, quader: 16, rinde: 17, ringel: 18, punkte: 19, licht: 20 };
 const MUSTER = `
-uniform float uPixel, uStark, uZeit; varying vec2 vMu; varying float vArt;
+uniform float uPixel, uStark, uZeit, uKnete; varying vec3 vOrt; varying vec2 vMu; varying float vArt;
 float zu(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float rau(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(zu(i), zu(i + vec2(1, 0)), f.x), mix(zu(i + vec2(0, 1)), zu(i + vec2(1, 1)), f.x), f.y); }
 float fuge(vec2 q, vec2 g, float b){ vec2 a = min(q, g - q); return smoothstep(b * 0.35, b, min(a.x, a.y)); }
@@ -32,11 +32,14 @@ vec3 muster(vec3 c, vec2 m, float art, float fern){
   return c * mix(1.0, k * mix(0.5, 1.0, f), uStark);
 }`;
 
-export function stoffe(T, { pixel = 0, stark = 1 } = {}) {
-  const U = { uPixel: { value: pixel }, uStark: { value: stark }, uZeit: { value: 0 } };
+// Knete: Dellen und Fingerrillen, die alle paar Bilder ein wenig springen, dazu ein weicher Fettglanz
+const DELLEN = `if (uKnete > 0.5) { float schub = floor(uZeit * 6.0) * 0.013; vec3 q = vOrt; vec2 a = q.xy + q.zx * 0.71 + schub, b = q.zy * 1.13 + q.xz * 0.37 - schub; float hoehe = 0.030 * rau(a * 4.2) + 0.016 * rau(b * 9.0) + 0.0035 * rau(a * 34.0) + 0.0008 * sin((length(fract(b * 1.9) - 0.5) + 0.04 * rau(a * 7.0)) * 210.0) * smoothstep(0.80, 0.92, rau(b * 3.1 + 5.0)) * smoothstep(0.5, 0.25, length(fract(b * 1.9) - 0.5));
+  vec3 dx = dFdx(vViewPosition), dy = dFdy(vViewPosition); vec3 r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 zug = sign(det) * (dFdx(hoehe) * r1 + dFdy(hoehe) * r2); float weit = clamp(1.4 - length(vViewPosition) / 26.0, 0.0, 1.0); normal = normalize(abs(det) * normal + zug * 1.25 * weit); }`;
+export function stoffe(T, { pixel = 0, stark = 1, knete = 0 } = {}) {
+  const U = { uKnete: { value: knete }, uPixel: { value: pixel }, uStark: { value: stark }, uZeit: { value: 0 } };
   const um = m => { m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 mu; attribute float art; varying vec2 vMu; varying float vArt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMu = mu; vArt = art;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${MUSTER}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (vArt < 19.5) { float fern = clamp(1.0 - fwidth(vMu.x) * 30.0, 0.0, 1.0); if (vArt > 17.5 && vArt < 18.5) { diffuseColor.rgb = fract(vMu.y / 0.2) < 0.5 ? diffuseColor.rgb : vec3(0.05, 0.05, 0.09); } else if (vArt > 18.5) { vec2 z = fract(vMu / 0.16) - 0.5; diffuseColor.rgb = mix(vec3(0.95), diffuseColor.rgb, uPixel > 0.5 ? step(0.2, max(abs(z.x), abs(z.y))) : smoothstep(0.2, 0.25, length(z))); } else diffuseColor.rgb = muster(diffuseColor.rgb, vMu, vArt, fern); }`).replace('#include <opaque_fragment>', 'if (vArt > 19.5) outgoingLight = diffuseColor.rgb * (vArt - 18.6);\n#include <opaque_fragment>');
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 mu; attribute float art; varying vec2 vMu; varying float vArt; varying vec3 vOrt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMu = mu; vArt = art; vOrt = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${DELLEN}`).replace('#include <common>', `#include <common>\n${MUSTER}`).replace('#include <color_fragment>', `#include <color_fragment>\nif (vArt < 19.5) { float fern = clamp(1.0 - fwidth(vMu.x) * 30.0, 0.0, 1.0); if (vArt > 17.5 && vArt < 18.5) { diffuseColor.rgb = fract(vMu.y / 0.2) < 0.5 ? diffuseColor.rgb : vec3(0.05, 0.05, 0.09); } else if (vArt > 18.5) { vec2 z = fract(vMu / 0.16) - 0.5; diffuseColor.rgb = mix(vec3(0.95), diffuseColor.rgb, uPixel > 0.5 ? step(0.2, max(abs(z.x), abs(z.y))) : smoothstep(0.2, 0.25, length(z))); } else diffuseColor.rgb = muster(diffuseColor.rgb, vMu, vArt, fern); }`).replace('#include <opaque_fragment>', 'if (uKnete > 0.5 && vArt < 19.5) { float hell = dot(outgoingLight, vec3(0.33)); outgoingLight += (0.05 + 0.5 * min(hell, 0.6)) * vec3(1.0, 0.97, 0.92) * (0.55 * pow(max(dot(normal, vec3(-0.33, 0.58, 0.745)), 0.0), 26.0) + 0.16 * pow(1.0 - abs(normal.z), 3.0)); }\nif (vArt > 19.5) outgoingLight = diffuseColor.rgb * (vArt - 18.6);\n#include <opaque_fragment>');
   }; return m; };
   return { U, fest: um(new T.MeshLambertMaterial({ vertexColors: true })), durch: um(new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.38, depthWrite: false })) };
 }
@@ -51,12 +54,12 @@ export function bau(T, stil) {
   const F = (f, k = 1) => { const c = farbe(f), j = k * (1 + (streu(++zahl * 1.7) - 0.5) * (stil === 'lowpoly' ? 0.05 : 0.03)); return [c[0] * j, c[1] * j, c[2] * j]; };
   const nummer = a => (typeof a === 'number' ? a : ART[a] ?? 0), dreht = (x, y, z, r, fn) => { if (r) B.bei(x, y, z, r, () => fn(0, 0, 0)); else fn(x, y, z); };
   const B = {
-    T, stil, lampen: [], bilder: [], wuerfel: stil === 'wuerfel', eckig: stil === 'lowpoly',
+    T, stil, lampen: [], bilder: [], wuerfel: stil === 'wuerfel', eckig: stil === 'lowpoly', knete: stil === 'knete',
     // Alles in fn wird verschoben, gedreht (rx, ry, rz) und vergrößert
     bei(x, y, z, r, fn, k = 1) { const w = Array.isArray(r) ? r : [0, r || 0, 0]; stapel.push(oben().clone().multiply(new T.Matrix4().compose(P.set(x, y, z), Q.setFromEuler(E.set(...w)), S.setScalar(k)))); fn(); stapel.pop(); return B; },
     // Kiste: Mitte x, Unterkante y, Mitte z. rund = gerundete Kanten, oben = [Breite, Tiefe] oben im Verhältnis zu unten
     kiste(x, y, z, b, h, d, f, { art = 0, dreh, rund = 0, oben: o, k = 1 } = {}) {
-      const c = F(f, k), a = nummer(art); if (stil === 'wuerfel') rund = 0;
+      const c = F(f, k), a = nummer(art); if (stil === 'wuerfel') rund = 0; if (stil === 'knete' && Math.max(b, h, d) < 6 && Math.min(b, h, d) > 0.015) rund = Math.max(rund, Math.min(0.16, Math.min(b, h, d) * 0.42));
       dreht(x, y, z, dreh, (X, Y, Z) => {
         const [B2, D2] = [b / 2, d / 2], s = o || [1, 1], ort = (qx, qy, qz) => { const p = qy / h, sx = 1 + (s[0] - 1) * p, sz = 1 + (s[1] - 1) * p; return [X + qx * sx, Y + qy, Z + qz * sz]; };
         if (!rund) { const e8 = (i, j, l) => ort(i * B2, j * h, l * D2), u = (p, q) => [p, q]; const A = [e8(-1, 0, 1), e8(1, 0, 1), e8(1, 1, 1), e8(-1, 1, 1), e8(-1, 0, -1), e8(1, 0, -1), e8(1, 1, -1), e8(-1, 1, -1)];
@@ -70,7 +73,7 @@ export function bau(T, stil) {
     // Zylinder oder Kegelstumpf: r unten, r2 oben
     zyl(x, y, z, r, h, f, { r2 = r, art = 0, dreh, seg, k = 1, offen } = {}) {
       if (stil === 'wuerfel') return B.kiste(x, y, z, r * 1.8, h, r * 1.8, f, { art, dreh, k, oben: r2 < r * 0.5 ? [Math.max(0.12, r2 / r), Math.max(0.12, r2 / r)] : null });
-      const c = F(f, k), a = nummer(art), n = seg || (stil === 'lowpoly' ? 8 : 20), glatt = n > 10;
+      const c = F(f, k), a = nummer(art), n = stil === 'knete' ? Math.max(18, seg || 0) : seg || (stil === 'lowpoly' ? 8 : 20), glatt = n > 10;
       dreht(x, y, z, dreh, (X, Y, Z) => { const steig = (r - r2) / h; for (let i = 0; i < n; i++) { const w = [i, i + 1].map(j => j / n * Math.PI * 2 + (n < 10 ? Math.PI / n : 0)), [s0, s1] = w.map(Math.sin), [c0, c1] = w.map(Math.cos), A = [X + s0 * r, Y, Z + c0 * r], D = [X + s1 * r, Y, Z + c1 * r], G = [X + s1 * r2, Y + h, Z + c1 * r2], H = [X + s0 * r2, Y + h, Z + c0 * r2], u0 = w[0] * r, u1 = w[1] * r;
         if (glatt) { const l = Math.hypot(1, steig), n0 = [s0 / l, steig / l, c0 / l], n1 = [s1 / l, steig / l, c1 / l]; for (const [q, m, u, v] of [[A, n0, u0, 0], [D, n1, u1, 0], [G, n1, u1, h], [A, n0, u0, 0], [G, n1, u1, h], [H, n0, u0, h]]) ecke(...q, ...m, u, v, c, a); } else vier(A, D, G, H, c, a, [[u0, 0], [u1, 0], [u1, h], [u0, h]]);
         if (!offen) { if (r2 > 0.001) drei([X, Y + h, Z], H, G, c, a, [[0, 0], [s0 * r2, c0 * r2], [s1 * r2, c1 * r2]]); drei([X, Y, Z], D, A, c, a, [[0, 0], [s1 * r, c1 * r], [s0 * r, c0 * r]]); } } }); return B;
@@ -78,7 +81,7 @@ export function bau(T, stil) {
     // Kugel oder Ei, Mitte bei x, y, z. von/bis = Winkel von oben (0 bis PI), vorn = Öffnung nach vorn in Bogenmaß
     kugel(x, y, z, r, f, { art = 0, sx = 1, sy = 1, sz = 1, seg, von = 0, bis = Math.PI, dreh, k = 1, vorn = 0, beule = 0 } = {}) {
       if (stil === 'wuerfel') return B.kiste(x, y - r * sy * 0.9, z, r * 1.75 * sx, r * 1.8 * sy, r * 1.75 * sz, f, { art, dreh, k });
-      const c = F(f, k), a = nummer(art), nb = seg || (stil === 'lowpoly' ? 10 : 22), nh = Math.max(3, Math.round(nb * 0.6 * (bis - von) / Math.PI)), glatt = nb > 14;
+      const c = F(f, k), a = nummer(art), nb = stil === 'knete' ? Math.max(18, seg || 0) : seg || (stil === 'lowpoly' ? 10 : 22), nh = Math.max(3, Math.round(nb * 0.6 * (bis - von) / Math.PI)), glatt = nb > 14;
       dreht(x, y, z, dreh, (X, Y, Z) => { const q = (i, j) => { const w = vorn / 2 + i / nb * (Math.PI * 2 - vorn), h = von + j / nh * (bis - von), kb = 1 + beule * (streu(i % nb * 3.1 + j * 7.7) - 0.5); return [Math.sin(h) * Math.sin(w) * kb, Math.cos(h) * kb, Math.sin(h) * Math.cos(w) * kb]; }, o = v => [X + v[0] * r * sx, Y + v[1] * r * sy, Z + v[2] * r * sz], nn = v => { const m = [v[0] / sx, v[1] / sy, v[2] / sz], l = Math.hypot(...m) || 1; return m.map(w => w / l); };
         for (let j = 0; j < nh; j++) for (let i = 0; i < nb; i++) { const v = [q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j)]; if (glatt) for (const w of [0, 1, 2, 0, 2, 3]) ecke(...o(v[w]), ...nn(v[w]), v[w][0] * r * 2, v[w][1] * r, c, a); else { const p = v.map(o); if (j || von > 0) drei(p[0], p[2], p[3], c, a); if (j < nh - 1 || bis < 3.1) drei(p[0], p[1], p[2], c, a); } } }); return B;
     },

@@ -11,6 +11,7 @@ import { werkstatt } from './ding.js';
 import { studio, podest, umgebung, ortFuer, STANDPLATZ } from './buehnen.js';
 import { holeDinge, hatDing, kern } from './modell.js';
 import { mensch, person, haltungFuer } from './menschen.js';
+import { besser, menschModell, taeter, istPerson, istKopf } from './worte.js';
 
 const W = 1080, H = 1920, PI = Math.PI, FOV = 30, LOOK = { welt: 'echt', linie: 6, linienFarbe: '#17141c', schrift: 'WvaFilm', dicke: 900, gross: 88, betont: '#ffd83a', rand: 22, woerter: 3, hoehe: 1420, vignette: 0.16 };
 const LAGEN = ['#35b6e6', '#ffd9a0', '#ffc02e', '#f59ad0', '#8be06a', '#b59cff'];
@@ -25,6 +26,7 @@ const TATEN = [
 ];
 export const tatVon = satz => TATEN.find(([, r]) => r.test(satz))?.[0] || '';
 const EFFEKT = { '💥': 'splitter', '🔥': 'feuer', '⚡': 'funken', '✨': 'funken', '🌟': 'funken', '💫': 'funken', '💧': 'tropfen', '💦': 'tropfen', '🌧': 'tropfen', '❄': 'flocke', '💨': 'wolke', '🌬': 'wolke', '☁': 'wolke', '🎉': 'funken' };
+const INNEN = /^(#(anatomical|human|realistic)|\u{1F9CD}|[\u{1F330}-\u{1F37F}\u{1F950}-\u{1F96F}\u{1F9C0}-\u{1F9CB}\u{1FAD0}-\u{1FADB}]|[🌍🌎🌏🌑🌕🪐☄🌋🌳🌲🌴🌵🥚🪨🔋💊🦴🧠🫀🫁👁🌡])/u;
 const HAND = /^(👍|👎|👋|✋|🖐|👏|🙌|🤝|👉|👆|👇|☝|🫶|👌|✌|💬|💭|❓|❗|✅|❌|⚠)/u; // sagt allein nichts, ein Ding ist besser
 
 // ---------- Schichten: „90 % water, 5 % lactose“ steht im Satz, sonst zählt die Zahl der Szene
@@ -37,10 +39,12 @@ function schichtenVon(s) {
 }
 
 export function gestalteEcht(plan) {
-  ansichten(plan); const sz = plan.szenen, saat = plan.saat, schuesse = [], F = {}; let haupt = sz.flatMap(s => s.zeichen).find(e => !HAND.test(e) && !EFFEKT[kern(e)]) || sz.flatMap(s => s.zeichen)[0] || '📦', welt = 0, eintritt = saat;
+  ansichten(plan); const sz = plan.szenen, saat = plan.saat, schuesse = [], F = {}; let haupt = sz.flatMap(s => s.zeichen).find(e => !HAND.test(e) && !EFFEKT[kern(e)]) || sz.flatMap(s => s.zeichen)[0] || '📦', welt = 0, eintritt = saat, zuletzt = -9;
   sz.forEach((s, i) => {
-    const alle = verschiedene(s.zeichen).filter(e => kern(e) !== '📅' || s.bild?.icon === e || /\b(calendar|days|weeks?|months?|years?|date|kalender|tagen?|wochen?|monaten?|jahren?|datum)\b/i.test(s.satz)), ohne = alle.filter(e => !EFFEKT[kern(e)]), dinge = ohne.filter(e => !HAND.test(e)).filter((e, k, l) => !mensch(e) || l.findIndex(x => mensch(x)?.wer === mensch(e).wer) === k); s.fx = alle.map(e => EFFEKT[kern(e)]).find(Boolean) || ''; s.dinge = (dinge.length ? dinge : ohne.length ? ohne : [haupt]).slice(0, 3); /* nur ein Knall oder Feuer: das passiert mit dem Ding von eben */
+    const alle = verschiedene(besser(s.zeichen, s)).filter(e => kern(e) !== '📅' || s.bild?.icon === e || /\b(calendar|days|weeks?|months?|years?|date|kalender|tagen?|wochen?|monaten?|jahren?|datum)\b/i.test(s.satz)), ohne = alle.filter(e => !EFFEKT[kern(e)]), dinge = ohne.filter(e => !HAND.test(e)).filter((e, k, l) => !mensch(e) || l.findIndex(x => mensch(x)?.wer === mensch(e).wer) === k); s.fx = alle.map(e => EFFEKT[kern(e)]).find(Boolean) || ''; s.dinge = (dinge.length ? dinge : ohne.length ? ohne : [haupt]).slice(0, 3); /* nur ein Knall oder Feuer: das passiert mit dem Ding von eben */
     if (s.ansicht === 'zahl' && !Number.isFinite(+s.bild?.wert)) s.ansicht = 'ding'; s.schichten = schichtenVon(s); s.tat = tatVon(s.satz); s.form = s.schichten ? 'anteil' : s.ansicht === 'kette' && (s.dinge.length < 2 || s.dinge.length < 3 && !['kette', 'tafeln', 'liste'].includes(s.bild?.art)) ? 'ding' : ['wort', 'ding'].includes(s.ansicht) ? 'ding' : s.ansicht; if (s.form === 'gegen' && s.dinge.length < 2) s.form = 'ding'; if (s.ansicht === 'wort') s.dinge = [haupt]; if (['ding', 'anteil', 'zahl'].includes(s.form) && s.dinge[0]) haupt = s.dinge[0];
+    s.statt = {}; if (!s.schichten) s.dinge = s.dinge.map(e => { const n = menschModell(e, s.satz, plan, s.dinge.length === 1 && s.form === 'ding'); if (n) s.statt[n] = e; return n || e; }); // echte Menschen, fehlt das Modell, springt die gebaute Figur ein
+    if (s.dinge.some(istPerson) || s.dinge.some(istKopf)) zuletzt = i; else if (s.form === 'ding' && !s.tat && i - zuletzt > 2) { const p = taeter(s.satz, plan); if (p) { s.dinge = [p, s.dinge[0]]; s.statt[p] = '🧍'; zuletzt = i; } }
     const o = s.form === 'ding' ? ortFuer(s.dinge[0]) : null, vor = sz[i - 1]; s.ort = o && (i === 0 || welt < 2 && vor?.ort !== 'studio' && vor?.ort === o || vor?.ort === 'studio' && i % 3 !== 1) && !['innen', 'halb'].includes(s.tat) ? o : 'studio'; welt = s.ort === 'studio' ? 0 : welt + 1; s.zeit = /\b(night|midnight|dark|evening|nachts?|dunkel\w*|mitternacht)\b/i.test(s.satz) ? 'nacht' : 'tag';
     s.neu = i === 0 || kern(vor.dinge[0]) !== kern(s.dinge[0]) || vor.ort !== s.ort; s.ein = s.tat === 'faellt' ? 0 : [0, 1, 2, 1][eintritt++ % 4]; s.gruppen = wortgruppen(s.woerter, LOOK.woerter); s.stufe = Math.min(0.75, (s.ende - s.start) * 0.62 / Math.max(1, s.dinge.length)); s.namen = namenZu(s, 3);
     // Schnitte: lange Szenen bekommen einen zweiten Blick, möglichst auf dem wichtigen Wort
@@ -51,7 +55,7 @@ export function gestalteEcht(plan) {
 }
 export const ladeSchriftEcht = ladeSchriftFilm;
 export async function ladeEcht(plan) {
-  await holeDinge(plan.szenen.flatMap(s => [...s.dinge, ...(s.wahlBild || [])].filter(Boolean))); for (const s of plan.szenen) { const d = s.dinge.filter(hatDing); s.dinge = d.length ? d : [plan.szenen.flatMap(x => x.dinge).find(hatDing) || '📦']; }
+  await holeDinge(plan.szenen.flatMap(s => [...s.dinge, ...(s.wahlBild || [])].filter(Boolean))); for (const s of plan.szenen) { const d = s.dinge.map(e => (hatDing(e) ? e : s.statt?.[e])).filter(e => e && hatDing(e)); s.dinge = d.length ? d : [plan.szenen.flatMap(x => x.dinge).find(hatDing) || '📦']; }
   await film3d.starte(plan, zeichneEcht, () => { const k = plan.schuesse.find(x => x.s.ort !== 'studio') || plan.schuesse[0]; return (k.start + k.ende) / 2; }, () => { plan.welt = {}; }); return {};
 }
 
@@ -65,12 +69,12 @@ const podestVon = (plan, o, i = 0) => { const w = plan.welt, k = `p${o.farben[4]
 
 // ---------- Ein Ding hinstellen. Gibt den Kasten zurück, den die Kamera zeigen soll.
 function stelle(plan, o, e, x, y, z, gross, { u = 9, neu, ein = 0, tat = '', k = -1, t = 0, dreh = 0.35, zweck = '', schichten, blass = 0, dauer = 2 } = {}) {
-  const wer = !schichten && mensch(e); if (wer) return stellePerson(plan, o, wer, x, y, z, gross, { u, neu, ein, tat, k, t, dreh }); const D = plan.welt.werk.ding(wer === false && mensch(e) ? '🧍' : e, zweck); if (!D) return null; const g = D.wurzel, m = gross / Math.max(D.hoch, D.breite * 0.86, D.tief * 0.6); let sx = m, sy = m, px = x, py = y, pz = z, ry = dreh + 0.3 * Math.sin(t * 0.55 + x), rx = 0, rz = 0; const q = klemm(k / 0.55), Z = {};
+  const wer = !schichten && mensch(e); if (wer) return stellePerson(plan, o, wer, x, y, z, gross, { u, neu, ein, tat, k, t, dreh }); const D = plan.welt.werk.ding(wer === false && mensch(e) ? '🧍' : e, zweck); if (!D) return null; if (istPerson(e)) gross *= 1.22; if ((istPerson(e) || istKopf(e)) && ['platzt', 'halb', 'schmilzt', 'innen'].includes(tat)) tat = ''; /* mit Menschen passiert so etwas nicht */ const g = D.wurzel, m = gross / Math.max(D.hoch, D.breite * 0.86, D.tief * 0.6); let sx = m, sy = m, px = x, py = y, pz = z, ry = dreh + 0.3 * Math.sin(t * 0.55 + x), rx = 0, rz = 0; const q = klemm(k / 0.55), Z = {};
   if (neu) { if (ein === 0) { const f = u / 0.32; if (f < 1) py += 2.2 * (1 - f * f) * gross; else { const h = Math.exp(-(u - 0.32) * 7) * Math.sin((u - 0.32) * 19); sy *= 1 - 0.2 * h; sx *= 1 + 0.13 * h; } } else if (ein === 1) { const f = feder(u / 0.45); sx *= Math.max(0.01, f); sy *= Math.max(0.01, f); ry += (1 - aus(u / 0.6)) * 5; } else { const f = aus(u / 0.45); px += (1 - f) * 2.6 * gross; rz = -(1 - f) * 0.7; } }
   switch (tat) {
     case 'platzt': if (k > 0) Z.platzt = 1.25 * aus(k / 1.1); else { const w = klemm(1 + k / 0.5); px += 0.015 * w * Math.sin(t * 70); sx *= 1 + 0.07 * w; } break;
     case 'halb': Z.schnitt = k > 0 ? feder(k / 0.5) : 0; if (k > 0) ry = 0.1; break; case 'schmilzt': { const p = sanft(k / 1.1); sy *= 1 - 0.72 * p; sx *= 1 + 0.42 * p; Z.hitze = 0.35 * klemm(1 + k) * (1 - 0.4 * p); break; }
-    case 'weg': Z.blass = klemm(k / 0.35); if (k > 0.35) { const p = klemm((k - 0.35) / 0.3); sx *= 1 - p; sy *= 1 - p; } break; case 'innen': Z.blass = klemm(k / 0.5); Z.schichten = { liste: (D.innen ||= [{ anteil: 0.62, farbe: LAGEN[0] }, { anteil: 0.18, farbe: LAGEN[2] }, { anteil: 0.12, farbe: LAGEN[3] }]), stand: klemm((k - 0.2) / 1.0) * 3 }; break;
+    case 'weg': Z.blass = klemm(k / 0.35); if (k > 0.35) { const p = klemm((k - 0.35) / 0.3); sx *= 1 - p; sy *= 1 - p; } break; case 'innen': if (!INNEN.test(kern(e))) { Z.blass = 0.8 * klemm(k / 0.5) * klemm((dauer * 0.9 - u) / 0.3); break; } /* Geräte und Möbel werden nur durchsichtig */ Z.blass = klemm(k / 0.5); Z.schichten = { liste: (D.innen ||= [{ anteil: 0.62, farbe: LAGEN[0] }, { anteil: 0.18, farbe: LAGEN[2] }, { anteil: 0.12, farbe: LAGEN[3] }]), stand: klemm((k - 0.2) / 1.0) * 3 }; break;
     case 'waechst': { const p = 0.62 + 0.5 * feder(k > 0 ? k / 0.6 : 0); sx *= p; sy *= p; break; } case 'schrumpft': { const p = 1 - 0.6 * (k > 0 ? feder(k / 0.5) : 0); sx *= p; sy *= p; break; } case 'zittert': { const w = 0.35 + 0.65 * klemm(k * 5 + 1); px += 0.018 * w * Math.sin(t * 61); rz += 0.05 * w * Math.sin(t * 53); break; }
     case 'heiss': Z.hitze = 0.25 + 0.55 * klemm(k / 0.8) * (0.85 + 0.15 * Math.sin(t * 9)); break; case 'kalt': Z.kaelte = klemm(0.2 + k / 0.8); px += 0.008 * Math.sin(t * 66) * q; break; case 'dreht': ry = dreh + (D.relief ? 0.55 * Math.sin(t * 5) : u * 3.6); break; case 'schwebt': py += (0.2 + 0.06 * Math.sin(t * 2.4)) * gross; rz += 0.07 * Math.sin(t * 1.7); break;
     case 'springt': { const f = (u % 0.62) / 0.62, h = 4 * f * (1 - f); py += 0.34 * h * gross; sy *= 1 - 0.14 * Math.exp(-((f < 0.5 ? f : 1 - f) * 12)); break; } case 'schwer': { const h = k > 0 ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; sy *= 1 - 0.18 * h; sx *= 1 + 0.12 * h; break; }
@@ -99,7 +103,7 @@ const FORM = {
   ding(plan, o, s, u, k, t, K) {
     const P = o.studio ? null : STANDPLATZ[s.ort] || (o.O.tisch ? [o.O.tisch[0], o.O.tisch[1] + 0.02, o.O.tisch[2] + 0.1, 0.6] : [0, 0, 1, 1]); let x = 0, y = 0, z = 0, gr = 0.92; if (P) [x, y, z, gr] = P; else { const p = podestVon(plan, o); o.podeste.add(p); y = p.userData.h; } if (s.ort === 'weltall') y += 0.05 * Math.sin(t * 1.3); const e = s.dinge[0], zwei = s.dinge[1], einzeln = !zwei || s.tat === 'halb' || s.tat === 'platzt';
     const D = stelle(plan, o, e, x - (einzeln ? 0 : 0.17 * gr), y, z, gr * (s.dinge.length > 1 && !einzeln ? 0.88 : 1), { u, neu: s.neu, ein: s.ein, tat: s.tat, k, t, dauer: s.ende - s.start }); if (!D) return { ziel: { x, y: y + 0.4, z, b: 1, h: 1 } }; let ziel = D;
-    if (!einzeln) { const N = stelle(plan, o, zwei, x + 0.44 * gr, y, z + 0.3 * gr, gr * 0.46, { u: u - 0.35, neu: true, ein: 1, t: t + 2, dreh: -0.3, zweck: 'neben' }); if (N) ziel = kasten(D, N); }
+    if (!einzeln) { const M2 = istPerson(zwei) && !istPerson(e) || /skeleton|figure|system/.test(zwei); /* ein Mensch neben einem Ding ist kein Zwerg */ const N = stelle(plan, o, zwei, x + (M2 ? 0.5 : 0.44) * gr, y, z + (M2 ? 0.05 : 0.3) * gr, gr * (M2 ? 0.74 : 0.46), { u: u - 0.35, neu: true, ein: 1, t: t + 2, dreh: -0.3, zweck: 'neben' }); if (N) ziel = kasten(D, N); }
     if (s.tat === 'viele') { const n = 9; for (let i = 0; i < n; i++) { const q = u - 0.25 - i * 0.09; if (q <= 0) continue; const a = i / n * 2 * PI + 0.3, r = (o.studio ? 1.25 : 1.1) * gr * (1 + 0.35 * (i % 2)); stelle(plan, o, e, x + Math.cos(a) * r, o.studio ? 0 : y > 0.5 ? y : 0, z - 0.35 * gr + Math.sin(a) * r * 0.7, gr * 0.62, { u: q, neu: true, ein: 0, t: t + i, dreh: a, zweck: `viel${i}` }); } ziel = { ...ziel, b: ziel.b * 1.7, h: ziel.h * 1.25 }; }
     if (s.tat === 'platzt') wirbel(plan, o, 'splitter', k, t, D); else if (s.fx && !(s.fx === 'feuer' && s.nein)) wirbel(plan, o, s.fx, s.fx === 'splitter' || s.fx === 'funken' ? k : u, t, D); else if (s.tat === 'kalt') wirbel(plan, o, 'flocke', u, t, D); return { ziel, haupt: D, frei: s.tat === 'platzt' ? 1.25 : 1 };
   },

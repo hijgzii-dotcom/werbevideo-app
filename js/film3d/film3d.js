@@ -20,7 +20,7 @@ const LICHT = {
   abend: { sonne: ['#ffb588', 2.5, [-9, 4.5, 4]], himmel: ['#c4b0e0', '#8a6a78', 1.6], nebel: ['#d08f8a', 20, 80], bild: ['#4a4a9a', '#c47aa0', '#ffb27a'] }, nacht: { sonne: ['#a8bcff', 1.9, [5, 9, 5]], himmel: ['#6f84e0', '#3a3868', 1.6], nebel: ['#1c2a5e', 16, 75], bild: ['#0a1238', '#16246a', '#2e4690'] }, regen: { sonne: ['#cfd8e4', 1.0, [-3, 9, 5]], himmel: ['#a8b8cc', '#6a6a70', 1.6], nebel: ['#8f9ca8', 14, 60], bild: ['#5c6a78', '#7f8d9a', '#9aa8b2'] },
 }, INNEN = { tag: { sonne: ['#fff0dc', 2.3, [-4, 7, 8]], himmel: ['#fff6ea', '#a88f78', 1.55] }, nacht: { sonne: ['#93a0ea', 0.9, [4, 7, 8]], himmel: ['#8a80c0', '#4f4060', 1.35] }, abend: { sonne: ['#ffc090', 1.7, [-6, 5, 8]], himmel: ['#d4b4c4', '#80646a', 1.4] } };
 INNEN.morgen = { sonne: ['#ffdcae', 2.4, [-6, 6, 8]], himmel: ['#fff0e0', '#a88870', 1.45] }; INNEN.regen = { sonne: ['#c8d2de', 1.3, [-4, 7, 8]], himmel: ['#c8d2e0', '#77716e', 1.45] };
-const DUNKLE = new Set(['keller', 'buehne', 'schloss', 'gefaengnis']), STILWERT = { klotz: { film: 1, licht: 1, ao: 1, glanz: 1, satt: 1.08 }, wuerfel: { film: 0.55, licht: 1.12, ao: 0.8, glanz: 0.8, satt: 1.0, hart: 1 }, lowpoly: { film: 0.2, licht: 0.86, ao: 0.35, glanz: 0.35, satt: 1.0, hell: 1.5 }, echt: { film: 0.35, licht: 0.95, ao: 0.9, glanz: 0.35, satt: 1.05, hell: 0.92 } };
+const DUNKLE = new Set(['keller', 'buehne', 'schloss', 'gefaengnis']), STILWERT = { klotz: { film: 1, licht: 1, ao: 1, glanz: 1, satt: 1.08 }, wuerfel: { film: 0.55, licht: 1.12, ao: 0.8, glanz: 0.8, satt: 1.0, hart: 1 }, lowpoly: { film: 0.2, licht: 0.86, ao: 0.35, glanz: 0.35, satt: 1.0, hell: 1.5 }, knete: { film: 0.7, licht: 1.0, ao: 1, glanz: 0.5, satt: 1.12, hell: 0.95 }, echt: { film: 0.35, licht: 0.95, ao: 0.9, glanz: 0.35, satt: 1.05, hell: 0.92 } };
 
 // ---------- Aufbau des Zeichners
 const VOLL = 'varying vec2 u; void main(){ u = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -44,7 +44,7 @@ function zeichner() {
   const linse = fov => { const y = Math.tan(fov / 2 * PI / 180); if (B.kam.fov !== fov) { B.kam.fov = fov; B.kam.updateProjectionMatrix(); } mAo.uniforms.f.value.set(y * W / H, y); return y; };
   return (B = { c, r, zeichne, linse, stoff: {}, kam: new T.PerspectiveCamera(FOV, W / H, nah, fern) });
 }
-const stoffVon = stil => (B.stoff[stil] ||= stoffe(T, { pixel: stil === 'wuerfel' ? 1 : 0, stark: stil === 'lowpoly' ? 0.28 : 1 }));
+const stoffVon = stil => (B.stoff[stil] ||= stoffe(T, { pixel: stil === 'wuerfel' ? 1 : 0, stark: stil === 'lowpoly' ? 0.28 : stil === 'knete' ? 0.5 : 1, knete: stil === 'knete' ? 1 : 0 }));
 
 // ---------- Himmel als große Kugel
 function himmelsbild(zeit, stil, raumlicht) {
@@ -103,7 +103,7 @@ function spiele(k, t, plan, ort) {
 const abstand = b => b / 2 / BREIT;
 function kamera(k, haupt, plan) {
   if (k.film.sturz) { const d = abstand(7.4); return { x: -1.1, y: 2.1, z: -2.2, d, az: 0.12, hoehe: 0.05 }; }
-  const nr = k.nr + plan.saat, seite = seiteVon(k, plan), blick = k.blick, st = k.stand, stil = plan.look.welt, kopfB = stil === 'lowpoly' ? 1.12 : 1, m = st.length ? (Math.min(...st.map(s => s.x)) + Math.max(...st.map(s => s.x))) / 2 : 0, br = st.length ? Math.max(...st.map(s => s.x)) - Math.min(...st.map(s => s.x)) : 0, innen = ORTE3D[k.film.ort]?.innen;
+  const nr = k.nr + plan.saat, seite = seiteVon(k, plan), blick = k.blick, st = k.stand, stil = plan.look.welt, kopfB = stil === 'lowpoly' ? 1.12 : stil === 'knete' ? 1.08 : 1, m = st.length ? (Math.min(...st.map(s => s.x)) + Math.max(...st.map(s => s.x))) / 2 : 0, br = st.length ? Math.max(...st.map(s => s.x)) - Math.min(...st.map(s => s.x)) : 0, innen = ORTE3D[k.film.ort]?.innen;
   const setze = (x, y, z, b, az, hoehe, tief = 0.2) => { const d = abstand(b); return { x, y: y - d * HOCH * tief, z, d, az, hoehe }; };
   if (k.bettkopf && (!haupt || blick !== 'zwei' && k.film.auf === k.film.imBett)) return blick === 'totale' ? setze(k.bettkopf[0] + 0.7, 1, k.bettkopf[2], 3, 0.2, 0.42, 0.1) : setze(k.bettkopf[0] + 0.15, 1, k.bettkopf[2], 1.7, 0.35, 0.5, 0.15); if (k.bettkopf && haupt) return setze((k.bettkopf[0] + haupt.x) / 2, 1.25, -0.3, Math.max(2.6, Math.abs(haupt.x - k.bettkopf[0]) + 1.7), -0.1, 0.2, 0.1);
   if (haupt && blick === 'leer') return setze(haupt.x * 0.8, haupt.kopfY, haupt.z, 2.9 * kopfB, seite, 0.04, -0.04); if (!haupt || blick === 'leer') return setze(0, innen ? 1.75 : 2.0, innen ? -2 : -3, innen ? 4 : 5.4, seite * 0.7, 0.03, 0); const y = haupt.kopfY, j = haupt, sieht = haupt.dreh + haupt.kopf * 0.5;
@@ -183,8 +183,8 @@ export function zeichneWelt(g, t, plan) {
 }
 export function notfalls(male, frisch) { male(); if (!B.r.getContext().isContextLost()) return; if (++verloren > 3) { B = null; throw new Error('3D-VERLOREN'); } B = null; frisch(); zeichner(); male(); if (B.r.getContext().isContextLost()) { B = null; throw new Error('3D-VERLOREN'); } }
 function maleWelt(g, t, plan) {
-  const sch = plan.schuesse; let nr = sch.findIndex(k => t < k.ende); if (nr < 0) nr = sch.length - 1; const k = sch[nr], v = sch[nr - 1], dauer = 0.24, p = (t - k.start) / dauer; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const sch = plan.schuesse; let nr = sch.findIndex(k => t < k.ende); if (nr < 0) nr = sch.length - 1; const k = sch[nr], v = sch[nr - 1], dauer = 0.24, p = (t - k.start) / dauer, echteZeit = t, stufen = plan.look.stufen; if (stufen) t = Math.max(k.start, Math.floor(t * stufen) / stufen); /* Knete wird Bild für Bild geschoben */ g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (v && k.wischt && p < 1 && nr % 2) { const klein = h => h.setTransform(0.5, 0, 0, 0.5, 0, 0); if (altFuer !== v) { alt ||= flaeche(W / 2, H / 2); const h = alt.getContext('2d'); klein(h); einstellung(h, v, v.ende - 0.01, plan); altFuer = v; } neu ||= flaeche(W / 2, H / 2); const h = neu.getContext('2d'), q = sanft(p), x = -W * q, tempo = 150 * Math.sin(PI * p); klein(h); einstellung(h, k, t, plan); for (let i = 0; i < 6; i++) { g.globalAlpha = 1 / (i + 1); const dx = (i / 5 - 0.5) * tempo; g.drawImage(alt, x + dx, 0, W + 2, H); g.drawImage(neu, x + W + dx, 0, W + 2, H); } g.globalAlpha = 1; } else einstellung(g, k, t, plan);
-  untertitel(g, stift(g, plan.look), k.s, t, plan.look);
+  untertitel(g, stift(g, plan.look), k.s, echteZeit, plan.look);
 }
 export { ton };

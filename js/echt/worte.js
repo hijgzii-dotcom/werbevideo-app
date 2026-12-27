@@ -1,0 +1,44 @@
+// Echte Menschen und Dinge ohne eigenes Emoji. Ein Zeichen, das mit # beginnt, ist direkt der Name eines Modells (siehe modell.js).
+import { WORTE, LEUTE } from './tabellen.js';
+import { mensch } from './menschen.js';
+import { dinge } from '../bildwoerter.js';
+
+const muster = l => new RegExp(`(?<![\\p{L}-])(${l.split(' ').map(w => w.replace(/-/g, '[ -]')).join('|')})(?![\\p{L}])`, 'iu');
+const TAFEL = WORTE.map(([name, en, de]) => ({ name, en: muster(en), de: muster(de) }));
+// Gleiches Wort, anderer Sinn: Handy und Gefängniszelle, Suchmaschine
+const FALSCH = [[/^human-cell/, /\b(cell ?phones?|prison|jail|batter\w*|solar)\b|gefängnis|solarzelle/i], [/^jet-engine/, /\bsearch engines?\b/i], [/^pair-of-human-hands/, /\b(watch|clock|uhr)\b/i], [/^anatomical-human-foot/, /\b(\d+|square|cubic|one|ten|hundred|thousand) (foot|feet)\b/i], [/^hair-follicle/, /\bhair (dryer|dresser|cut)\b/i], [/^data-center/, /\b(waiter|waitress|restaurant|food|kellner)\b/i], [/^closed-wooden/, /\btreasured?\b(?= (the|every))/i]];
+export function wortdinge(satz, sprache) { // alle Dinge im Satz, die es nur als Modell gibt, in der Reihenfolge des Satzes
+  const s = satz.replace(/\*/g, ''); return TAFEL.map(x => ({ name: x.name, m: s.match(x[sprache === 'de' ? 'de' : 'en']) })).filter(x => x.m && !FALSCH.some(([n, r]) => n.test(x.name) && r.test(s))).sort((a, b) => a.m.index - b.m.index).map(x => ({ zeichen: `#${x.name}`, wort: x.m[0], stelle: x.m.index }));
+}
+
+// ---------- Menschen: Zeichen und Satz sagen, wer da steht und was er tut
+const TUT = [['schlaf', /\b(sleep\w*|asleep|tired|yawn\w*|bed|dream\w*|wakes?|schl[äa]f\w*|müde|gähn\w*|träum\w*|aufwach\w*)\b/i], ['isst', /\b(eats?|ate|eating|bites?|chew\w*|iss?t|essen|aß|kau\w*)\b/i], ['trinkt', /\b(drinks?|drank|drinking|sips?|coffee|trink\w*|kaffee)\b/i], ['selfie', /\b(selfies?)\b/i], ['telefoniert', /\b(calls?|called|calling|telefonier\w*|anruf\w*)\b/i], ['tippt', /\b(texts|texting|scroll\w*|phone|screen|apps?|handy|bildschirm|tippt)\b/i], ['hebt', /\b(gym|workout|lifts?|lifting|exercis\w*|train(s|ing)|muscles?|fitness|trainier\w*)\b/i], ['liest', /\b(reads?|reading|books?|study|studies|studying|learns?|liest|lesen|lern\w*|bücher)\b/i], ['rennt', /\b(runs?|ran|running|chas\w*|escap\w*|rennt|rennen|läuft weg|flieh\w*)\b/i], ['traegt', /\b(carr(y|ies|ied)|delivers?|packages?|moves out|trägt|pakete?|schleppt)\b/i], ['uhr', /\b(late|waits?|waiting|hurry|minutes|spät|wartet?|warten|beeil\w*)\b/i], ['sitzt', /\b(sits?|sat|sitting|sitzt|sitzen|saß)\b/i], ['geht', /\b(walks?|walked|walking|steps|geht|spazier\w*|schritte)\b/i], ['winter', /\b(cold|freez\w*|frozen|winter|shiver\w*|kalt\w*|frier\w*)\b/i], ['dehnt', /\b(stretch\w*|dehn\w*|streck\w*)\b/i], ['faellt', /\b(falls?|fell|slips?|slipped|trips?|stürzt|rutscht)\b/i], ['zeigt', /\b(points?|pointing|look at|zeigt|schau)\b/i], ['klatscht', /\b(claps?|applau\w*|klatsch\w*)\b/i], ['denkt', /\b(thinks?|thought|wonders?|believes?|forgets?|forgot|remember\w*|know|denkt|denken|glaubt?|überleg\w*|vergiss\w*|weißt)\b/i], ['zuckt', /\b(no idea|nobody knows|why|keine ahnung|niemand weiß|warum)\b/i], ['jubelt', /\b(wins?|won|happy|celebrat\w*|gewinn\w*|glücklich|feier\w*)\b/i], ['gesicht', /\b(sad|alone|lost|cry|cries|traurig|allein|weint)\b/i]];
+const ROLLE = [['dieb', /\b(thief|thieves|robbers?|burglars?|steals?|stole|stolen|dieb\w*|räuber|einbrecher|stiehlt|gestohlen)\b/i], ['gefangen', /\b(prisoners?|prison|jail|inmates?|häftling\w*|gefängnis|knast)\b/i], ['astronaut', /\b(astronauts?|astronauten?)\b/i], ['taucher', /\b(divers?|diving|taucher\w*|tauchen)\b/i], ['richter', /\b(judges?|court|richter\w*|gericht)\b/i], ['feuerwehr', /\b(firefighters?|feuerwehr\w*)\b/i], ['boxt', /\b(boxers?|punch\w*|boxer|faustschlag)\b/i], ['soldat', /\b(soldiers?|army|soldat\w*|armee)\b/i], ['arzt', /\b(doctors?|surgeons?|ärzt\w*|arzt)\b/i], ['koch', /\b(chefs?|koch|köche)\b/i], ['forscher', /\b(scientists?|researchers?|forscher\w*|wissenschaftler\w*)\b/i], ['koenig', /\b(kings?|queens?|emperors?|könig\w*|kaiser)\b/i], ['polizei', /\b(police\w*|cops?|polizei|polizist\w*)\b/i], ['kapitaen', /\b(pilots?|piloten?)\b/i], ['bauer', /\b(farmers?|bauern?|landwirt\w*)\b/i], ['schwanger', /\b(pregnan\w*|schwanger\w*)\b/i], ['gruppe', /\b(people|crowd|everyone|everybody|humans|leute|menschen|alle)\b/i]];
+const POSE = { umarmt: 'offen', redet: 'offen', tanzt: 'jubelt', betet: 'yoga', haende: 'gesicht', streitet: 'zeigt', erschrickt: 'faellt' };
+const KOPF = { '😀😃😄😁😊😇🙂😌😋😍🥰😘🤗': 'kopf-froh', '😆😅😂🤣😛😜🤪🙃': 'kopf-lacht', '😢😭': 'kopf-weint', '🤢🤮🤧🤒🤕😔😕🙁☹😞😟🥺😣😖😫😩🙍': 'kopf-traurig', '😱😤😠😡🤬👿🙎': 'kopf-wuetend', '😮😯😲😳🤯😵🫨😨😧😦😰😓😥': 'kopf-staunt', '😪😴🥱💤': 'schlaf', '🥶': 'winter', '🤷': 'zuckt', '🏄': 'surft', '👥👪👫👬👭': 'gruppe', '🤰': 'schwanger' };
+const kopfVon = e => { const a = [...e][0]; return Object.entries(KOPF).find(([k]) => [...k].includes(a))?.[1]; };
+const KOERPER = { 'kopf-froh': 'daumen', 'kopf-lacht': 'jubelt', 'kopf-weint': 'gesicht', 'kopf-traurig': 'gesicht', 'kopf-wuetend': 'verschraenkt', 'kopf-staunt': 'faellt' }; // neben anderen Dingen steht nie nur ein Kopf
+export function menschModell(e, satz, plan, allein = true) { // null = kein Mensch oder kein Modell, dann bleibt die gebaute Figur
+  const m = mensch(e); if (!m) return null; const s = satz.replace(/\*/g, ''), held = plan.saat % 2 | 0, w = m.geschlecht === 'w' ? 1 : m.geschlecht === 'm' ? 0 : held, neutral = m.wer === 'haupt' ? ['🧍', '🗣', '🤓'].some(x => e.startsWith(x)) : !m.beruf && !m.alter;
+  const rolle = neutral || e.startsWith('👥') ? ROLLE.find(([, r]) => r.test(s))?.[0] : null, tun = neutral ? TUT.find(([, r]) => r.test(s))?.[0] : null;
+  for (const h of [m.beruf, m.alter === 'alt' ? 'alt' : m.alter === 'kind' ? (e.startsWith('👶') ? 'baby' : 'kind') : null, rolle, tun, allein ? kopfVon(e) : KOERPER[kopfVon(e)] || kopfVon(e), POSE[m.pose] || m.pose, 'steht']) { const p = h && LEUTE[h]; if (p) return `#${p[w] || p[1 - w]}`; } return null;
+}
+
+// „You drink coffee“ zeigt jemanden, der trinkt, nicht nur die Tasse. Nur wenn eine Person der Täter ist und die Haltung eindeutig aussieht.
+const SICHTBAR = new Set(['schlaf', 'isst', 'trinkt', 'selfie', 'telefoniert', 'tippt', 'hebt', 'liest', 'rennt', 'geht', 'dehnt', 'faellt', 'klatscht', 'traegt']), TAETER = /^(\W*(and|but|so|then|when|if|every \w+|und|aber|dann|wenn))*\W*(you|he|she|we|i|they|people|someone|everyone|du|er|sie|wir|ich|man|leute|jemand)\b/i;
+export function taeter(satz, plan) {
+  const s = satz.replace(/\*/g, ''), m = s.match(TAETER), rest = m && s.slice(m[0].length).split(/\s+/).slice(0, 4).join(' '), h = m && !/\b(not|never|don't|doesn't|can't|nicht|nie|kein\w*)\b/i.test(rest) && TUT.find(([, r]) => r.test(rest))?.[0]; if (!h || !SICHTBAR.has(h)) return null;
+  const w = /\bshe\b/i.test(m[0]) ? 1 : /\bhe\b/i.test(m[0]) ? 0 : plan.saat % 2 | 0, p = LEUTE[h]; return `#${p[w] || p[1 - w]}`;
+}
+const GANZ = new Set(Object.entries(LEUTE).filter(([h]) => !h.startsWith('kopf')).flatMap(([, p]) => p).filter(Boolean));
+export const istPerson = e => String(e)[0] === '#' && GANZ.has(e.slice(1)), istKopf = e => String(e)[0] === '#' && !istPerson(e) && /-head$/.test(e);
+
+const OPFER = /\b(melts?|dissolves?|burns?|cuts?|breaks?|crush\w*|destroy\w*|explod\w*|eats?|kills?|schmilzt|schmelzen|verbrenn\w*|schneidet|zerst[öo]r\w*|zerbrich\w*|frisst|tötet)\b/i;
+// Welche Dinge zeigt der Satz? Das Hauptwort bekommt Vorrang, wenn das gewählte Bild im Satz gar nicht vorkommt oder nur ein Notbehelf dafür ist.
+export function besser(zeichen, s) {
+  const satz = s.satz.replace(/\*/g, ''), wer = ROLLE.find(([h, r]) => h !== 'gruppe' && r.test(satz)), neu = wortdinge(s.satz, s.sprache); if (wer && !zeichen.some(e => mensch(e))) neu.push({ zeichen: `#${LEUTE[wer[0]].find(Boolean)}`, wort: satz.match(wer[1])[0], stelle: satz.search(wer[1]) }); neu.sort((a, b) => a.stelle - b.stelle); if (!neu.length || ['wahl', 'gegen'].includes(s.ansicht) || ['liste', 'tafeln', 'kette'].includes(s.bild?.art)) return zeichen;
+  const nackt = e => String(e).replace(/\uFE0F/g, ''), gemeint = new Set(neu.flatMap(x => dinge(x.wort, s.sprache)).map(x => nackt(x.icon))), satzdinge = new Set(dinge(s.satz.replace(/\*/g, ''), s.sprache).map(x => nackt(x.icon)));
+  const echte = zeichen.filter(e => satzdinge.has(nackt(e)) && !gemeint.has(nackt(e)) && !mensch(e)); // Reihenfolge: Schmilzt, platzt oder brennt etwas, steht das Ding hinter dem Tunwort vorn, denn mit ihm passiert es. Sonst steht das Hauptwort vorn.
+  const tun = satz.search(OPFER), wo = e => dinge(satz, s.sprache).filter(x => nackt(x.icon) === nackt(e)).map(x => satz.toLowerCase().indexOf(x.wort)).find(i => i >= 0) ?? -1, opfer = tun >= 0 ? echte.filter(e => wo(e) > tun) : [];
+  return [...opfer, ...neu.map(x => x.zeichen), ...echte].filter((e, i, l) => l.indexOf(e) === i).slice(0, 2);
+}

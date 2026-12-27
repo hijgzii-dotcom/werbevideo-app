@@ -10,11 +10,12 @@ export const STUDIOS = [
 export const NACHT = ['#4a3a8a', '#1c1a4a', '#12102e', '#5a52b8', 'rund'];
 // Welcher Schauplatz gehört zu welchem Ding? [Ort, Tageszeit, Höhe der Mitte, x, z]
 const ORTE = {
-  bauernhof: '🐄 🐮 🐖 🐷 🐑 🐐 🐓 🐔 🐤 🐎 🐴 🦆 🚜 🌾 🥚 🐂 🐃 🦙 🌽 🥕 🥔 🍎', park: '🐕 🐶 🐈 🐱 🐿️ 🐦 🕊️ 🌳 🌱 🌹 🌸 🌼 🌻 🌷 🐝 🦋 🐜 🐛 🐞 🐌 🍃 🍂 ⚽ 🏀 🛹 🚲 🎈 🐇 🐰', wald: '🐻 🐺 🦉 🍄 🪵 🦊 🌲 🦌 🐗 🦡 🦔 🕷️ 🕸️ 🐍 🏕️ 🔥 🐸 🦇', strand: '🦀 🐢 🐚 🏝️ 🏖️ 🌴 🌊 🐟 🐠 🐡 🦈 🐙 🐋 🐬 🦐 🦑 🐧 🐳 ⛵ 🛟 🦭', weltall: '🌙 🌑 🌕 🪐 🚀 ☄️ 🌍 🌎 🌏 🛰️ ⭐ 🌟 ☀️ 👽 🛸 🔭 🧑‍🚀 👨‍🚀',
+  bauernhof: '🐄 🐮 🐖 🐷 🐑 🐐 🐓 🐔 🐤 🐎 🐴 🦆 🚜 🌾 🥚 🐂 🐃 🦙 🌽 🥕 🥔 🍎', park: '🐕 🐶 🐈 🐱 🐿️ 🐦 🕊️ 🌳 🌱 🌹 🌸 🌼 🌻 🌷 🐝 🦋 🐜 🐛 🐞 🐌 🍃 🍂 ⚽ 🏀 🛹 🚲 🎈 🐇 🐰', wald: '🐻 🐺 🦉 🍄 🪵 🦊 🌲 🦌 🐗 🦡 🦔 🕷️ 🕸️ 🐍 🏕️ 🔥 🐸 🦇', strand: '🦀 🐢 🐚 🏝️ 🏖️ 🌴 🌊 🐟 🐠 🐡 🦈 🐙 🐋 🐬 🦐 🦑 🐧 🐳 ⛵ 🛟 🦭', weltall: '🌑 🌕 🪐 🚀 ☄️ 🌍 🌎 🌏 🛰️ 👽 🛸 🔭 🧑‍🚀 👨‍🚀',
   kueche: '🍳 🍲 🍕 🍔 🍟 🍞 🧀 🍫 🍪 🎂 🍰 ☕ 🍵 🥛 🥤 🧃 🍋 🍓 🍌 🧅 🧄 🍅 🥩 🍗 🌶️ 🧂 🥄 🍴 🔪 🍽️ 🥫 🍿 🍩 🍦 🍇 🍒 🍯 🥜 🍚 🍝 🫖 🍺 🍷 🧽', buero: '💻 ⌨️ 📧 📄 💼 📅 📎 ✏️ 📝 🖊️ 📚 📖 🖥️ 📞 ☎️ 🗂️', schlafzimmer: '🛏️ ⏰ 💤 😴 🧸 🛌', strasse: '🚗 🚕 🚌 🚦 🏍️ 🛵 🚓 🚑 🚒 🏎️ 🛑', labor: '🧪 🔬 🧬 💊 🦠 🧫 💉 🩺 ⚗️ 🧲', werkstatt: '🔧 🔨 🪛 🪚 🔩 ⚙️ 🧰 🪓', bad: '🚽 🚿 🛁 🧼 🪥 🧻 🧴 🪞',
 };
 const KARTE = new Map(Object.entries(ORTE).flatMap(([o, l]) => l.split(' ').map(e => [e.replace(/\uFE0F/g, ''), o])));
-export const ortFuer = e => KARTE.get(String(e || '').replace(/\uFE0F/g, ''));
+const LEUTE_ORT = [[/pajamas/, 'schlafzimmer'], [/police|pedestrian|firefighter|construction/, 'strasse'], [/jogging|thumbs|selfie/, 'park'], [/farmer/, 'bauernhof']];
+export const ortFuer = e => (String(e)[0] === '#' ? LEUTE_ORT.find(([r]) => r.test(e))?.[1] : null) || KARTE.get(String(e || '').replace(/\uFE0F/g, ''));
 export const STANDPLATZ = { kueche: [0, 0.87, 0.2, 0.52], labor: null, bauernhof: [0, 0, 1.2, 1.15], park: [0, 0, 1.2, 1.1], wald: [0, 0, 0.8, 1.1], strand: [0, 0, 1.0, 1.1], weltall: [0, 1.0, 0.6, 1.3], strasse: [0, 0, 1.0, 1.25], schlafzimmer: [0.35, 0, 1.0, 0.95], bad: [0, 0, 0.8, 0.95] };
 
 function verlauf(farben, T) { // Himmel des Studios: weicher Verlauf, der ohne Kante in den Boden übergeht

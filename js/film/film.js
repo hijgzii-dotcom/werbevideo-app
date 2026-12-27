@@ -2,6 +2,7 @@
 // Jede Szene trägt ein Drehbuch-Feld „film": { ort, zeit, blick, leute: [{ wer, pose, gefuehl, … }], ding, … }. Hier wird es zu Bildern.
 import { klemm, mische, sanft, aus, feder, streu, flaeche, ton, eck, rund, linie, vieleck, pfad, kurve, stift } from './stift.js';
 import { LOOKS, HAUT } from './looks.js';
+import { filterDa, filtere } from './bildfilter.js';
 import { ORTE } from './orte.js';
 import { maleFigur, maleKopf, herzPfad } from './figur.js';
 import { baum } from './moebel.js';
@@ -66,7 +67,7 @@ const FAHRT = { totale: 1.07, leer: 1.09, halb: 1.05, zwei: 1.05, nah: 1.07, gan
 export function gestalteFilm(plan) {
   const stil = plan.stil, look = lookVon(stil), figuren = {}, roh = plan.figuren || plan.szenen.find(s => s.film?.figuren)?.film.figuren || {}; const tonvorrat = HAUT[look.haut];
   const namen = [...new Set([...Object.keys(roh), ...plan.szenen.flatMap(s => [...(s.film?.leute || []), ...(s.film?.teile || []).flatMap(t => t.leute || [])].map(l => l.wer))])];
-  namen.forEach((n, i) => { const f = roh[n]?.kleid ? { haar: 'kurz', haarfarbe: '#3a2a22', farbe: '#5d7f9c', ...roh[n] } : { ...erfinde(plan.saat + i * 7.3, roh[n]), ...roh[n] }; f.haut = look.haut === 'weiss' ? '#ffffff' : look.haut === 'bunt' ? tonvorrat[(i * 2 + 1 + plan.saat) % tonvorrat.length] : f.hautton || tonvorrat[(i + plan.saat) % tonvorrat.length]; figuren[n] = f; });
+  namen.forEach((n, i) => { const f = roh[n]?.kleid ? { haar: 'kurz', haarfarbe: '#3a2a22', farbe: '#5d7f9c', ...roh[n] } : { ...erfinde(plan.saat + i * 7.3, roh[n]), ...roh[n] }; f.haut = look.haut === 'weiss' ? '#ffffff' : look.haut === 'bunt' ? tonvorrat[(i * 2 + 1 + plan.saat) % tonvorrat.length] : f.hautton || tonvorrat[(i + plan.saat) % tonvorrat.length]; if (look.hellesHaar && f.haarfarbe) f.haarfarbe = ton(f.haarfarbe, 0.3); /* Schwarz wäre hier eine einzige weiße Fläche */ figuren[n] = f; });
   for (const f of Object.values(figuren)) if (figuren[f.hautWie]) f.haut = figuren[f.hautWie].haut; // Familie und „früher und heute" haben dieselbe Haut
   const schuesse = []; let vorher = null;
   plan.szenen.forEach((s, i) => {
@@ -191,7 +192,7 @@ function einstellung(g, k, t, plan) {
     if (blick === 'schulter' && k.leute.length > 1) { const l = k.leute.find(x => x !== haupt), seite = Math.sign(l.x - haupt.x) || 1; g.save(); g.translate(540 + seite * 330, 1990 + 26 * p); maleFigur(s, dunkler(l.f), { pose: 'steht', gefuehl: 'neutral', dreh: 0, t, u: 9, ruecken: true, ohneBoden: true }, 0, 0, 2.15, 3); g.restore(); }
   }
   // Licht: Tageszeit, Erinnerung, Ränder
-  if (zeit === 'nacht' || zeit === 'abend') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = zeit === 'nacht' ? (DRINNEN.has(f.ort) || blick === 'detail' ? '#c3c8ea' : '#aab4e6') : '#f6dad2'; g.fillRect(0, 0, W, H); g.restore(); }
+  if (plan.look.ohneLicht) { /* Tafel und Bauplan kennen keine Tageszeit */ } else if (zeit === 'nacht' || zeit === 'abend') { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = zeit === 'nacht' ? (DRINNEN.has(f.ort) || blick === 'detail' ? '#c3c8ea' : '#aab4e6') : '#f6dad2'; g.fillRect(0, 0, W, H); g.restore(); }
   if (f.farbe2 === 'erinnerung' || f.erinnerung) { g.save(); g.globalCompositeOperation = 'color'; g.fillStyle = 'rgba(176,128,74,.86)'; g.fillRect(0, 0, W, H); g.restore(); const v = g.createRadialGradient(540, 860, 520, 540, 860, 1120); v.addColorStop(0, 'rgba(255,240,214,0)'); v.addColorStop(1, 'rgba(255,240,214,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
   else rand(g, plan.look.vignette * (blick === 'karte' ? 0.4 : 1));
   if (f.effekt === 'schreck') linienKranz(g, u); if (f.zeitText) uhrtafel(s, f.zeitText, t - k.s.start); if (f.schildText) regelschild(s, f.schildText, t - k.s.start - 0.1, f.schildTitel); if (f.tafelText) tafel(s, 540, 330, f.tafelText, t - k.s.start);
@@ -208,13 +209,15 @@ export function untertitel(g, s, sz, t, look) {
 }
 
 let alt = null, altFuer = null;
-export function zeichneFilm(g, t, plan) {
+export function zeichneFilm(g, zeit, plan) {
+  const st = plan.look.stufen, t = st ? Math.floor(zeit * st + 0.01) / st : zeit;
   const sch = plan.schuesse; let nr = sch.findIndex(k => t < k.ende); if (nr < 0) nr = sch.length - 1; const k = sch[nr], v = sch[nr - 1], dauer = 0.24, p = (t - k.start) / dauer; g.globalAlpha = 1;
   // Neuer Ort: die Kamera reißt herum, das alte Bild fliegt verwischt hinaus
   if (v && k.wischt && p < 1 && nr % 2) {
     if (altFuer !== v) { alt ||= flaeche(W / 2, H / 2); const h = alt.getContext('2d'); h.setTransform(0.5, 0, 0, 0.5, 0, 0); einstellung(h, v, v.ende - 0.01, plan); altFuer = v; } const q = sanft(p), x = -W * q, tempo = 150 * Math.sin(Math.PI * p); neu ||= flaeche(W / 2, H / 2); const h = neu.getContext('2d'); h.setTransform(0.5, 0, 0, 0.5, 0, 0); einstellung(h, k, t, plan);
     for (let i = 0; i < 6; i++) { g.globalAlpha = 1 / (i + 1); const dx = (i / 5 - 0.5) * tempo; g.drawImage(alt, x + dx, 0, W + 2, H); g.drawImage(neu, x + W + dx, 0, W + 2, H); } g.globalAlpha = 1;
   } else einstellung(g, k, t, plan);
-  untertitel(g, stift(g, plan.look), k.s, t, plan.look);
+  if (plan.look.filter && filterDa(plan.look.filter)) filtere(g, plan.look.filter, t);
+  untertitel(g, stift(g, plan.look), k.s, zeit, plan.look);
 }
 let neu = null;
