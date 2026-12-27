@@ -1,4 +1,5 @@
 // Baut aus dem Drehbuch das fertige Video: Stimme, Musik, Bilder, MP4. Alles auf dem Gerät, nichts wird hochgeladen.
+import { lokalSchliessen } from './lokal.js';
 import { sprich, stimmeSchliessen, saetzeAus } from './stimme.js';
 import { sprechbar } from './skript.js';
 import { sprichGoogle } from './googlestimme.js';
@@ -22,6 +23,7 @@ import { gestalteNeon, zeichneNeon, ladeNeon } from './neon.js';
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
 import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './effektwahl.js';
 import { ladeEffekte } from './effekte.js';
+import { mitSinn } from './sinn.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
@@ -37,8 +39,8 @@ const STILE = {
   chronik: { gestalte: gestalteChronik, zeichne: zeichneChronik, schrift: ladeSchriftChronik, bilder: ladeChronik },
   farbrausch: { gestalte: gestalteFarbrausch, zeichne: zeichneFarbrausch, schrift: ladeSchrift, bilder: ladeFarbrausch },
   schritte: { gestalte: gestalteSchritte, zeichne: zeichneSchritte, schrift: ladeSchrift, bilder: ladeSchritte },
-  wucht: { gestalte: gestalteWucht, zeichne: zeichneWucht, schrift: () => Promise.all([ladeSchrift(), ladeSchriftWucht()]), bilder: ladeWucht },
-  kugel: { gestalte: gestalteKugel, zeichne: zeichneKugel, schrift: () => Promise.all([ladeSchrift(), ladeSchriftKugel()]), bilder: ladeKugel },
+  wucht: { gestalte: gestalteWucht, zeichne: zeichneWucht, schrift: stil => Promise.all([ladeSchrift(stil), ladeSchriftWucht()]), bilder: ladeWucht },
+  kugel: { gestalte: gestalteKugel, zeichne: zeichneKugel, schrift: stil => Promise.all([ladeSchrift(stil), ladeSchriftKugel()]), bilder: ladeKugel },
   pov: { gestalte: gestaltePov, zeichne: zeichnePov, schrift: ladeSchrift, bilder: ladePov },
   strich: { gestalte: gestalteStrich, zeichne: zeichneStrich, schrift: ladeSchrift, bilder: ladeStrich },
   buehne: { gestalte: gestalteBuehne, zeichne: zeichneBuehne, schrift: ladeSchrift, bilder: ladeBuehne },
@@ -235,11 +237,12 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   const power = imTakt(skript.stil), saetze = saetzeJe(skript), gesprochen = saetze.flat().map(s => sprechbar(s, skript.sprache));
   if (!gesprochen.length || gesprochen.some(s => !/[\p{L}\p{N}]/u.test(s))) throw new Error('Eine Szene hat keinen Text.');
   melde(TON.stimme ? 'Stimme wird vorbereitet …' : 'Szenen werden geplant …'); if (!TON.musik) musik = null;
+  lokalSchliessen(); // die lokale KI belegt über 1 GB Arbeitsspeicher, den braucht jetzt das Video
   const gestoppt = new Promise((_, nein) => abbruch?.addEventListener('abort', () => nein(new Error('Abgebrochen.')), { once: true }));
   gestoppt.catch(() => {});
   const stimmen = skript.szenen.flatMap((s, i) => saetze[i].map(() => (power ? s.stimme || 'laut' : 'ruhig')));
   const { ton, rate, laute, ...wer } = await Promise.race([spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen, google, datei, melde, abbruch }), gestoppt]).finally(stimmeSchliessen);
-  if (power) await STILE[skript.stil].schrift(); // Zeilenumbruch braucht die echte Schrift
+  if (power) await STILE[skript.stil].schrift(skript.stil); // Zeilenumbruch braucht die echte Schrift
   try { return await baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch); }
   catch (e) { // Handy nimmt der App die 3D-Grafik weg (zum Beispiel im Hintergrund): Stimme behalten, im ähnlichsten Stil neu malen
     if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${OHNE_3D[skript.stil] === 'neon' ? 'Neon' : 'Comic, flach gezeichnet'}“ gebaut …`);
@@ -247,7 +250,8 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   }
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
-  const power = imTakt(skript.stil), plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
+  const power = imTakt(skript.stil); if (MIT_EFFEKTEN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
+  const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde(`Bilder und ${TON.musik ? 'Musik' : 'Geräusche'} werden vorbereitet …`);
   const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate), ladeEffekte(plan)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
   return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, effekte: plan.effekte || [], ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };

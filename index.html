@@ -15,6 +15,7 @@
   <nav>
     <button data-tab="scout" class="aktiv">Produkte</button>
     <button data-tab="themen">Themen</button>
+    <button data-tab="bot">Bot</button>
     <button data-tab="logbuch">Logbuch</button>
     <button data-tab="einstellungen">Einstellungen</button>
   </nav>
@@ -110,6 +111,29 @@
     <div id="letztesVideo" class="karte versteckt"><h2>Letztes Video</h2><p id="letztesVideoName"></p><button id="letztesVideoAuf" class="gross zweit">Ansehen</button></div>
     <div id="themenFortschritt" class="karte versteckt"><ol id="themenSchritte" class="schritte"></ol></div>
     <div id="themenErgebnis"></div>
+  </section>
+
+  <section id="tab-bot" class="versteckt">
+    <div class="karte gespraech">
+      <h1>Rede mit dem Bot</h1>
+      <p class="zaehler" id="gStand" role="status"></p>
+      <div id="gVerlauf" aria-live="polite"></div>
+      <div id="gStarter" class="urteil"></div>
+      <form id="gForm"><textarea id="gText" rows="1" maxlength="600" aria-label="Nachricht an den Bot" placeholder="Schreib mir …"></textarea><button id="gLos" class="neu" type="submit">Senden</button></form>
+    </div>
+    <div class="karte"><h2>Lokale KI</h2>
+      <p>Ein Sprachmodell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Der Bot nimmt zuerst die Cloud-KI, weil sie klüger ist, und die lokale KI als Reserve.</p>
+      <p class="klein-text abstand">Lade sie nur im WLAN. Auf einfachen Handys antwortet sie langsam. Videotexte schreibt weiter die Cloud-KI.</p>
+      <button id="lLaden" type="button" class="gross zweit">Lokale KI laden</button>
+      <p class="hinweis" id="lStatus" role="status"></p>
+      <label class="check versteckt" id="lNurBox"><input type="checkbox" id="lNur"> Im Gespräch nur die lokale KI benutzen (spart dein Tageslimit)</label>
+      <button id="lWeg" type="button" class="neu versteckt">Vom Gerät löschen</button>
+    </div>
+    <div class="karte"><h2>Gedächtnis</h2>
+      <p>Das merkt sich der Bot für immer. Er denkt daran, wenn er Themen und Stil wählt, Texte schreibt und mit dir redet. Es liegt nur auf diesem Gerät.</p>
+      <ul id="gFakten" class="liste"></ul>
+      <button id="gAllesWeg" type="button" class="neu">Alles vergessen</button>
+    </div>
   </section>
 
   <section id="tab-logbuch" class="versteckt">

@@ -115,7 +115,7 @@ export function machVideo(thema, fertig) {
   nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
   const los = () => arbeite(async (melde, signal) => {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
-    if (signal.aborted) return; if (skript.stil) skript.stil = waehleStil(skript);
+    if (signal.aborted) return; if (skript.stil) skript.stil = thema.wunschStil || waehleStil(skript);
     const entwurf = { thema: { thema: thema.thema || skript.thema, art: thema.art, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
     S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
     return baue(entwurf);

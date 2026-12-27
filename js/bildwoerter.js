@@ -425,8 +425,10 @@ const genau = new Map(), passt = (m, t) => { if (!genau.has(m)) genau.set(m, new
 export const verneintSatz = (text, sprache) => NICHT[sprache].test(rein(text));
 // „The city never sleeps“: Die Stadt gibt es, nur der Schlaf fehlt. Durchgestrichen wird ein Ding nur, wenn es nach dem „nicht“ kommt.
 export function dingVerneint(text, icon, sprache) {
-  const t = rein(text), m = t.match(NICHT[sprache]); if (!m) return false;
-  const wort = dinge(text, sprache).find(d => d.icon === icon)?.wort, ort = wort ? t.search(new RegExp(`(?<!\\p{L})${wort}(?!\\p{L})`, 'u')) : -1; return ort > m.index; // ein Schloss für „du darfst nicht“ steht selbst schon für das Nein
+  const t = rein(text), m = t.match(NICHT[sprache]);
+  const wort = dinge(text, sprache).find(d => d.icon === icon)?.wort, ort = wort ? t.search(new RegExp(`(?<!\\p{L})${wort}(?!\\p{L})`, 'u')) : -1; if (ort < 0) return false;
+  if ((sprache === 'de' ? /(^|\s)(kein\p{L}*|ohne)( \p{L}+)?\s$/u : /\b(no|without)( \w+)?\s$/).test(t.slice(0, ort)) && !/[,.:;!?]/.test(t.slice(0, ort).split(/\s+/).slice(-3).join(' '))) return true; // „no fire“
+  return !!m && ort > m.index && !/[,.:;!?]/.test(t.slice(m.index, ort)); // „Without it, Earth wobbles“: Das Komma beendet das Nein. ein Schloss für „du darfst nicht“ steht selbst schon für das Nein
 }
 // Was geschieht im Satz, egal wer es tut (für Berufe und Gruppen)
 export const tutWas = (text, sprache) => { const t = rein(text); return NICHT[sprache].test(t) ? null : TUN[sprache].find(([m]) => (sprache === 'de' ? passt(m, t) : m.test(t)))?.[1] || null; };

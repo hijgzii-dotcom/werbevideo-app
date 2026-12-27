@@ -2,7 +2,7 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--r);padding:10px 14px calc(8px) 14px}
 .logo{font-weight:800;letter-spacing:.02em;color:var(--a);margin-bottom:8px}
-nav{display:flex;gap:6px;overflow-x:auto}nav button{flex:1 0 auto;font-size:13px;background:var(--k);color:var(--q);border:1px solid var(--r);border-radius:999px;padding:8px 9px;font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:1 0 auto;font-size:12.5px;background:var(--k);color:var(--q);border:1px solid var(--r);border-radius:999px;padding:8px 6px;font-weight:600}
 nav button.aktiv{color:#000;background:var(--a);border-color:var(--a)}
 main{max-width:720px;margin:0 auto;padding:14px 12px 60px}
 .karte{background:var(--k);border:1px solid var(--r);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -33,3 +33,7 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .schritte li,.achtung,.hinweis{overflow-wrap:anywhere}
 .schritt{scroll-margin-top:100px}.schritt.fertig{border-color:#3fae6b}a.gross{display:block;text-align:center;text-decoration:none}.schritt details{margin-top:10px}.schritt select,.schritt input{margin-top:8px}
 .urteil{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.urteil[hidden]{display:none}.urteil .neu{margin:0}.urteil .neu[aria-pressed=true]{background:var(--a);color:#000;border-color:var(--a);font-weight:700}
+#gVerlauf{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0;overscroll-behavior:contain}
+.blase{max-width:88%;padding:9px 13px;border-radius:16px;white-space:pre-line;overflow-wrap:anywhere}.blase p{margin:0}.blase.bot{align-self:flex-start;background:#22222a;border-bottom-left-radius:5px}.blase.ich{align-self:flex-end;background:var(--a);color:#000;border-bottom-right-radius:5px}
+.blase.denkt p{color:var(--q)}.blase .gemerkt{margin-top:8px;color:var(--a2);font-size:13px}.blase .von{margin-top:6px;color:var(--q);font-size:12px}.blase .gross{font-size:16px;padding:11px}.blase .idee{display:block;width:100%;text-align:left;margin:8px 0 0}.blase details{font-size:13px;margin-top:6px}
+#gForm{display:flex;gap:8px;align-items:flex-end;margin-top:10px}#gForm textarea{flex:1;margin:0;min-height:46px}#gForm .neu{margin:0;min-height:46px}#gStarter .neu{margin:0;padding:8px 12px;font-size:14px}

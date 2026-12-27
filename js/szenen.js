@@ -82,11 +82,15 @@ export async function ladeBilder(szenen) {
   return new Map(paare);
 }
 
-export async function ladeSchrift() {
-  await Promise.all([500, 700, 900].map(async w => {
-    const f = new FontFace('WvaInter', `url(${new URL(`./lib/inter-latin-${w}-normal.woff2`, import.meta.url).href})`, { weight: String(w) });
-    document.fonts.add(await f.load());
-  }));
+// Jeder Stil hat seine eigene Grundschrift, genau wie in den Vorbild-Videos. Alle Stile schreiben mit der Familie „WvaInter“,
+// hier wird ausgetauscht, was dahinter steckt. Die größte Zahl bei weight ist die Obergrenze: 900 im Code wird bei Neon zu 700.
+// Inter hat eine Anzeige-Form für große Schrift (enger, feinere Ecken), der Browser nimmt sie ab 32 Pixeln von allein.
+const INTER_DATEI = 'inter-anzeige-variabel.woff2', GRUND = { neon: [INTER_DATEI, '100 750'], schlicht: [INTER_DATEI, '100 650'], strich: [INTER_DATEI, '100 800'], schritte: [INTER_DATEI, '100 800'], leucht: [INTER_DATEI, '100 700'], farbrausch: ['rubik-variabel.woff2', '300 700'], kugel: ['instrument-sans-variabel.woff2', '400 700'], wucht: ['archivo-variabel.woff2', '100 900', '62% 125%'] };
+let grundDa = null, grundArt = '';
+export async function ladeSchrift(stil = '') {
+  const [datei, weight, stretch] = GRUND[stil] || [INTER_DATEI, '100 900'], art = datei + weight; if (grundArt === art) return;
+  const f = await new FontFace('WvaInter', `url(${new URL(`./lib/${datei}`, import.meta.url).href})`, { weight, ...(stretch && { stretch }) }).load();
+  if (grundDa) document.fonts.delete(grundDa); document.fonts.add(f); grundDa = f; grundArt = art;
 }
 
 function icon(g, bilder, e, x, y, groesse, { dreh = 0, alpha = 1 } = {}) {

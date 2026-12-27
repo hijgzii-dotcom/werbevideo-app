@@ -989,7 +989,7 @@ export const SELTEN = `🍂|autumn oak maple|herbst eiche ahorn laub
 🦔|porcupine|
 🥁|bongo|
 🐑|merino|
-🍺|tavern pub bar ales|
+🍺|tavern pub ales|
 ⌨️|keypad|
 🚛|lorries|
 🪟|skylight dormer|

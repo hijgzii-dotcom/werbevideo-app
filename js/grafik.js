@@ -6,6 +6,8 @@ import { satzVon, zeichenAus } from './typo.js';
 import { wahlAus } from './comic.js';
 import { notbilder } from './notbild.js';
 import { wischWort } from './effekte.js';
+import { bestesBild } from './sinn.js';
+import { verschiedene } from './linienbild.js';
 
 export const INTER = 'WvaInter, Inter, Arial, sans-serif';
 const EMOJI_BASIS = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/'; // Fluent Emoji 3D von Microsoft, MIT-Lizenz
@@ -14,15 +16,20 @@ const EMOJI_BASIS = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0
 const HALTUNG = { erschrickt: '😱', denkt: '🤔', schmerz: '🤕', springt: '🤸', wundert: '🤨', muede: '🥱', schlaeft: '😴', handy: '📱', tanzt: '🕺', geht: '🚶', rennt: '🏃', isst: '😋', trinkt: '🥤', daumen: '👍', schautauf: '👀', jubelt: '🎉', weint: '😢', lacht: '😂', friert: '🥶', schwitzt: '🥵', wuetend: '😡', versteckt: '🫣', stemmt: '🏋️', liest: '📖', schreibt: '✍️', umarmt: '🤗', verneint: '🙅', zuckt: '🤷' };
 const ROLLE = { koenig: '👑', forscher: '🔬', arzt: '🩺', sportler: '🤸', baby: '👶', polizist: '🚓', koch: '🍳', astronaut: '🚀' };
 
+const KEIN = /\b(no|not|never|nobody|nothing|without|cannot)\b|n['’]t\b/i; // Das Netz erkennt den Sinn, aber kein Nein: „No message“ findet die Nachricht. Hat die KI ein Bild gesetzt, gilt das.
 // Gibt jeder Szene: satz, zeichen, nein, stoesse (Zeitpunkte der betonten Wörter), wahl (A oder B), ansicht, kapitel
 export function ansichten(plan) {
-  const sz = plan.szenen, sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en'; let altes = '', kapitel = 0, seit = 0;
+  const sz = plan.szenen, sprache = sz.find(s => s.bild?.sprache)?.bild.sprache === 'de' ? 'de' : 'en', benutzt = new Map(); let altes = '', kapitel = 0, seit = 0;
   sz.forEach((s, i) => {
     const b = s.bild, satz = s.satz = satzVon(s), zitat = s.stimme === 'frage' || s.stimme === 'jammern', n = s.woerter.at(-1).satz + 1; s.nr = i; s.sprache = sprache;
     if (!s.woerter.some(w => w.betont)) [...s.woerter].reverse().reduce((a, w) => (a.wort.replace(/[^\p{L}\d]/gu, '').length >= 4 ? a : w)).betont = true;
     s.stoesse = s.woerter.filter((w, k) => w.betont && !s.woerter[k - 1]?.betont).map(w => w.start);
     s.zeichen = zeichenAus(s, satz, sprache); s.nein = !!b?.nein || (s.zeichen.length > 0 && dingVerneint(satz, s.zeichen[0], sprache));
     if (!s.zeichen.length && !zitat) { const e = ROLLE[b?.rolle] || HALTUNG[b?.pose]; if (e) s.zeichen = [e]; }
+    // Passt das Bild zum Sinn des ganzen Satzes? Sonst nimmt der Bot ein besseres. Zahlen, Kurven und Vergleiche hat die KI bewusst gesetzt.
+    if (s.sinn && !zitat && !['gegen', 'kurve', 'uhr', 'tafeln', 'liste'].includes(b?.art) && s.zeichen[0] !== '📲' && !/^\W*(send|share|tag)\b/i.test(satz) && !(b?.icon && s.zeichen.length && KEIN.test(satz))) { const alt = s.zeichen[0]; s.zeichen = bestesBild(s.zeichen, s.sinn, { benutzt, gewollt: [b?.icon, ...(b?.icons || [])].filter(Boolean), daneben: i ? sz[i - 1].zeichen.slice(0, 1) : [] }); if (s.zeichen[0] !== alt) { s.nein = dingVerneint(satz, s.zeichen[0], sprache); s.klug = true; } }
+    if (s.zeichen.length > 1) s.zeichen = verschiedene(s.zeichen); // Kaktus und Wüste sehen als Linie gleich aus: einmal reicht
+    if (s.zeichen[0]) { const k = s.zeichen[0].replace(/\uFE0F/g, ''); benutzt.set(k, (benutzt.get(k) || 0) + 1); }
     s.wahl = i >= sz.length - 3 && !zitat ? wahlAus(satz.replace(/\*/g, '')) : null; s.wahlBild = s.wahl?.map(x => dinge(x, sprache)[0]?.icon);
     s.ansicht = zitat ? 'frage' : s.wahl ? 'wahl' : ['zahl', 'jahr'].includes(b?.art) ? 'zahl' : ['kurve', 'uhr'].includes(b?.art) ? b.art : b?.art === 'gegen' && s.zeichen.length > 1 ? 'gegen'
       : s.zeichen.length > 2 || (['kette', 'tafeln', 'liste'].includes(b?.art) && s.zeichen.length > 1) ? 'kette' : s.zeichen.length && s.zeichen[0] !== altes ? 'ding' : 'wort';
@@ -95,7 +102,8 @@ export async function lade3d(zeichen) {
 // Zählt hoch und schreibt Zahlen so, wie man sie im Land schreibt
 export function zahlText(s, p) {
   const b = s.bild, jahr = b.art === 'jahr', wert = jahr ? b.jahr : b.wert, x = jahr ? mische(wert - 40, wert, p) : wert * p;
-  return (jahr ? String(Math.round(x)) : new Intl.NumberFormat(s.sprache === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 2 }).format(Number.isInteger(wert) ? Math.round(x) : x)) + (b.einheit === '%' ? '%' : '');
+  const geld = jahr ? '' : /^(\$|dollars?|usd)$/i.test(b.einheit || '') ? '$' : /^(€|euros?|eur)$/i.test(b.einheit || '') ? '€' : /^(£|pounds sterling|gbp)$/i.test(b.einheit || '') ? '£' : ''; // „$200“ sagt sofort: Es geht um Geld
+  const zahl = (jahr ? String(Math.round(x)) : new Intl.NumberFormat(s.sprache === 'en' ? 'en-US' : 'de-DE', { maximumFractionDigits: 2 }).format(Number.isInteger(wert) ? Math.round(x) : x)) + (b.einheit === '%' ? '%' : ''); return !geld ? zahl : s.sprache === 'en' ? geld + zahl : `${zahl} ${geld}`;
 }
 export const zaehlzeit = s => Math.max(0.5, (s.stoesse[0] ?? s.start + 0.9) - s.start);
 export const faellt = s => s.bild?.form === 'fallend';
@@ -108,10 +116,11 @@ export function wechsel(sz, t, vor, nach) {
 // Kurze Schilder: das Wort ohne Satzzeichen und der wichtigste Teil des Satzes
 export const rein = w => w.replace(/[.,!?…:;"“”„]+$/g, '').replace(/^["“„]+/, '');
 
+const AMENDE = /^(you|your|my|his|her|their|our|we|they|he|she|i|every|no|when|if|than|until|who|which|du|dein\w*|mein\w*|ihr\w*|wir|ich|wenn|dass|jede\w*|kein\w*)$/i; // damit hört kein Schild auf: „three people you“
 // Das Schild: die ein bis vier Wörter, um die es im Satz geht
 export function schildVon(woerter, max = 24) {
   const b = woerter.findIndex(w => w.betont); let a = b < 0 ? woerter.length - 1 : b, z = a; const lang = () => woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' ').length;
-  while (z + 1 < woerter.length && !/[.,!?…]$/.test(woerter[z].wort) && z - a < 3) { z++; if (lang() > max) { z--; break; } } while (z > a && (istFuell(rein(woerter[z].wort)) || (/^\d[\d.,]*$/.test(woerter[z].wort) && z + 1 < woerter.length))) z--; // „shorts for 20“ ohne „minutes“ ergibt keinen Sinn
+  while (z + 1 < woerter.length && !/[.,!?…]$/.test(woerter[z].wort) && z - a < 3) { z++; if (lang() > max) { z--; break; } } while (z > a && (istFuell(rein(woerter[z].wort)) || AMENDE.test(rein(woerter[z].wort)) || (/^\d[\d.,]*$/.test(woerter[z].wort) && z + 1 < woerter.length))) z--; // „shorts for 20“ ohne „minutes“ ergibt keinen Sinn
   if (z === a && a > 0 && !/[.,!?…]$/.test(woerter[a - 1].wort) && !istFuell(rein(woerter[a - 1].wort))) { a--; if (lang() > max) a++; }
   return { text: woerter.slice(a, z + 1).map(w => rein(w.wort)).join(' '), start: woerter[a].start };
 }

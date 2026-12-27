@@ -1,6 +1,7 @@
 // Der Bot lernt vom Nutzer: gute Texte werden zum Vorbild, Kritik und eigene Änderungen kommen als Regel in den Auftrag.
 // Alles bleibt auf dem Gerät. Was hier steht, geht nur an die KI, die ohnehin den Text schreibt.
 import { stichworte } from './stellen.js';
+import { wuensche, stilNeigung } from './gedaechtnis.js';
 
 const ORT = 'wva.geschmack', LEER = { gut: [], schlecht: [], geaendert: [] };
 export const ladeGeschmack = () => { try { return { ...LEER, ...JSON.parse(localStorage.getItem(ORT) || '{}') }; } catch { return { ...LEER }; } };
@@ -45,7 +46,7 @@ export function eigenesVorbild(thema, sprache) {
 export const eigeneSaetze = sprache => ladeGeschmack().gut.filter(x => x.sprache === sprache).flatMap(x => x.zeilen.map(z => z[1]));
 
 // Welcher Stil kommt beim Nutzer an? Lob zählt voll, Kritik nur, wenn die Bilder gestört haben. Höchstens +-1.5, damit nie nur noch ein Stil übrig bleibt.
-export const stilBonus = stil => { const g = ladeGeschmack(), n = g.gut.filter(x => x.stil === stil).length * 0.5 - g.schlecht.filter(x => x.stil === stil && x.gruende.includes('bilder')).length; return Math.max(-1.5, Math.min(1.5, n)); };
+export const stilBonus = stil => { const g = ladeGeschmack(), n = g.gut.filter(x => x.stil === stil).length * 0.5 - g.schlecht.filter(x => x.stil === stil && x.gruende.includes('bilder')).length; return Math.max(-1.5, Math.min(1.5, n)) + stilNeigung(stil); };
 
 // Kritik zählt nur, solange sie aktuell ist: die letzten 6 Urteile. Was danach gelobt wurde, drängt alte Kritik hinaus.
 const letzteKritik = () => { const z = {}; for (const s of ladeGeschmack().schlecht.slice(0, 6)) for (const x of s.gruende) z[x] = (z[x] || 0) + 1; return z; };
@@ -67,5 +68,5 @@ export function gelernt(sprache) {
   const kritik = Object.entries(letzteKritik()).filter(([x]) => GRUENDE[x][1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => `- ${GRUENDE[x][1]}`), selbst = SCHWACH[eigeneSchwaeche()];
   if (selbst && !kritik.includes(`- ${selbst}`)) kritik.push(`- ${selbst}`);
   const eigene = ladeGeschmack().geaendert.filter(a => a.sprache === sprache).slice(0, 4).map(a => `- Statt "${a.vorher}" wollte er: "${a.nachher}"`);
-  return kritik.length + eigene.length ? `DAS HAT DEN AUFTRAGGEBER BEI FRÜHEREN VIDEOS GESTÖRT (andere Themen, mach es diesmal besser):\n${[...kritik, ...eigene].join('\n')}\n` : '';
+  return wuensche() + (kritik.length + eigene.length ? `DAS HAT DEN AUFTRAGGEBER BEI FRÜHEREN VIDEOS GESTÖRT (andere Themen, mach es diesmal besser):\n${[...kritik, ...eigene].join('\n')}\n` : '');
 }

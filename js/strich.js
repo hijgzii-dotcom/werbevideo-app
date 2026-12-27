@@ -14,13 +14,13 @@ const SCHLUSS = /!\W*$/, NACHT = /\b(night|dreams?|stars?|sleep|yesterday|plans?
 
 // ---------- Schrift: links oben, Zeile für Zeile, das wichtige Wort im Kasten oder in Farbe
 function setze(woerter, bMax, hMax, max) {
-  const w = woerter.map(x => ({ ...x, text: x.wort.toUpperCase() })), br = w.map(x => textBreite(x.text)), leer = 0.24;
+  const w = woerter.map(x => ({ ...x, text: x.wort.toUpperCase() })), br = w.map(x => textBreite(x.text)), leer = 0.3;
   for (let gr = max; ; gr -= 4) { const z = [{ w: [], b: 0 }]; w.forEach((x, i) => { let l = z.at(-1); if (l.w.length && l.b + (leer + br[i]) * gr > bMax) z.push(l = { w: [], b: 0 }); if (l.w.length) l.b += leer * gr; l.w.push({ ...x, x: l.b, b: br[i] * gr }); l.b += br[i] * gr; }); if (gr <= 44 || (z.length * gr * 1.16 <= hMax && z.every(l => l.b <= bMax))) return { zeilen: z, gr, hoehe: z.length * gr * 1.16 }; }
 }
 function zitat(g, s, t) { // wie in einem Buch: schräg, mittig, ohne Kasten
-  const f = s.farbe, z = s.zitat; g.save(); g.font = `${z.gr}px WvaPlakat`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; z.zeilen.forEach((l, nr) => { for (const w of l.w) { const q = (t - w.start + 0.05) / 0.2; if (q <= 0) continue; g.globalAlpha = klemm(q); g.fillStyle = f.grund === SCHWARZ ? f.laut : SCHWARZ; if (wischWort(g, w, t, W / 2 - l.b / 2 + w.x, 330 + z.gr * nr * 1.15)) continue; g.fillText(w.wort, W / 2 - l.b / 2 + w.x, 330 + z.gr * (nr * 1.15) + 12 * (1 - aus(q))); } }); g.restore();
+  const f = s.farbe, z = s.zitat; g.save(); g.font = `700 ${z.gr}px WvaPlakat`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; z.zeilen.forEach((l, nr) => { for (const w of l.w) { const q = (t - w.start + 0.05) / 0.2; if (q <= 0) continue; g.globalAlpha = klemm(q); g.fillStyle = f.grund === SCHWARZ ? f.laut : SCHWARZ; if (wischWort(g, w, t, W / 2 - l.b / 2 + w.x, 330 + z.gr * nr * 1.15)) continue; g.fillText(w.wort, W / 2 - l.b / 2 + w.x, 330 + z.gr * (nr * 1.15) + 12 * (1 - aus(q))); } }); g.restore();
 }
-function setzeZitat(woerter) { const k = flaeche(8, 8).getContext('2d'); for (let gr = 116; ; gr -= 5) { k.font = `${gr}px WvaPlakat`; const l = [{ w: [], b: 0 }], leer = gr * 0.25; for (const w of woerter) { const b = k.measureText(w.wort).width; let z = l.at(-1); if (z.w.length && z.b + leer + b > 900) l.push(z = { w: [], b: 0 }); if (z.w.length) z.b += leer; z.w.push({ ...w, x: z.b }); z.b += b; } if (gr <= 50 || (l.length <= 4 && l.every(z => z.b <= 900))) return { gr, zeilen: l }; } }
+function setzeZitat(woerter) { const k = flaeche(8, 8).getContext('2d'); for (let gr = 116; ; gr -= 5) { k.font = `700 ${gr}px WvaPlakat`; const l = [{ w: [], b: 0 }], leer = gr * 0.25; for (const w of woerter) { const b = k.measureText(w.wort).width; let z = l.at(-1); if (z.w.length && z.b + leer + b > 900) l.push(z = { w: [], b: 0 }); if (z.w.length) z.b += leer; z.w.push({ ...w, x: z.b }); z.b += b; } if (gr <= 50 || (l.length <= 4 && l.every(z => z.b <= 900))) return { gr, zeilen: l }; } }
 function schrift(g, s, t, x0 = 84, y0 = s.textY, te = s.text2, mitte = false) {
   const f = s.farbe; g.save(); g.font = `900 ${te.gr}px ${INTER}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   te.zeilen.forEach((z, nr) => { for (const w of z.w) { const q = (t - w.start + 0.05) / 0.13; if (q <= 0) continue; const x = (mitte ? W / 2 - z.b / 2 : x0) + w.x, y = y0 + te.gr * (0.92 + nr * 1.16), p = aus(q), kasten = w.betont && s.kasten; g.save(); g.translate(x, y + te.gr * 0.4 * (1 - p)); g.globalAlpha = klemm(q * 2);
@@ -122,7 +122,7 @@ export function gestalteStrich(plan) {
   return plan;
 }
 let geladen = null;
-export async function ladeStrich(plan) { await ladeLinien(plan.szenen.flatMap(s => [...(s.zeichen || []), ...(s.wahlBild || []), s.bild?.dazu, s.bild?.haelt].filter(Boolean))); await (geladen ||= new FontFace('WvaPlakat', `url(${new URL('./lib/dm-serif-italic.woff2', import.meta.url)})`).load().then(f => document.fonts.add(f))); return new Map(); }
+export async function ladeStrich(plan) { await ladeLinien(plan.szenen.flatMap(s => [...(s.zeichen || []), ...(s.wahlBild || []), s.bild?.dazu, s.bild?.haelt].filter(Boolean))); await (geladen ||= new FontFace('WvaPlakat', `url(${new URL('./lib/lora-kursiv-variabel.woff2', import.meta.url)})`, { weight: '400 700' }).load().then(f => document.fonts.add(f))); return new Map(); }
 let zw = null;
 export function zeichneStrich(g, t, plan, bilder) {
   g.globalAlpha = 1; const [a, b, p] = wechsel(plan.szenen, t, VOR, NACH); if (a === b) { szene(g, plan, a, t, bilder); return; }

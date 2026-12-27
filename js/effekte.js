@@ -119,9 +119,9 @@ function ebenen(g, s, t, f) {
   const kam = kamera({ mx: 362, my: MITTE + 190, tiefe: 3400 }), nick = mische(0.25, 1.02, auf), roll = -0.66 - 0.1 * klemm(u / d) + 0.03 * Math.sin(t);
   // Die Platten liegen flach und sind nach oben gestapelt: erst in der Ebene drehen, dann nach hinten kippen
   const platte = i => { const y = ((n - 1) / 2 - i) * hub; const l = lage({ nick, y: y }); return p => l([p[0] * Math.cos(roll) - p[1] * Math.sin(roll), p[0] * Math.sin(roll) + p[1] * Math.cos(roll), p[2] || 0]); };
-  if (f.titel) f.titel(g, t); else { e.titel ||= setzeTitel(s.woerter, 920, 250, 92, 900); maleTitel(g, e.titel, 190, t, { text: f.text, laut: f.laut }, { art: 'steig' }); }
+  if (f.titel) f.titel(g, t); else { e.titel ||= setzeTitel(s.woerter, 920, 250, 92, 900); maleTitel(g, e.titel, f.oben || 190, t, { text: f.text, laut: f.laut }, { art: 'steig' }); }
   // Ein langer Titel braucht Platz: dann rückt der ganze Stapel darunter und wird etwas kleiner
-  if (e.eng === undefined) { const unten = (f.titelUnten || 190 + (e.titel?.hoehe || 0)) + 36, rand = [0, n - 1].flatMap(i => { const l = lage({ nick: 1.02, y: ((n - 1) / 2 - i) * (n > 3 ? 250 : 300) }), c = Math.cos(-0.72), si = Math.sin(-0.72); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => kam(l([x * b / 2 * c - y * h / 2 * si, x * b / 2 * si + y * h / 2 * c, 0]))[1]); }), oben = Math.min(...rand), tief = Math.max(...rand), neu = Math.max(oben, unten), ende = Math.max(tief, Math.min(1560, tief + neu - oben)); e.eng = neu > oben ? { k: Math.min(1, (ende - neu) / (tief - oben)), oben, neu } : null; }
+  if (e.eng === undefined) { const unten = (f.titelUnten || (f.oben || 190) + (e.titel?.hoehe || 0)) + 36, rand = [0, n - 1].flatMap(i => { const l = lage({ nick: 1.02, y: ((n - 1) / 2 - i) * (n > 3 ? 250 : 300) }), c = Math.cos(-0.72), si = Math.sin(-0.72); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, y]) => kam(l([x * b / 2 * c - y * h / 2 * si, x * b / 2 * si + y * h / 2 * c, 0]))[1]); }), oben = Math.min(...rand), tief = Math.max(...rand), neu = Math.max(oben, unten), ende = Math.max(tief, Math.min(1560, tief + neu - oben)); e.eng = neu > oben ? { k: Math.min(1, (ende - neu) / (tief - oben)), oben, neu } : null; }
   g.save(); if (e.eng) { g.translate(362, e.eng.neu); g.scale(e.eng.k, e.eng.k); g.translate(-362, -e.eng.oben); }
   if (f.dunkel) schein(g, f.glut[2], 390, MITTE + 190, 760, 0.4 * auf);
   for (let i = 0; i < n; i++) {
@@ -129,7 +129,7 @@ function ebenen(g, s, t, f) {
     g.save(); g.globalAlpha *= p; const r = 44, ecke = []; for (const [x, y, w0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= 4; k++) { const w = (w0 + k / 4) * Math.PI / 2; ecke.push([x * (b / 2 - r) + Math.cos(w) * r, y * (h / 2 - r) + Math.sin(w) * r, 0]); }
     if (vieleck(g, ecke, wo, kam)) { g.fillStyle = f.dunkel ? mitA(f.lautHex, 0.1 + 0.32 * an) : mitA(f.lautHex, 0.1 + 0.6 * an); g.fill(); g.strokeStyle = an > 0.5 ? f.laut : f.text; g.lineWidth = 3 + 3 * an; g.stroke(); }
     g.save(); g.globalAlpha *= 0.35; g.fillStyle = f.text; for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) { const q = kam(wo([x * 74, y * 74, 0])); g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3); } g.restore();
-    anStelle(g, [0, 0, 0], wo, kam, k => { linienbild(k, s.zeichen[i], 0, 0, 350, { farbe: f.dunkel ? '#ffffff' : f.text, dicke: 17, p: mische(0.25, 1, an) }); });
+    anStelle(g, [0, 0, 0], wo, kam, k => { (f.bild || linienbild)(k, s.zeichen[i], 0, 0, 350, { farbe: f.dunkel ? '#ffffff' : f.text, dicke: 17, p: mische(0.25, 1, an) }); });
     // Name am Rand mit Führungslinie
     const rand = kam(wo([b / 2, -h / 2, 0])), re = Math.max(...ecke.map(q => kam(wo(q))[0])), ry = kam(wo(ecke.reduce((m, q) => (kam(wo(q))[0] > kam(wo(m))[0] ? q : m))))[1]; const name = e.namen[i]; if (name && an > 0 && rand[2]) {
       const x2 = re + 40, text = name.toUpperCase(), sg = Math.min(52, (W - 40 - x2 - 14) / Math.max(1, textBreite(text, 900) + 0.06 * text.length)); g.strokeStyle = f.text; g.lineWidth = 3; g.beginPath(); g.moveTo(re + 10, ry); g.lineTo(mische(re + 10, x2, an), ry); g.stroke(); g.globalAlpha *= an; g.fillStyle = f.text; g.font = `900 ${sg}px ${INTER}`; if ('letterSpacing' in g) g.letterSpacing = `${sg * 0.06}px`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x2 + 14 + 20 * (1 - an), ry + 2);
@@ -150,7 +150,7 @@ function tunnel(g, s, t, f) {
   for (const k of liste.sort((a, b) => b.z - a.z)) {
     const wo = lage(k), n = kam(wo([0, 0, 0])); if (!n[2] || n[2] > 3.4) continue; const a = klemm(u * 4) * klemm((3500 - k.z) / 1500) * klemm((3.4 - n[2]) / 1.2), art = k.i % 4, b = 210, h = 150, farbe = art % 2 ? '#f3f5f9' : '#20222e', ecke = []; if (a < 0.02) continue;
     for (const [x, y, w0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let j = 0; j <= 3; j++) { const w = (w0 + j / 3) * Math.PI / 2; ecke.push([x * (b - 30) + Math.cos(w) * 30, y * (h - 30) + Math.sin(w) * 30, 0]); }
-    g.save(); g.globalAlpha *= a; if (vieleck(g, ecke, wo, kam)) { g.fillStyle = farbe; g.fill(); if (n[2] > 0.35) anStelle(g, [0, 0, 0], wo, kam, m => linienbild(m, alle[k.i % alle.length], 0, 0, 190, { farbe: art === 2 ? '#ffffff' : f.lautHex, dicke: 13 })); } g.restore();
+    g.save(); g.globalAlpha *= a; if (vieleck(g, ecke, wo, kam)) { g.fillStyle = farbe; g.fill(); if (n[2] > 0.35) anStelle(g, [0, 0, 0], wo, kam, m => (f.bild || linienbild)(m, alle[k.i % alle.length], 0, 0, 190, { farbe: art === 2 ? '#ffffff' : f.lautHex, dicke: 13 })); } g.restore();
   }
   // Dunkler Schleier hinter der Schrift, sonst kämpft sie mit den Karten
   schein(g, '#000000', W / 2, MITTE, 1050, 0.85 * klemm(u * 3)); schein(g, '#000000', W / 2, MITTE, 760, 0.85 * klemm(u * 3)); schein(g, '#000000', W * 0.25, MITTE, 560, 0.6 * klemm(u * 3)); schein(g, '#000000', W * 0.75, MITTE, 560, 0.6 * klemm(u * 3));

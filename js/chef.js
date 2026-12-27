@@ -142,7 +142,7 @@ export function chefUrteil(szenen, d, { sprache, quelltext, mindestens }) {
 }
 
 // Themen, bei denen der Bot nie allein entscheidet
-const HEIKEL = /\b(suicid\w*|cancer|vaccin\w*|cure[sd]?|diagnos\w*|medication|dosage|invest(ing|ment)?|crypto|bitcoin|election|terror\w*|nazi\w*|rape|porn\w*|selbstmord|suizid|krebs(?!e\b)\w*|impf\w*|heilt|diagnose\w*|medikament\w*|dosis|aktien|krypto\w*|wahlkampf|vergewaltig\w*)\b/i;
+export const HEIKEL = /\b(suicid\w*|cancer|vaccin\w*|cure[sd]?|diagnos\w*|medication|dosage|invest(ing|ment)?|crypto|bitcoin|election|terror\w*|nazi\w*|rape|porn\w*|selbstmord|suizid|krebs(?!e\b)\w*|impf\w*|heilt|diagnose\w*|medikament\w*|dosis|aktien|krypto\w*|wahlkampf|vergewaltig\w*)\b/i;
 const GENERISCH = new Set(['steht', 'zeigt', 'denkt', 'erklaert', 'zuckt']);
 // Gibt { note: 0..100, sperre: [...], gruende: [...] }. sperre = Gründe, warum der Bot dieses Video nicht allein freigibt.
 export function bewerteSkript(skript) {

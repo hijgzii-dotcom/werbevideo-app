@@ -1,6 +1,8 @@
 // Der Autopilot: Ein Tipp, und der Bot entscheidet alles selbst. Welche Art Video ist dran, welches Thema, ist der Text gut genug?
 // Reicht die Note nicht, nimmt er ein anderes Thema. Gibt er nichts frei, sagt er ehrlich, warum.
 import { stichworte } from './stellen.js';
+import { themenNeigung } from './gedaechtnis.js';
+import { aehnlich } from './sinn.js';
 import { bewerteSkript } from './chef.js';
 import { vielFrei } from './ki.js';
 import { bewerteThema } from './themen.js';
@@ -25,10 +27,18 @@ export const gebiet = t => Object.keys(GEBIETE).find(k => GEBIETE[k].test(t)) ||
 export function sortiereThemen(ideen, logbuch, pech = []) {
   const frueher = logbuch.filter(l => l.art === 'thema').slice(0, 30), letzte = frueher.slice(0, 2).map(l => gebiet(l.name)).filter(Boolean), weg = new Set(pech);
   const gleich = (a, b) => { const x = stichworte(a), y = stichworte(b), n = x.filter(w => y.includes(w)).length; return n / Math.max(1, Math.min(x.length, y.length)); };
-  return ideen.filter(i => i?.thema && !weg.has(i.thema) && !frueher.some(l => l.name === i.thema)).map(i => {
+  return ideen.filter(i => i?.thema && !weg.has(i.thema) && !frueher.some(l => l.name === i.thema) && themenNeigung(i.thema) >= 0).map(i => { // was der Nutzer nicht will, kommt nie
     const p = i.punkte ?? bewerteThema(i).punkte, nah = Math.max(0, ...frueher.map(l => gleich(i.thema, l.name))), g = gebiet(`${i.thema} ${i.suchbegriff || ''}`);
-    return { ...i, punkte: p, wahl: Math.round(p - (nah >= 0.6 ? 30 : nah >= 0.4 ? 12 : 0) - 8 * letzte.filter(x => x === g).length) };
+    const abzug = (nah >= 0.6 ? 30 : nah >= 0.4 ? 12 : 0) + 8 * letzte.filter(x => x === g).length;
+    return { ...i, punkte: p, abzug, wahl: Math.round(p - abzug + 10 * themenNeigung(i.thema)) };
   }).sort((a, b) => b.wahl - a.wahl);
+}
+
+// „Why do cats purr“ und „The secret behind why kittens purr“ sind dasselbe Video, auch wenn kaum ein Wort gleich ist. Das Satz-Netz merkt es.
+async function nachSinn(ideen, logbuch, einstellungen) {
+  if (einstellungen.videoSprache === 'de') return ideen; // das Netz kann nur Englisch
+  const oben = ideen.slice(0, 12), nah = await aehnlich(oben.map(i => i.thema), logbuch.filter(l => l.art === 'thema').slice(0, 40).map(l => l.name));
+  return [...oben.map((i, k) => { const plus = nah[k] >= 0.78 ? 30 : nah[k] >= 0.62 ? 12 : 0, abzug = Math.max(i.abzug, plus); return { ...i, abzug, wahl: i.wahl + i.abzug - abzug }; }), ...ideen.slice(12)].sort((a, b) => b.wahl - a.wahl);
 }
 
 // Kein neuer Versuch hilft, wenn das Limit leer ist, der Schlüssel falsch ist oder das Internet fehlt.
@@ -53,11 +63,11 @@ export async function autopilot({ einstellungen, logbuch, schreibe, sucheThemen,
   let fertig = false, nr = 0;
   if (art === 'erklaerung') {
     let roh = []; try { roh = await sucheThemen(melde); } catch (e) { if (abbruch()) return null; sag(`Die Themensuche ging nicht: ${e.message}`); }
-    const ideen = sortiereThemen(roh, logbuch, ladePech()), hoechstens = vielFrei(einstellungen) ? 3 : 2;
+    const ideen = await nachSinn(sortiereThemen(roh, logbuch, ladePech()), logbuch, einstellungen), hoechstens = vielFrei(einstellungen) ? 3 : 2;
     if (!ideen.length) sag('Heute ist kein neues Thema übrig.');
     for (const i of ideen.slice(0, hoechstens)) {
       if (abbruch()) return null;
-      sag(`${nr++ ? 'Nächstes Thema' : 'Bestes Thema'}: „${i.thema}“ (${i.punkte} Punkte${i.wahl < i.punkte ? `, ${i.punkte - i.wahl} Abzug, weil es einem früheren Video ähnelt` : ''}).`);
+      sag(`${nr++ ? 'Nächstes Thema' : 'Bestes Thema'}: „${i.thema}“ (${i.punkte} Punkte${i.abzug ? `, ${i.abzug} Abzug, weil es einem früheren Video ähnelt` : ''}${themenNeigung(i.thema) > 0 ? ', passt zu dem, was du magst' : ''}).`);
       fertig = await probiere({ ...i, nurMitGrund: true }); if (fertig) break;
       const v = versuche.at(-1); if (v?.thema.thema === i.thema && v.skript.geprueft) merkePech(i.thema); // eine ausgefallene Prüfung ist nicht die Schuld vom Thema
     }

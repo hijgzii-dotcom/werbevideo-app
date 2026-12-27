@@ -57,12 +57,12 @@ const FORM = {
   welt(g, s, u, t, b, d) { setzeSaat(s.wer); setzeWer(s.nr); WELT[s.gemalt](g, u, t, klemm(u / d)); tiefe(g, s.gemalt, t, s.wer + s.nr); },
 };
 
-// ---------- Das eine Wort kehrt die Farben hinter sich um. Der dunkle Rand hält es auch auf Mond, Segel und Neonrohr lesbar
-const messer = flaeche(8, 8).getContext('2d'), breit = s => { messer.font = '800 100px WvaRubik'; return messer.measureText(s).width / 100; };
+// ---------- Das eine Wort kehrt die Farben hinter sich um. Auf mittleren Tönen gäbe das ein graues Loch, darum wird der Grund in den Buchstaben vorher dunkler (auf dem Mond heller)
+const messer = flaeche(8, 8).getContext('2d'), breit = s => { messer.font = '700 100px WvaRubik'; return messer.measureText(s).width / 100; };
 function wort(g, s, t) {
   const w = s.gross.findLast(x => t >= x.start - 0.04); if (!w) return; const u = t - w.start + 0.04, gr = Math.min(w.betont ? 236 : 200, 930 / breit(w.text)) * (s.form === 'zahl' ? 0.7 : 1), y = s.form === 'zahl' ? 1330 : MITTE, z = mische(1.08, 1, aus(u / 0.1)) + 0.02 * klemm(u / 0.8);
-  const l = s.woerter.at(-1); if (l.weg && t >= l.weg) { g.save(); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff3c4'; wischWort(g, l, t, W / 2 - g.measureText(w.text).width / 2, y + gr * 0.35, w.text); g.restore(); return; }
-  g.save(); g.translate(W / 2, y); g.scale(z, z); g.font = `800 ${gr}px WvaRubik`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.save(); g.shadowColor = 'rgba(14,0,50,.75)'; g.shadowBlur = 40; g.strokeStyle = 'rgba(24,4,78,.82)'; g.lineJoin = 'round'; g.lineWidth = gr * 0.1; g.strokeText(w.text, 0, gr * 0.35); g.restore(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff3c4'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.86; g.fillText(w.text, 0, gr * 0.35); g.restore();
+  const l = s.woerter.at(-1); if (l.weg && t >= l.weg) { g.save(); g.font = `700 ${gr}px WvaRubik`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff3c4'; wischWort(g, l, t, W / 2 - g.measureText(w.text).width / 2, y + gr * 0.35, w.text); g.restore(); return; }
+  g.save(); g.translate(W / 2, y); g.scale(z, z); g.font = `700 ${gr}px WvaRubik`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = s.form === 'ding' && s.welt % 3 === 2 ? 'rgba(232,240,255,.62)' : 'rgba(16,2,60,.62)'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff3c4'; g.fillText(w.text, 0, gr * 0.35); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.14; g.fillText(w.text, 0, gr * 0.35); g.restore();
 }
 const EFFEKT = effektFarben({ text: '#fff3c4', laut: '#ffd84a', glut: ['#fff6b0', '#ff9a5a', '#ff3f8f'], grund: g => g.drawImage(all(), 0, 0), blatt: true, hinten: '#1c0660', streif: '#7a4dff' });
 function szene(g, plan, s, t, b) {
@@ -87,7 +87,7 @@ export function gestalteFarbrausch(plan) {
   return plan;
 }
 let geladen = null;
-export const ladeFarbrausch = async plan => { await (geladen ||= new FontFace('WvaRubik', `url(${new URL('./lib/rubik-800.woff2', import.meta.url)})`, { weight: '800' }).load().then(f => document.fonts.add(f))); await ladeLinien(plan.szenen.flatMap(s => [...(s.zeichen || []), ...(s.wahlBild || [])]).filter(Boolean)); return ladePower(plan.szenen.map(s => ({ bild: { ...s.bild, icons: [...(s.zeichen || []), ...(s.wahlBild || [])].filter(Boolean) } }))); };
+export const ladeFarbrausch = async plan => { await (geladen ||= new FontFace('WvaRubik', `url(${new URL('./lib/rubik-variabel.woff2', import.meta.url)})`, { weight: '300 900' }).load().then(f => document.fonts.add(f))); await ladeLinien(plan.szenen.flatMap(s => [...(s.zeichen || []), ...(s.wahlBild || [])]).filter(Boolean)); return ladePower(plan.szenen.map(s => ({ bild: { ...s.bild, icons: [...(s.zeichen || []), ...(s.wahlBild || [])].filter(Boolean) } }))); };
 // Schneller Zoomschnitt: die alte Welt fliegt auf uns zu
 export function zeichneFarbrausch(g, t, plan, bilder) {
   g.globalAlpha = 1; let nr = plan.szenen.findIndex(s => t < s.ende); if (nr < 0) nr = plan.szenen.length - 1; const s = plan.szenen[nr], rest = nr < plan.szenen.length - 1 ? s.ende - t : 9, u = nr ? t - s.start : 9;

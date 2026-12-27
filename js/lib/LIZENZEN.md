@@ -13,7 +13,6 @@
 | IM Fell English Italic (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://fonts.google.com/specimen/IM+Fell+English |
 | M PLUS Rounded 1c (Gewicht 800, `mplus-rund-800.woff2`) | Schrift im Comic | OFL-1.1 | https://github.com/coz-m/MPLUS_FONTS |
 | DM Serif Display Italic | Schrift | OFL-1.1 | https://github.com/googlefonts/dm-fonts |
-| Rubik (Gewicht 800, `rubik-800.woff2`, © 2015 The Rubik Project Authors) | Schrift in „Wort über Bild“ | OFL-1.1 | https://github.com/googlefonts/rubik |
 | Geräusche in `klang1/` (227 kurze Aufnahmen, Liste mit jeder Quelle in `klang1/QUELLEN.md`) | Geräusche zu den Bildern | CC0-1.0 | https://github.com/karolpiczak/ESC-50 (nur die mit CC0 markierten Clips), https://github.com/wyzowl/sfx-kit, https://github.com/Robj1925/free-sfx-library (darin lavender-cc0-sounds, SoundKit von Soundza, Kenney, JingleScript) |
 | Tabler Icons (Auswahl in `js/linienbild.js`, © 2020-2026 Paweł Kuna) | Linienbilder | MIT, Text unten | https://github.com/tabler/tabler-icons |
 | Lucide (Auswahl in `js/linienbild.js`, © Lucide Icons and Contributors) | Linienbilder | ISC, Text unten | https://github.com/lucide-icons/lucide |
@@ -29,7 +28,14 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | `archivo-variabel.woff2` (Archivo, unverändert aus `@fontsource-variable/archivo`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Omnibus-Type/Archivo |
 | `oswald-variabel.woff2` (Oswald, unverändert aus `@fontsource-variable/oswald`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/OswaldFont |
 | `instrument-serif-italic.woff2` (Instrument Serif Italic, unverändert aus `@fontsource/instrument-serif`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Instrument/instrument-serif |
-| `inter-tight-variabel.woff2` (Inter Tight, unverändert aus `@fontsource-variable/inter-tight`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/rsms/inter |
+| `inter-anzeige-variabel.woff2` (Inter mit optischer Größe, unverändert aus `@fontsource-variable/inter`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/rsms/inter |
+| `lora-kursiv-variabel.woff2` (Lora Italic, unverändert aus `@fontsource-variable/lora`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/cyrealtype/Lora-Cyrillic |
+| `instrument-sans-variabel.woff2` (Instrument Sans, unverändert aus `@fontsource-variable/instrument-sans`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/Instrument/instrument-sans |
+| `rubik-variabel.woff2` (Rubik, unverändert aus `@fontsource-variable/rubik`) | SIL Open Font License 1.1, https://openfontlicense.org | https://github.com/googlefonts/rubik |
+| `ding1/` (Fluent Emoji 3D von Microsoft, © Microsoft Corporation; von 256 auf 600 Pixel vergrößert mit Real-ESRGAN general-x4v3) | MIT (Bilder); Real-ESRGAN: BSD-3-Clause, © 2021 Xintao Wang | https://github.com/microsoft/fluentui-emoji · https://github.com/xinntao/Real-ESRGAN |
+| `sinn1/` (Satz-Netz all-MiniLM-L6-v2, auf 8 Bit verkleinert; Beispielsätze und Zuordnung selbst geschrieben) | Apache License 2.0 | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 |
+| `wllama-4.1.0/` (wllama mit llama.cpp, unverändert) | MIT, © 2024 Xuan Son Nguyen; llama.cpp: MIT, © The ggml authors | https://github.com/ngxson/wllama |
+| Lokale KI LFM3-1.7B von Liquid AI (liegt nicht hier: Das Gerät lädt sie erst auf Knopfdruck von Hugging Face) | LFM Open License | https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF |
 | Teil der englischen Wörterliste in `js/woerterbuch.js` (Oberbegriffe aus WordNet 3.0, von Hand ausgewählt) | WordNet 3.0 License, Text unten | https://wordnet.princeton.edu/ |
 
 Einzige Änderung: Der Import in `mediabunny-aac-encoder.min.mjs` zeigt auf die Datei in diesem Ordner.

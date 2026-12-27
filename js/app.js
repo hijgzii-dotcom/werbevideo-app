@@ -14,6 +14,7 @@ import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
 import { TON } from './tonwahl.js';
 import { ladePech } from './autopilot.js';
+import { starteGespraech } from './gespraech.js';
 import * as S from './speicher.js';
 
 const $ = s => document.querySelector(s);
@@ -464,6 +465,16 @@ function zeigeLogbuch() {
     li.append(' ', x); ul.append(li);
   });
 }
+
+// ---------- Gespräch: Was der Bot im Reiter „Bot“ anstoßen darf, immer erst nach einem Tipp auf den Knopf
+const KEIN_SCHLUESSEL = 'Dafür brauche ich zuerst einen KI-Schlüssel. Trag ihn hier ein.';
+const mitSchluessel = tun => { const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
+starteGespraech({
+  video: ({ thema, art, wunschStil }) => mitSchluessel(() => machVideo({ thema, art, wunschStil }, nachVideo)),
+  themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
+  allein: () => mitSchluessel(() => $('#alleinStart').click()),
+  stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },
+});
 
 // ---------- Start
 ladeFormular(); pruefeSchluessel(); zeigeZaehler(); zeigeTagesplan(); zeigeGuthaben(); zeigeLetztesVideo();

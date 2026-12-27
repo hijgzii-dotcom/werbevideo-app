@@ -85,13 +85,13 @@ export const vielFrei = e => !!(e.schluessel.groq || (e.schluessel.google && e.g
 // ausschliessen: diese Anbieter nie fragen. lieberNicht: diesen Anbieter erst fragen, wenn kein anderer antwortet.
 // halb: Auch eine abgebrochene Antwort ist brauchbar (Bilder), beim Text nicht, dort fehlte sonst der Schluss.
 // nichtModell: dieses Modell auslassen, solange es ein anderes gibt (für die zweite Meinung).
-export async function frageKI(einstellungen, nachrichten, { json = true, temperatur = 0.4, ausschliessen = [], lieberNicht = null, start = 0, nichtModell = null, bilder = false, halb = false } = {}) {
+export async function frageKI(einstellungen, nachrichten, { json = true, temperatur = 0.4, ausschliessen = [], lieberNicht = null, start = 0, nichtModell = null, bilder = false, halb = false, eilig = false } = {}) {
   const reihenfolge = ['google', 'groq', 'openrouter', 'mistral'].filter(id => einstellungen.schluessel[id] && (id !== 'google' || einstellungen.googleStimme?.frei) && !ausschliessen.includes(id))
     .sort((a, b) => (a === lieberNicht) - (b === lieberNicht));
   if (!reihenfolge.length) throw new Error('Kein KI-Schlüssel eingetragen (OpenRouter oder Groq).');
   const fehler = [];
   for (const id of reihenfolge) {
-    const key = einstellungen.schluessel[id], { name, url } = ANBIETER[id], runden = id === 'openrouter' ? 2 : 3; // auch abgewiesene Anfragen können zählen
+    const key = einstellungen.schluessel[id], { name, url } = ANBIETER[id], runden = eilig ? 1 : id === 'openrouter' ? 2 : 3; // eilig: im Gespräch wartet niemand eine Minute auf ein Limit. // auch abgewiesene Anfragen können zählen
     try {
       let liste = await modelle(id, key, bilder);
       if (liste.length > 1) liste = liste.filter(m => m !== nichtModell);

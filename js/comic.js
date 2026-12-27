@@ -42,7 +42,7 @@ const EINLEITUNG = /^(so,? |okay,? |also,? |und |and |now |jetzt )?(what would y
 export function wahlAus(text) {
   text = text.replace(/(^|[.!?]\s+)(choose|pick( one)?|vote|decide|wähle?|entscheide?( dich)?|stimm ab)\s*[:,–-]\s*/giu, '$1'); // „Choose: Mouth or Brain?“: Das „Choose“ gehört nicht auf die Karte
   const satz = String(text).replace(/\*/g, '').split(/(?<=[.!?…])\s+/).find(x => /\?$/.test(x) && /\b(or|oder)\b/i.test(x)); if (!satz) return null;
-  const [a, b, mehr] = satz.replace(EINLEITUNG, '').replace(/[“”„"?]/g, '').split(/,?\s+(?:or|oder)\s+/i).map(x => x.trim().replace(/^(do|would|will|should|are|did|can) you\s+|^(willst|würdest|wirst|sollst|bist|kannst) du\s+/i, '').replace(/^(an?|the|der|die|das|eine?r?)\s+/i, ''));
+  const [a, b, mehr] = satz.replace(/^[^:?]{2,18}:\s+/, '').replace(EINLEITUNG, '').replace(/[“”„"?]/g, '').split(/,?\s+(?:or|oder)\s+/i).map(x => x.trim().replace(/^(do|would|will|should|are|did|can) you\s+|^(willst|würdest|wirst|sollst|bist|kannst) du\s+/i, '').replace(/^(an?|the|der|die|das|eine?r?)\s+/i, ''));
   return !mehr && !/,/.test(a) && a && b && [a, b].every(x => x.length <= 26 && x.split(/\s+/).length <= 4) && a.toLowerCase() !== b.toLowerCase() ? [a, b] : null;
 }
 

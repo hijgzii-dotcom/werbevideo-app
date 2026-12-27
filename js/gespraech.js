@@ -1,0 +1,85 @@
+// Der Reiter „Bot“: mit dem Bot reden, sein Gedächtnis ansehen und die lokale KI laden.
+import * as G from './gedaechtnis.js';
+import * as S from './speicher.js';
+import { antworte } from './kopf.js';
+import { STIL_NAMEN } from './stilwahl.js';
+import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
+
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const knopf = (cls, text, tun) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', tun); return b; };
+const NUR = 'wva.nurLokal', nurLokal = () => localStorage.getItem(NUR) === '1' && lokalDa();
+const VON = { cloud: 'Cloud-KI', lokal: 'Lokale KI, auf deinem Gerät' }, faktText = f => (f.art.startsWith('stil') ? (STIL_NAMEN[f.text] || f.text).replace(/ \(.*/, '') : f.text);
+let laeuft = null, aktionen = {};
+
+function blase(wer, text) { const b = el('div', `blase ${wer}`), t = el('p', null, text); b.append(t); $('#gVerlauf').append(b); b.scrollIntoView({ block: 'end' }); return { b, t }; }
+const STARTER = ['Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
+function zeigeStarter() { $('#gStarter').replaceChildren(...STARTER.map(s => knopf('neu', s, () => sende(s)))); }
+
+function zeigeAlles() {
+  const l = G.ladeGedaechtnis().gespraech; $('#gVerlauf').replaceChildren();
+  if (!l.length) blase('bot', `Hallo${G.seinName() ? ` ${G.seinName()}` : ''}! Ich bin dein Video-Bot. Sag mir, welches Video ich machen soll, frag mich etwas, oder erzähl mir, was du magst. Ich merke es mir.`);
+  for (const x of l) blase(x.wer, x.text);
+}
+export function zeigeGedaechtnis() {
+  const l = G.ladeGedaechtnis().fakten, ul = $('#gFakten'); ul.replaceChildren();
+  if (!l.length) ul.append(el('li', null, 'Noch leer. Schreib zum Beispiel: „Merk dir: am Ende immer eine Frage“.'));
+  for (const f of l) { const li = el('li'); li.append(el('b', null, `${G.ARTEN_GEDAECHTNIS[f.art]}: `), faktText(f), ' ', knopf('klein', 'Vergessen', () => { G.vergissFakt(f.id); zeigeGedaechtnis(); })); ul.append(li); }
+  $('#gAllesWeg').classList.toggle('versteckt', !l.length && !G.ladeGedaechtnis().gespraech.length);
+}
+
+function tuKnopf(tun, box) {
+  if (!tun || tun.sofort) return;
+  const NAME = { video: 'Video machen', themen: 'Themen suchen', allein: 'Bot allein machen lassen', vergessen: 'Ja, alles vergessen' };
+  const b = knopf('gross', NAME[tun.tun], () => { b.disabled = true;
+    if (tun.tun === 'vergessen') { G.vergissAlles(); zeigeAlles(); zeigeGedaechtnis(); return; }
+    aktionen[tun.tun]?.(tun); setTimeout(() => { b.disabled = false; }, 1500); });
+  box.append(b);
+}
+async function sende(text) {
+  text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
+  laeuft = new AbortController(); $('#gText').value = ''; $('#gLos').textContent = 'Stopp'; blase('ich', text);
+  const { b, t } = blase('bot', 'Ich denke nach …'); b.classList.add('denkt');
+  try {
+    const r = await antworte(text, { lokal, nurLokal: nurLokal(), signal: laeuft.signal, beiText: x => { b.classList.remove('denkt'); t.textContent = x; b.scrollIntoView({ block: 'end' }); } });
+    b.classList.remove('denkt'); if (!r) { t.textContent = `${b.classList.contains('denkt') || t.textContent === 'Ich denke nach …' ? '' : `${t.textContent} `}(abgebrochen)`; return; }
+    t.textContent = r.text;
+    for (const i of r.ideen || []) b.append(knopf('neu idee', i.zahl || i.punkte ? `${i.thema} (${i.punkte} Punkte)` : i.thema, () => aktionen.video?.({ tun: 'video', thema: i.thema, art: 'erklaerung' })));
+    if (r.tun?.sofort && r.tun.tun === 'stil') { aktionen.stil?.(r.tun.stil); }
+    tuKnopf(r.tun, b);
+    if (r.gemerkt.length) b.append(el('p', 'gemerkt', `Gemerkt: ${r.gemerkt.map(f => `${G.ARTEN_GEDAECHTNIS[f.art]}: ${faktText(f)}`).join(' · ')}`));
+    if (VON[r.von]) b.append(el('p', 'von', VON[r.von]));
+    if (r.grund) { const d = el('details'); d.append(el('summary', null, 'Warum nicht die Cloud-KI?'), el('p', 'klein-text', r.grund)); b.append(d); }
+    zeigeGedaechtnis(); b.scrollIntoView({ block: 'end' });
+  } catch (e) { b.classList.remove('denkt'); t.textContent = `Da ist etwas schiefgegangen: ${e.message}`; }
+  finally { laeuft = null; $('#gLos').textContent = 'Senden'; }
+}
+
+// ---------- Lokale KI
+let laden = null;
+async function zeigeLokal() {
+  const da = lokalDa(), grund = await lokalHindernis(), e = S.ladeEinstellungen().schluessel, cloud = !!(e.groq || e.openrouter || e.mistral || S.googleZugang());
+  $('#gStand').textContent = `${cloud ? 'Cloud-KI: an' : 'Cloud-KI: kein Schlüssel'} · Lokale KI: ${laden ? 'wird geladen' : da ? 'bereit' : 'nicht geladen'} · Gedächtnis: an`;
+  $('#lLaden').classList.toggle('versteckt', da); $('#lLaden').disabled = !!grund && !laden; $('#lLaden').textContent = laden ? 'Abbrechen' : `Lokale KI laden (${(MODELL.mb / 1000).toFixed(1).replace('.', ',')} GB)`;
+  $('#lWeg').classList.toggle('versteckt', !da); $('#lNurBox').classList.toggle('versteckt', !da); $('#lNur').checked = nurLokal();
+  if (!laden) $('#lStatus').textContent = da ? `Sie ist auf diesem Gerät gespeichert und geht auch ohne Internet.${globalThis.crossOriginIsolated ? '' : ' Lade die App einmal neu, dann antwortet sie schneller.'}` : grund;
+}
+async function ladeLokal() {
+  if (laden) { laden.abort(); return; }
+  laden = new AbortController(); zeigeLokal(); $('#lStatus').textContent = 'Lade … 0 %'; let zuletzt = -1;
+  try { await lokalStarten(p => { const n = Math.floor(p * 100); if (n !== zuletzt) { zuletzt = n; $('#lStatus').textContent = n < 100 ? `Lade … ${n} % (lass die App so lange offen)` : 'Wird gestartet …'; } }, laden.signal); laden = null; }
+  catch (e) { laden = null; await zeigeLokal(); $('#lStatus').textContent = e.message === 'Abgebrochen.' ? 'Abgebrochen. Beim nächsten Mal geht es dort weiter, wo du aufgehört hast.' : `Das hat nicht geklappt: ${/quota|space/i.test(e.message) ? 'Der Speicher ist voll.' : /fetch|network/i.test(e.message) ? 'Die Verbindung ist abgebrochen. Tippe noch einmal, dann geht es weiter.' : e.message}`; return; }
+  zeigeLokal();
+}
+
+// aktionen: { video(tun), themen(), allein(), stil(name) } aus app.js
+export function starteGespraech(a) {
+  aktionen = a; zeigeStarter(); zeigeAlles(); zeigeGedaechtnis(); zeigeLokal();
+  $('#gForm').addEventListener('submit', e => { e.preventDefault(); if (laeuft) laeuft.abort(); else sende($('#gText').value); });
+  $('#gText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!laeuft) sende($('#gText').value); } });
+  $('#lLaden').addEventListener('click', ladeLokal);
+  $('#lWeg').addEventListener('click', async () => { $('#lStatus').textContent = 'Wird gelöscht …'; await lokalLoeschen(); zeigeLokal(); });
+  $('#lNur').addEventListener('change', e => localStorage.setItem(NUR, e.target.checked ? '1' : '0'));
+  $('#gAllesWeg').addEventListener('click', () => { const b = $('#gAllesWeg'); if (b.dataset.sicher) { G.vergissAlles(); delete b.dataset.sicher; b.textContent = 'Alles vergessen'; zeigeAlles(); zeigeGedaechtnis(); } else { b.dataset.sicher = '1'; b.textContent = 'Wirklich alles? Noch einmal tippen'; setTimeout(() => { delete b.dataset.sicher; b.textContent = 'Alles vergessen'; }, 4000); } });
+  document.querySelector('nav button[data-tab="bot"]').addEventListener('click', () => { zeigeLokal(); zeigeGedaechtnis(); $('#gVerlauf').lastElementChild?.scrollIntoView({ block: 'end' }); });
+}
