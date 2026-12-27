@@ -13,10 +13,9 @@ import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './hand
 import { videoSprache } from './laender.js';
 import { auftrag, claudeLink, liesAntwort } from './claude.js';
 import { TON } from './tonwahl.js';
-import { holeMusik, songDatei } from './musik.js';
+import { holeMusik, songDatei, songZu } from './musik.js';
 import { waehleMusik, merkeMusik, musikBericht } from './musikwahl.js';
 import { musikFeld, stoppeProbe } from './musikauswahl.js';
-import { nennung } from './musikliste.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const knopf = (cls, text, tun) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', tun); return b; };
@@ -71,8 +70,8 @@ async function arbeite(tun, nochmal, nurText = false) {
 // Ein Wunsch für genau dieses Video geht vor der Einstellung. Beim Neubauen bleibt die Musik gleich, außer der Nutzer will andere Farben und Musik.
 const wunschVon = skript => skript.musikWunsch ?? S.ladeEinstellungen().musikWahl;
 function musikFuer(entwurf) {
-  const { skript } = entwurf, wunsch = wunschVon(skript), fuer = `${wunsch}|${skript.variante || 0}`; if (wunsch === 'song') { delete skript.musik; return { song: true }; }
-  if (skript.musik?.fuer === fuer) return skript.musik; const w = waehleMusik(skript, wunsch); if (!w) { delete skript.musik; return null; }
+  const { skript } = entwurf, wunsch = wunschVon(skript), fuer = `${wunsch}|${skript.variante || 0}`; if (wunsch.startsWith('song')) { const s = songZu(wunsch); if (s) { delete skript.musik; return { song: s.id }; } }
+  if (skript.musik?.fuer === fuer) return skript.musik; const w = waehleMusik(skript, wunsch.startsWith('song') ? 'auto' : wunsch); if (!w) { delete skript.musik; return null; }
   merkeMusik(w.id); skript.musik = { ...w, fuer }; entwurf.pilot?.bericht.push(musikBericht(w)); return skript.musik;
 }
 const baue = entwurf => arbeite(async (melde, signal) => {
@@ -89,7 +88,7 @@ const baue = entwurf => arbeite(async (melde, signal) => {
     entwurf.pilot.bericht.push(`Fehler im Video: ${blick.fehler.join('. ')}. Der Bot hat es im Stil „${STIL_NAMEN[entwurf.skript.stil]}“ neu gebaut.`); melde('Der Bot hat einen Fehler gesehen und baut das Video in einem anderen Stil neu …'); lauf = null; return baue(entwurf);
   }
   entwurf.videofehler = blick.fehler;
-  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; if (v.stil === entwurf.skript.stil && v.effekte.length) { if (entwurf.skript.effekte?.fuer !== effektFuer(entwurf.skript)) { merkeEffekte(v.effekte); const text = effektBericht(v.effekte); if (entwurf.pilot && text) entwurf.pilot.bericht.push(`Effekte: ${text}.`); } entwurf.skript.effekte = { fuer: effektFuer(entwurf.skript), liste: v.effekte }; } entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { id: musik.id, name: musik.name, einbauen: musik.einbauen };
+  await merkeVideo(v.blob); entwurf.stimme = v.stimme; entwurf.hinweis = v.hinweis || ''; entwurf.stimmName = v.stimmName; entwurf.hauptstimme = v.hauptstimme; entwurf.stil = v.stil; if (v.stil === entwurf.skript.stil && v.effekte.length) { if (entwurf.skript.effekte?.fuer !== effektFuer(entwurf.skript)) { merkeEffekte(v.effekte); const text = effektBericht(v.effekte); if (entwurf.pilot && text) entwurf.pilot.bericht.push(`Effekte: ${text}.`); } entwurf.skript.effekte = { fuer: effektFuer(entwurf.skript), liste: v.effekte }; } entwurf.geraeuscheFehlen = v.geraeuscheFehlen || 0; entwurf.musik = musik && { id: musik.id, songId: musik.songId, suche: musik.suche, nennung: musik.nennung, name: musik.name, einbauen: musik.einbauen };
   if (!entwurf.imLogbuch) {
     const t = entwurf.thema;
     if (!S.ladeLogbuch().some(l => l.art === 'thema' && l.name === t.thema)) S.zumLogbuch({ art: 'thema', name: t.thema, stil: 'erklaer', videoart: t.art, idee: t.idee, hook: t.hook, punkte: t.punkte });
@@ -126,7 +125,7 @@ export function machVideo(thema, fertig) {
   nachFertig = fertig || (() => {}); oeffne(thema.thema || ARTEN[thema.art] || 'Neues Video');
   const los = () => arbeite(async (melde, signal) => {
     const skript = await schreibeSkript(S.ladeEinstellungen(), thema, melde);
-    if (signal.aborted) return; if (skript.stil) skript.stil = thema.wunschStil || waehleStil(skript);
+    if (signal.aborted) return; if (skript.stil) skript.stil = thema.wunschStil || waehleStil(skript); if (thema.wunschMusik) skript.musikWunsch = thema.wunschMusik;
     const entwurf = { thema: { thema: thema.thema || skript.thema, art: thema.art, idee: thema.idee, hook: thema.hook, punkte: thema.punkte }, skript };
     S.speichereEntwurf(entwurf); lauf = null; if (mitDatei()) { frageNachTon(entwurf); return 'Das Drehbuch ist fertig, jetzt fehlt noch deine Stimme.'; }
     return baue(entwurf);
@@ -238,12 +237,12 @@ function musikKarte(entwurf) {
     if (alle.checked) { S.speichereEinstellungen({ ...S.ladeEinstellungen(), musikWahl: wert }); document.dispatchEvent(new Event('wva-musik')); }
     skript.musikWunsch = wert; if (wert === 'auto' || wert.startsWith('art:')) delete skript.musik; S.speichereEntwurf(entwurf); box.scrollTop = 0; baue(entwurf);
   });
-  const jetzt = musik?.id ? `${musik.name}, ${skript.musik?.grund || 'vom Bot gewählt'}` : musik ? `„${musik.name}“ aus TikTok` : 'keine';
+  const jetzt = musik?.id ? `${musik.name}, ${skript.musik?.grund || 'vom Bot gewählt'}` : musik ? `dein Song „${musik.name}“` : 'keine';
   karte.append(el('summary', null, 'Musik ändern'), el('p', 'klein-text abstand', `Jetzt: ${jetzt}. Nimmst du noch einmal „Der Bot wählt“, sucht er ein anderes Stück aus.`), feld.feld, la, los, status); return karte;
 }
 // Im Modus „Nur den Takt" läuft der Song in der Vorschau nebenher, damit man hört, wie es in TikTok wirkt.
-async function songDazu(video) {
-  const datei = await songDatei(); if (!datei) return; const ton = new Audio(URL.createObjectURL(datei)); ton.volume = 0.35;
+async function songDazu(video, id) {
+  const datei = await songDatei(id); if (!datei) return; const ton = new Audio(URL.createObjectURL(datei)); ton.volume = 0.35;
   const gleich = () => { if (video.currentTime < (ton.duration || Infinity)) ton.currentTime = video.currentTime; };
   video.addEventListener('play', () => { gleich(); ton.play().catch(() => {}); }); video.addEventListener('pause', () => ton.pause()); video.addEventListener('seeked', gleich);
 }
@@ -271,14 +270,14 @@ function zeigeFertig(entwurf, blob) {
   const video = el('video'); video.src = `${url}#t=0.6`; video.controls = true; video.playsInline = true; video.preload = 'metadata';
   const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'); speichern.href = url; speichern.download = datei.name;
   if (inApp) speichern.addEventListener('click', async ev => { ev.preventDefault(); status.textContent = 'Wird gespeichert …'; try { await inGalerie(datei); status.textContent = 'Gespeichert ✓ Du findest es in der Galerie im Ordner „Werbevideo“.'; } catch (e) { status.textContent = e.message; } });
-  const karte = el('div', 'karte'); karte.append(video); const nurTakt = entwurf.musik && !entwurf.musik.einbauen; if (nurTakt) songDazu(video);
-  if (nurTakt) karte.append(el('p', 'achtung', `Im gespeicherten Video ist keine Musik. Füge „${entwurf.musik.name}“ beim Posten in TikTok hinzu: oben auf „Sound hinzufügen“ tippen, den Namen suchen, von Anfang an laufen lassen. Stell bei „Lautstärke“ den Originalton auf 100 und den Song auf etwa 40, dann hört man die Geräusche noch.`), kopierKnopf('Songnamen kopieren', () => entwurf.musik.name), link('gross zweit', 'Song in TikTok ansehen', tiktokSuche(entwurf.musik.name)));
+  const karte = el('div', 'karte'); karte.append(video); const nurTakt = entwurf.musik && !entwurf.musik.einbauen; if (nurTakt) songDazu(video, entwurf.musik.songId);
+  if (nurTakt) karte.append(el('p', 'achtung', `Im gespeicherten Video ist keine Musik. Füge „${entwurf.musik.name}“ beim Posten in TikTok hinzu: oben auf „Sound hinzufügen“ tippen, den Namen suchen, von Anfang an laufen lassen. Stell bei „Lautstärke“ den Originalton auf 100 und den Song auf etwa 40, dann hört man die Geräusche noch.`), kopierKnopf('Songnamen kopieren', () => entwurf.musik.suche), link('gross zweit', 'Song in TikTok ansehen', tiktokSuche(entwurf.musik.suche)));
 
   const wer = entwurf.stimme === 'google' ? 'Google' : DIENSTE[entwurf.stimme] && [entwurf.stimmName, DIENSTE[entwurf.stimme].name].filter(Boolean).join(', ');
   if (wer) karte.append(el('p', 'klein-text abstand', `${entwurf.hinweis ? `${entwurf.hinweis} ` : ''}Gesprochen von ${wer}.`));
   else if (entwurf.stimme === 'datei') karte.append(el('p', 'klein-text abstand', 'Gesprochen mit deiner Tondatei.'));
   else if (entwurf.hinweis) karte.append(el('p', 'achtung', `${entwurf.hinweis} Darum spricht die eingebaute Stimme. Mit „Neu bauen“ versucht die App es noch einmal.`));
-  if (entwurf.stimme === 'aus') karte.append(el('p', 'klein-text abstand', entwurf.musik?.id ? `Musik: ${entwurf.musik.name}, ${skript.musik?.grund || 'vom Bot gewählt'}. Die Stimme ist gerade ausgeschaltet.` : `Du hörst die Geräusche zu den Bildern. Die Stimme ist gerade ausgeschaltet${entwurf.musik ? '' : ', Musik ist keine dabei'}.`));
+  if (entwurf.stimme === 'aus') karte.append(el('p', 'klein-text abstand', entwurf.musik?.einbauen ? `Musik: ${entwurf.musik.name}, ${entwurf.musik.id ? skript.musik?.grund || 'vom Bot gewählt' : 'dein Song'}. Die Stimme ist gerade ausgeschaltet.` : `Du hörst die Geräusche zu den Bildern. Die Stimme ist gerade ausgeschaltet${entwurf.musik ? '' : ', Musik ist keine dabei'}.`));
   if (entwurf.geraeuscheFehlen) karte.append(el('p', 'achtung', `${entwurf.geraeuscheFehlen} Geräusche konnten nicht geladen werden. Prüfe dein Internet und tippe auf „Neu bauen“.`));
   if (entwurf.videofehler?.length) karte.append(el('p', 'achtung', `Der Bot hat im Video einen Fehler gefunden: ${entwurf.videofehler.join('. ')}. Tippe unten auf „Neu bauen“ oder nimm einen anderen Stil.`));
   const offen = skript.szenen.flatMap(s => s.warnung || []);
@@ -294,13 +293,13 @@ function zeigeFertig(entwurf, blob) {
   }));
   karte.append(speichern, status);
 
-  const text = el('textarea'); text.rows = 4; text.value = [skript.beschreibung, skript.hashtags.join(' '), entwurf.musik?.id && nennung(entwurf.musik.id)].filter(Boolean).join('\n\n');
+  const text = el('textarea'); text.rows = 4; text.value = [skript.beschreibung, skript.hashtags.join(' '), entwurf.musik?.nennung].filter(Boolean).join('\n\n');
   const beschriftung = el('label', null, 'Text für TikTok'); beschriftung.append(text);
   const kopieren = knopf('neu', 'Text kopieren', async () => {
     try { await navigator.clipboard.writeText(text.value); } catch { text.select(); document.execCommand('copy'); }
     kopieren.textContent = 'Kopiert ✓'; setTimeout(() => { kopieren.textContent = 'Text kopieren'; }, 2000);
   });
-  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn ' + (entwurf.stimme === 'aus' ? 'der Text kommt von einer KI. Die Geräusche sind frei nutzbar.' : 'Stimme und Text kommen von einer KI.') + (entwurf.musik?.id && nennung(entwurf.musik.id) ? ' Lass die Zeile mit „Music:“ stehen: Der Name des Musikers ist die einzige Bedingung dafür, dass die Musik kostenlos ist.' : '')));
+  const post = el('div', 'karte'); post.append(beschriftung, kopieren, el('p', 'klein-text abstand', 'Schalte beim Posten „KI-generierter Inhalt“ ein, denn ' + (entwurf.stimme === 'aus' ? 'der Text kommt von einer KI. Die Geräusche sind frei nutzbar.' : 'Stimme und Text kommen von einer KI.') + (entwurf.musik?.nennung ? ' Lass die Zeile mit „Music:“ stehen: Der Name des Musikers ist die einzige Bedingung dafür, dass die Musik kostenlos ist.' : '')));
 
   const aendern = el('details', 'karte'); aendern.append(el('summary', null, 'Texte ändern und neu bauen'));
   const power = imTakt(skript.stil), felder = skript.szenen.map((s, i) => {

@@ -13,7 +13,7 @@ import { TOP } from './topstimmen.js';
 import { LAENDER, landVon, themenLand, geld, shopHinweis } from './laender.js';
 import { nacheinander, inApp, APK, akkuEinstellung } from './handyapp.js';
 import { TON } from './tonwahl.js';
-import { merkeSong } from './musik.js';
+import { merkeSong, findeSong } from './musik.js';
 import { musikFeld, stoppeProbe } from './musikauswahl.js';
 import { ladePech } from './autopilot.js';
 import { starteGespraech } from './gespraech.js';
@@ -476,11 +476,12 @@ function zeigeLogbuch() {
 const KEIN_SCHLUESSEL = 'Dafür brauche ich zuerst einen KI-Schlüssel. Trag ihn hier ein.';
 const mitSchluessel = tun => { const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
 starteGespraech({
-  video: ({ thema, art, wunschStil }) => mitSchluessel(() => machVideo({ thema, art, wunschStil }, nachVideo)),
+  video: ({ thema, art, wunschStil, song, wunschMusik }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
+    const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(musik && { wunschMusik: musik }) }, nachVideo); }),
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),
   stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },
-  musik: async ({ wahl, name }) => { if (wahl === 'song') await merkeSong(name, null, false); S.speichereEinstellungen({ ...S.ladeEinstellungen(), musikWahl: wahl }); ladeFormular(); },
+  musik: ({ wahl }) => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), musikWahl: wahl }); ladeFormular(); },
 });
 
 // ---------- Start

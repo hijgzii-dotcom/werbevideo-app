@@ -2,6 +2,8 @@
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
 import { antworte } from './kopf.js';
+import { songFeld } from './musikauswahl.js';
+import { findeSong, songZu, vollerName } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
 import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
 
@@ -36,6 +38,15 @@ function tuKnopf(tun, box) {
     aktionen[tun.tun]?.(tun); setTimeout(() => { b.disabled = false; }, 1500); });
   box.append(b);
 }
+// Einen neuen Song sucht der Bot gleich hier im Gespräch. Für ein einzelnes Video ändert er die Einstellung nicht.
+function songKarte(name, box, tun) {
+  const f = songFeld('', name, !tun.ohneDatei), status = el('p', 'hinweis'), los = knopf('gross', tun.tun === 'video' ? 'Diesen Song für das Video nehmen' : tun.ohneDatei ? 'Datei speichern' : 'Ab jetzt diesen Song nehmen', async () => {
+    los.disabled = true; status.textContent = 'Einen Moment …'; let wahl; try { wahl = await f.sichere(); } catch (e) { status.textContent = e.message; los.disabled = false; if (e.seite) { const a = el('a', null, ' Seite des Songs öffnen'); a.href = e.seite; a.target = '_blank'; a.rel = 'noopener noreferrer'; status.append(a); } return; }
+    const s = songZu(wahl); if (tun.tun === 'video') tun.wunschMusik = wahl; else aktionen.musik?.({ wahl });
+    f.feld.remove(); los.remove(); status.textContent = `Gemerkt: „${vollerName(s)}“. ${s.einbauen ? 'Ich baue ihn fest ein.' : 'Du fügst ihn beim Posten in TikTok hinzu.'}${tun.tun === 'video' ? ' Tippe jetzt auf „Video machen“.' : ''}`;
+  });
+  box.append(f.feld, los, status);
+}
 async function sende(text) {
   text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
   laeuft = new AbortController(); $('#gText').value = ''; $('#gLos').textContent = 'Stopp'; blase('ich', text);
@@ -46,7 +57,8 @@ async function sende(text) {
     t.textContent = r.text;
     for (const i of r.ideen || []) b.append(knopf('neu idee', i.zahl || i.punkte ? `${i.thema} (${i.punkte} Punkte)` : i.thema, () => aktionen.video?.({ tun: 'video', thema: i.thema, art: 'erklaerung' })));
     if (r.tun?.sofort && r.tun.tun === 'stil') { aktionen.stil?.(r.tun.stil); }
-    if (r.tun?.sofort && r.tun.tun === 'musik') { aktionen.musik?.(r.tun); }
+    if (r.tun?.sofort && r.tun.tun === 'musik' && r.tun.wahl !== 'neu') { aktionen.musik?.(r.tun); }
+    const neu = r.tun?.wahl === 'neu' ? r.tun.name : r.tun?.song && !findeSong(r.tun.song) ? r.tun.song : ''; if (neu) songKarte(neu, b, r.tun); else if (r.tun?.ohneDatei) songKarte(r.tun.ohneDatei, b, r.tun);
     tuKnopf(r.tun, b);
     if (r.gemerkt.length) b.append(el('p', 'gemerkt', `Gemerkt: ${r.gemerkt.map(f => `${G.ARTEN_GEDAECHTNIS[f.art]}: ${faktText(f)}`).join(' · ')}`));
     if (VON[r.von]) b.append(el('p', 'von', VON[r.von]));

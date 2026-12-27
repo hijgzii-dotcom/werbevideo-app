@@ -27,7 +27,6 @@ import { mitSinn } from './sinn.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
-import { kurzNennung } from './musikliste.js';
 import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatAus } from './szenen.js';
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
@@ -200,7 +199,7 @@ async function baueMp4(plan, bilder, ton, melde, abbruch) {
   const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
-  const male = STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * BPS), nenne = plan.musik?.einbauen && kurzNennung(plan.musik.id); let zuletzt = -1;
+  const male = STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * BPS), nenne = plan.musik?.einbauen && plan.musik.kurz; let zuletzt = -1;
   try {
     for (let i = 0; i < gesamt; i++) {
       if (abbruch?.aborted) throw new Error('Abgebrochen.');
