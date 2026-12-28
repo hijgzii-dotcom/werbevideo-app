@@ -20,6 +20,12 @@ export async function mitSinn(skript) {
   try { const erg = await frage('bilder', skript.szenen.map(s => sauber(s.text))); return { ...skript, szenen: skript.szenen.map((s, i) => ({ ...s, sinn: erg[i] })) }; }
   catch (e) { console.warn('Bilder nur nach Wörtern:', e.message); return skript; } finally { sinnSchliessen(); }
 }
+// Für die Geschichten mit Figuren: s.netz = { gefuehl: [[Name, Sicherheit] …], pose: […], ort: […] }. Hilft, wenn der Regisseur die Wörter eines Satzes nicht kennt.
+export async function mitRegieNetz(skript) {
+  if (skript.sprache === 'de') return skript;
+  try { const erg = await frage('regie', skript.szenen.map(s => sauber(s.text))); return { ...skript, szenen: skript.szenen.map((s, i) => ({ ...s, netz: erg[i] })) }; }
+  catch (e) { console.warn('Regie nur nach Wörtern:', e.message); return skript; } finally { sinnSchliessen(); }
+}
 // Wie ähnlich sind zwei Themen im Sinn? Gibt zu jedem neuen Thema die größte Ähnlichkeit mit den alten (0 bis 1).
 export async function aehnlich(neue, alte) {
   if (!neue.length || !alte.length) return neue.map(() => 0);

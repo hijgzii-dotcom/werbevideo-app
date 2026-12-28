@@ -10,6 +10,9 @@ import { saubererBeat, textMaengel, strenger } from './skript.js';
 
 export const ARTEN = { erklaerung: 'Erklärung (warum ist das so?)', geschichte: 'Du-Geschichte (erfunden, mit Wahl)', wahr: 'Wahre Geschichte (wirklich passiert)', motivation: 'Motivation (kurze Rede)', film: 'Zeichentrick-Geschichte mit Figuren (erfunden)' };
 export const ohneThemaMoeglich = art => art === 'geschichte' || art === 'motivation' || art === 'film' || art === 'wahr'; // wahr ohne Thema = ein Einzelfall aus dem Zweiten Weltkrieg
+// „Mach eine Gruselgeschichte“ nennt nur die Sorte, kein Thema: Dafür liegt eine passende fertige Geschichte bereit
+const SORTEN = [['hotel', /^(grusel|horror|spuk|geister|schauer|creepy|scary|ghost|spooky)[\s-]*(geschichte|story)$/i], ['walter', /^(liebes?|romantische?|love|romantic)[\s-]*(geschichte|story)$/i], ['fenster', /^(traurige?|rührende?|sad|emotional)[\s-]*(geschichte|story)$/i]];
+export const fertigeSorte = thema => SORTEN.find(([, wie]) => wie.test(String(thema || '').trim()))?.[0] || null;
 export const fertigVorhanden = art => art === 'film' || art === 'wahr'; // ohne Thema geht es hier sogar ohne Schlüssel
 
 const SYSTEM = sprache => ({ role: 'system', content: sprache === 'en' ? 'You write short TikTok videos that nobody skips. The instructions are in German, but every text for viewers is in simple, natural, spoken American English. You answer only with JSON in exactly the format shown at the end. No real people, no brands.' : 'Du schreibst kurze TikTok-Videos, die keiner wegwischt. Einfaches, gesprochenes, fehlerfreies Deutsch, du duzt die Zuschauer. Du antwortest nur mit JSON in genau dem Format, das am Ende steht. Keine echten Personen, keine Marken.' });

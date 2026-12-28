@@ -1,8 +1,8 @@
 // Die Schauspieler im Figurenfilm: runder Kopf, dünne Glieder, viele Gesichter, Frisuren, Hüte und Kleider.
 // Eine Figur ist nur eine kleine Beschreibung ({ haar, haarfarbe, kleid, farbe … }), darum sieht sie in jeder Einstellung gleich aus.
-import { klemm, mische, sanft, aus, feder, ton, pfad, eck, rund, vieleck, linie, kurve } from './stift.js';
+import { klemm, mische, sanft, aus, feder, ton, pfad, eck, rund, vieleck, linie, kurve, rissStift } from './stift.js';
 
-const R = 112, HALS = -396, KOPF = -500, SCHULTER = -372, HUEFTE = -192; // Maße eines Erwachsenen, Füße bei 0, oben ist minus
+export const R = 112; const HALS = -396, KOPF = -500, SCHULTER = -372, HUEFTE = -192; // Maße eines Erwachsenen, Füße bei 0, oben ist minus
 
 // ---------- Gefühle: Brauen (innen, außen, Höhe), Lider (oben, unten), Pupille, Mund
 export const GEFUEHLE = {
@@ -127,15 +127,23 @@ function mund(s, art, x, y, redet, t, alt) {
 }
 const blinzelt = (t, n) => { const x = (t + n * 1.37) % (2.7 + n % 1.3); return x < 0.13 ? 1 : 0; };
 
-function gesicht(s, f, st, m, nr) {
+// Hohe glänzende Augen mit farbiger Iris und dickem Wimpernbogen
+const IRIS = ['#3f7fd8', '#8a4fd0', '#2f9a72', '#b8602c', '#c23a5c', '#4a5a78'];
+function animeAuge(s, f, m, x, y, d, bx, by, lid, nr) {
+  const g = s.g, b = 25, h = 36 * (f.alter === 'kind' ? 1.12 : 1), auf = 1 - klemm(lid - 0.1) * 0.8, H2 = h * auf, p = pfad(q => { q.moveTo(x - b, y - H2 * 0.3); q.bezierCurveTo(x - b * 0.8, y - H2 * 1.12, x + b * 0.8, y - H2 * 1.12, x + b, y - H2 * 0.3); q.bezierCurveTo(x + b * 0.95, y + h * 0.75, x + b * 0.5, y + h, x, y + h); q.bezierCurveTo(x - b * 0.5, y + h, x - b * 0.95, y + h * 0.75, x - b, y - H2 * 0.3); q.closePath(); });
+  g.fillStyle = '#fff'; g.fill(p); s.in(p, () => { const c = f.auge || IRIS[nr % IRIS.length], ix = x + bx * 7, iy = y + 5 + by * 7, r = m.pup ? 0.7 : 1, v = g.createLinearGradient(0, iy - 30, 0, iy + 30); v.addColorStop(0, ton(c, -0.55)); v.addColorStop(0.55, c); v.addColorStop(1, ton(c, 0.55)); if (m.herz) { s.form(herzPfad(ix, iy, 20), '#ff4d6d', 0); return; } g.fillStyle = v; g.beginPath(); g.ellipse(ix, iy, 18 * r, 28 * r, 0, 0, 7); g.fill(); g.strokeStyle = ton(c, -0.65); g.lineWidth = 3; g.stroke(); g.fillStyle = '#17101c'; g.beginPath(); g.ellipse(ix, iy - 1, 8 * r, 14 * r, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(ix - 7, iy - 13, 7, 8.5, 0, 0, 7); g.fill(); g.beginPath(); g.arc(ix + 7, iy + 12, 4, 0, 7); g.fill(); g.fillStyle = 'rgba(40,20,60,.22)'; g.fillRect(x - 40, y - 60, 80, 60 - H2 * 0.42); });
+  s.strich(pfad(q => { q.moveTo(x - b - (d < 0 ? 5 : 0), y - H2 * 0.24); q.bezierCurveTo(x - b * 0.8, y - H2 * 1.16, x + b * 0.8, y - H2 * 1.16, x + b + (d > 0 ? 5 : 0), y - H2 * 0.24); }), f.wimpern ? 2.6 : 2); s.strich(pfad(q => { q.moveTo(x - 9, y + h + 1); q.lineTo(x + 9, y + h + 1); }), 0.8);
+}
+export function gesicht(s, f, st, m, nr) {
   const { g, look } = s, t = st.t, F = look.linienFarbe, v = st.dreh * 40, hy = (st.runter || 0) * 14 + (st.hoch || 0) * -12, art = look.augen, bx = klemm(st.blick?.[0] ?? st.dreh * 0.8, -1, 1), by = klemm((st.blick?.[1] ?? 0) + (st.runter || 0) * 0.8, -1, 1), alt = f.alter === 'alt';
-  const ab = art === 'gross' ? 37 : art === 'punkt' ? 38 : 41, rr = (art === 'gross' ? 36 : 27) * (f.alter === 'kind' ? 1.1 : 1), ay = -8 + hy;
+  const ab = art === 'anime' ? 47 : art === 'gross' ? 37 : art === 'punkt' ? 38 : 41, rr = (art === 'gross' ? 36 : 27) * (f.alter === 'kind' ? 1.1 : 1), ay = -8 + hy;
   if (m.wange || f.wangen) for (const d of [-1, 1]) { g.fillStyle = `rgba(255,120,120,${m.wange ? 0.42 : 0.24})`; g.beginPath(); g.ellipse(d * 66 + v * 0.7, 32 + hy, 17, 10, 0, 0, 7); g.fill(); }
   if (m.rot) { g.save(); g.beginPath(); g.arc(0, 0, R, 0, 7); g.clip(); const q = g.createLinearGradient(0, -R, 0, R * 0.8), a = 0.5 * aus((st.u ?? 1) / 0.6); q.addColorStop(0, `rgba(232,40,30,${a})`); q.addColorStop(1, 'rgba(232,40,30,0)'); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); }
   const zu = m.lid < 1 && m.mund !== 'offen' && blinzelt(t, nr);
   for (const d of [-1, 1]) {
     const x = d * ab + v, lid = zu ? 1 : m.lid;
     if (lid >= 1) s.strich(pfad(p => { p.moveTo(x - rr * 0.8, ay + (m.bogen ? 6 : 0)); p.quadraticCurveTo(x, ay + (m.bogen ? -22 : 14), x + rr * 0.8, ay + (m.bogen ? 6 : 0)); }), 0.9);
+    else if (art === 'anime') animeAuge(s, f, m, x, ay, d, bx, by, lid, nr);
     else if (m.herz) s.form(herzPfad(x, ay + 2, 24), '#ff4d6d', 0.6);
     else if (art === 'punkt') { const hx = 13 * (m.pup ? 0.9 : 1), hh = 19 * (1 - klemm(m.lid - 0.12) * 0.9); if (m.pup) { s.form(rund(x, ay, 24, 25), '#fff', 0.8); g.fillStyle = F; g.beginPath(); g.arc(x + bx * 6, ay + by * 6, 8, 0, 7); g.fill(); } else { g.fillStyle = F; g.beginPath(); g.ellipse(x + bx * 9, ay + by * 7 + (19 - hh), hx, Math.max(4, hh), 0, 0, 7); g.fill(); if (m.lid > 0.25) s.strich(linie([x + bx * 9 - 20, ay + by * 7 - hh * 0.6 + 6], [x + bx * 9 + 20, ay + by * 7 - hh * 0.6 + 6]), 0.8); } }
     else {
@@ -149,7 +157,7 @@ function gesicht(s, f, st, m, nr) {
     const [innen, aussen] = m.b, hoch = ay - rr - 17 - (m.einBraue && d > 0 ? 16 : 0), bf = f.haar === 'glatze' && !f.haarfarbe ? F : ton(f.haarfarbe || '#3a2a22', alt ? 0 : -0.15);
     const br = pfad(p => { p.moveTo(x - d * 23, hoch + innen); p.quadraticCurveTo(x + d * 2, hoch + (innen + aussen) / 2 - 7, x + d * 25, hoch + aussen); }); g.lineCap = 'round'; s.strich(br, look.brauen || 1.25, look.haut === 'weiss' ? F : bf);
   }
-  if (look.nase) s.strich(pfad(p => { p.moveTo(v * 1.2 - 5, 20 + hy); p.quadraticCurveTo(v * 1.2 + 9, 30 + hy, v * 1.2 - 4, 33 + hy); }), 0.5, ton(f.haut, -0.4));
+  if (look.nase === 'klein') s.strich(linie([v * 1.2 + 2, 26 + hy], [v * 1.2 + 6, 31 + hy]), 0.7, ton(f.haut, -0.45)); else if (look.nase) s.strich(pfad(p => { p.moveTo(v * 1.2 - 5, 20 + hy); p.quadraticCurveTo(v * 1.2 + 9, 30 + hy, v * 1.2 - 4, 33 + hy); }), 0.5, ton(f.haut, -0.4));
   const my = 58 + hy, redet = (st.redet || 0) * (0.45 + 0.55 * Math.abs(Math.sin(t * 13) * Math.sin(t * 7.3 + 1)));
   if (f.bart === 'stoppeln') { g.fillStyle = ton('#3a3a44', 0.1); for (let i = 0; i < 26; i++) { const a = 0.35 + (i % 13) / 12 * 2.44, r = R * (0.72 + 0.17 * (i > 12 ? 1 : 0)); g.beginPath(); g.arc(Math.cos(a) * r + v * 0.35, Math.sin(a) * r, 2.3, 0, 7); g.fill(); } }
   if (f.bart === 'voll' || f.bart === 'lang') { const tief = f.bart === 'lang' ? 215 : R + 26, p = pfad(q => { q.moveTo(-R + 1, 12); if (f.bart === 'lang') { q.quadraticCurveTo(-R - 6, 96, -44, tief - 14); q.quadraticCurveTo(0, tief + 14, 44, tief - 14); q.quadraticCurveTo(R + 6, 96, R - 1, 12); } else for (let i = 1; i <= 7; i++) { const a = Math.PI - 0.12 - i * (Math.PI - 0.24) / 7, am = a + (Math.PI - 0.24) / 14; q.quadraticCurveTo(Math.cos(am) * (R + 30), 4 + Math.sin(am) * (R + 34), Math.cos(a) * (R + 2), 4 + Math.sin(a) * (R + 10)); } q.quadraticCurveTo(80 + v * 0.5, 34, 56 + v * 0.8, 66 + hy); q.quadraticCurveTo(v, 100 + hy, -56 + v * 0.8, 66 + hy); q.quadraticCurveTo(-80 + v * 0.5, 34, -R + 1, 12); q.closePath(); }); s.form(p, f.haarfarbe, 1, [-R, 0, 2 * R, tief]); }
@@ -164,26 +172,30 @@ const tropfen = (x, y, r) => pfad(p => { p.moveTo(x, y - r * 1.7); p.quadraticCu
 export const herzPfad = (x, y, r) => pfad(p => { p.moveTo(x, y + r); p.bezierCurveTo(x - r * 1.7, y - r * 0.1, x - r * 0.9, y - r * 1.25, x, y - r * 0.4); p.bezierCurveTo(x + r * 0.9, y - r * 1.25, x + r * 1.7, y - r * 0.1, x, y + r); p.closePath(); });
 
 export function maleKopf(s, f, st, nr = 0) {
+  if (s.look.riss) s = rissStift(s);
   const { g } = s, h = HAARE[f.haar] || HAARE.glatze, hf = f.haarfarbe || '#3a2a22', m = GEFUEHLE[st.gefuehl] || GEFUEHLE.neutral, v = st.dreh * 20, tuch = f.haar === 'tuch' || f.hut === 'tuch', unterHut = f.hut && !['party', 'krone', 'kopfhoerer', 'tuch'].includes(f.hut);
   if (tuch) s.form(rund(0, 8, R + 26, R + 34), f.hutfarbe || f.farbe2 || '#d8c9b4', 1, [-R - 26, -R, 2 * R + 52, 2 * R + 60]);
   if (h.hinten && !(unterHut && ['dutt', 'afro'].includes(f.haar))) s.form(h.hinten(), ton(hf, -0.12), 1);
   if (!tuch) for (const d of [-1, 1]) { const x = d * (R - 4) - v * 0.5; if (st.ruecken || d * st.dreh < 0.5) s.form(rund(x, 8, 17, 24), f.haut, 0.9); } // Ohren
-  s.form(rund(0, 0, tuch ? R - 14 : R), f.haut, 1.12, [-R, -R, 2 * R, 2 * R]);
+  const kinn = s.look.kinn && !tuch && !st.ruecken, schale = kinn ? pfad(p => { const c = v * 0.7; p.moveTo(-R + 4, -14); p.arc(0, -10, R - 4, Math.PI, 0); p.bezierCurveTo(R - 4, 46, 62 + c, 92, 20 + c, 118); p.quadraticCurveTo(c, 126, -20 + c, 118); p.bezierCurveTo(-62 + c, 92, -R + 4, 46, -R + 4, -14); p.closePath(); }) : rund(0, 0, tuch ? R - 14 : R); s.form(schale, f.haut, 1.12, [-R, -R, 2 * R, 2 * R]);
   if (f.ohrring) for (const d of [-1, 1]) s.form(rund(d * (R + 2) - v * 0.5, 44, 8), '#f5c542', 0.5);
   if (st.ruecken) { if (f.haar === 'kranz') s.form(pfad(p => { p.moveTo(-R - 6, -8); p.quadraticCurveTo(0, 26, R + 6, -8); p.quadraticCurveTo(R, 84, 0, 88); p.quadraticCurveTo(-R, 84, -R - 6, -8); p.closePath(); }), hf, 1, [-R, -R, 2 * R, 2 * R]); if (f.haar !== 'glatze' && f.haar !== 'kranz' && !tuch) { s.form(pfad(p => { p.arc(0, 0, R + 6, Math.PI * 0.93, Math.PI * 0.07); p.quadraticCurveTo(60, 74, 0, 70); p.quadraticCurveTo(-60, 74, -R, 20); p.closePath(); }), hf, 1, [-R, -R, 2 * R, 2 * R]); if (h.hinten && ['lang', 'bob'].includes(f.haar)) s.form(h.hinten(), hf, 1, [-R, -R, 2 * R, 3 * R]); } }
   else {
-    gesicht(s, f, st, m, nr);
-    if (h.vorn) { s.form(h.vorn(v), hf, 1, [-R, -R - 20, 2 * R, R]); if (!unterHut && s.look.haarlinien !== 0) { g.save(); g.clip(h.vorn(v)); for (let i = -2; i <= 2; i++) s.strich(pfad(p => { p.moveTo(i * 34 + v, -R - 6); p.quadraticCurveTo(i * 44 + v, -84, i * 40 + v * 1.4, -58); }), 0.3, ton(hf, -0.35)); g.restore(); } }
+    gesicht(s.licht || s, s.licht ? { ...f, haut: '#050303', brille: f.brille === 'sonne' ? 'rund' : f.brille } : f, st, m, nr);
+    if (h.vorn) { s.form(h.vorn(v), hf, 1, [-R, -R - 20, 2 * R, R]); if (!unterHut && s.look.haarlinien !== 0) { g.save(); g.clip(h.vorn(v)); for (let i = -2; i <= 2; i++) s.strich(pfad(p => { p.moveTo(i * 34 + v, -R - 6); p.quadraticCurveTo(i * 44 + v, -84, i * 40 + v * 1.4, -58); }), 0.3, ton(hf, -0.35)); if (s.look.kinn) { s.strich(pfad(p => { p.moveTo(-74 + v, -78); p.quadraticCurveTo(v, -112, 74 + v, -78); }), 3, ton(hf, 0.42)); s.strich(pfad(p => { p.moveTo(-52 + v, -92); p.quadraticCurveTo(v - 6, -112, 30 + v, -100); }), 1, ton(hf, 0.75)); } g.restore(); if (s.look.kinn) for (const [a, b, c] of [[-62, 26, 30], [-22, 30, 44], [20, 28, 34], [58, 22, 22]]) s.form(pfad(p => { p.moveTo(a - b + v, -76); p.quadraticCurveTo(a + v, -52, a + 8 + v * 1.4, -46 + c * 0.7); p.quadraticCurveTo(a + b * 0.8 + v, -50, a + b + v, -78); p.closePath(); }), hf, 0.7); } }
   }
-  if (f.hut && HUETE[f.hut]) { g.save(); g.translate(v * 0.25, -8); HUETE[f.hut](s, f.hutfarbe || '#c8323c', v); g.restore(); }
+  if (f.hut && HUETE[f.hut]) { g.save(); g.translate(v * 0.25, -8); HUETE[f.hut](s, f.hutfarbe || '#c8323c', v); if (s.look.gewebe && f.hut === 'muetze') s.in(eck(-R - 6, -168, 2 * R + 12, 124, 40), () => { g.globalCompositeOperation = 'source-atop'; strick(g, 0.9); }); g.restore(); }
 }
 
+// Bohnenkörper ohne Hals und das gestrickte Muster für die Aufsteller (Look papp)
+const bohne = (o, u, br, lang) => { const a = 58 * br, b = (lang ? 92 : 80) * br, m = (o + u) / 2; return pfad(q => { q.moveTo(0, o - 26); q.bezierCurveTo(a * 0.8, o - 26, a * 1.1, o + 20, b * 0.96, m); q.bezierCurveTo(b * 1.08, u - 46, b * 0.86, u, 0, u); q.bezierCurveTo(-b * 0.86, u, -b * 1.08, u - 46, -b * 0.96, m); q.bezierCurveTo(-a * 1.1, o + 20, -a * 0.8, o - 26, 0, o - 26); q.closePath(); }); };
+let strickBild = null; function strick(g, staerke = 1) { if (!strickBild) { strickBild = document.createElement('canvas'); strickBild.width = 40; strickBild.height = 36; const h = strickBild.getContext('2d'); h.lineCap = h.lineJoin = 'round'; for (const [f, d] of [['rgba(12,4,20,.42)', 0], ['rgba(255,255,255,.30)', 4]]) { h.strokeStyle = f; h.lineWidth = 3.2; for (const y of [-18, 0, 18, 36]) { h.beginPath(); h.moveTo(-20, y + d); h.lineTo(0, y + 13 + d); h.lineTo(20, y + d); h.lineTo(40, y + 13 + d); h.lineTo(60, y + d); h.stroke(); } } } const m = g.createPattern(strickBild, 'repeat'); m.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0])); g.save(); g.globalAlpha *= staerke; g.fillStyle = m; g.fillRect(-300, -760, 600, 900); g.restore(); }
 // ---------- Kleidung auf dem Oberkörper
 function kleidung(s, f, st, br) {
   const { g } = s, F = f.farbe, zwei = f.farbe2 || ton(F, -0.35), art = f.kleid, lang = { kleid: -84, mantel: -104, kittel: -112, umhang: -70, nachthemd: -60 }[art], o = SCHULTER - 24 + (st.schulter || 0), unten = lang ?? HUEFTE + 10, sb = 66 * br, ub = (lang ? (art === 'kleid' ? 104 : 82) : 62) * br;
   const p = pfad(q => { q.moveTo(-34 * br, o); q.lineTo(34 * br, o); q.quadraticCurveTo(sb + 6, o + 2, sb + 6, o + 34); if (art === 'kleid') { q.quadraticCurveTo(48 * br, -270, 56 * br, -238); q.quadraticCurveTo(70 * br, -160, ub, unten); q.quadraticCurveTo(0, unten + 16, -ub, unten); q.quadraticCurveTo(-70 * br, -160, -56 * br, -238); q.quadraticCurveTo(-48 * br, -270, -sb - 6, o + 34); } else { q.lineTo(ub, unten - 8); q.quadraticCurveTo(ub, unten, ub - 10, unten); q.lineTo(-ub + 10, unten); q.quadraticCurveTo(-ub, unten, -ub, unten - 8); q.lineTo(-sb - 6, o + 34); } q.quadraticCurveTo(-sb - 6, o + 2, -34 * br, o); q.closePath(); });
-  s.form(p, F, 0, [-sb, o, 2 * sb, unten - o]);
-  s.in(p, () => {
+  const rumpf = s.look.bohne && !['kleid', 'umhang', 'nachthemd'].includes(art) ? bohne(o, lang ? unten : HUEFTE + 38, br, lang) : p; s.form(rumpf, F, 0, [-sb, o, 2 * sb, unten - o]);
+  s.in(rumpf, () => {
     const kragen = (farbe, tief = 36) => s.form(vieleck([-34, o - 6], [34, o - 6], [0, o + tief]), farbe, 0.8), knoepfe = (n, x = 0, farbe = zwei) => { for (let i = 0; i < n; i++) s.form(rund(x, o + 62 + i * 42, 6), farbe, 0.5); };
     if (st.ruecken) { if (art === 'streifen') for (let y = o + 18; y < unten; y += 44) { g.fillStyle = zwei; g.fillRect(-120, y, 240, 22); } return; }
     if (art === 'hemd') { kragen(f.haut, 20); s.strich(linie([0, o + 20], [0, unten]), 0.5); knoepfe(4); s.form(vieleck([-34, o - 6], [-4, o + 20], [-26, o + 38]), ton(F, 0.35), 0.7); s.form(vieleck([34, o - 6], [4, o + 20], [26, o + 38]), ton(F, 0.35), 0.7); if (f.krawatte) s.form(vieleck([-9, o + 18], [9, o + 18], [15, o + 116], [0, o + 136], [-15, o + 116]), f.krawatte, 0.7); }
@@ -202,12 +214,14 @@ function kleidung(s, f, st, br) {
     else if (art === 'kleid') { s.strich(pfad(q => { q.moveTo(-30, o); q.quadraticCurveTo(0, o + 40, 30, o); }), 0.8); s.form(eck(-90, -252, 180, 18), zwei, 0.7); if (f.muster === 'punkte') { g.fillStyle = zwei; for (let i = 0; i < 22; i++) { g.beginPath(); g.arc(-90 + (i % 6) * 36 + (Math.floor(i / 6) % 2) * 18, -210 + Math.floor(i / 6) * 34, 6, 0, 7); g.fill(); } } if (f.kette) for (let i = -4; i <= 4; i++) s.form(rund(i * 9, o + 26 - i * i * 1.2, 6), '#fff', 0.45); }
     else if (art === 'warnweste') { s.strich(linie([0, o], [0, unten]), 0.7); for (const y of [o + 84, o + 132]) { g.fillStyle = '#f4f4ea'; g.fillRect(-120, y, 240, 18); } }
     else { s.strich(pfad(q => { q.moveTo(-32, o); q.quadraticCurveTo(0, o + 28, 32, o); }), 0.8); if (f.motiv === 'herz') s.form(herzPfad(0, o + 92, 22), zwei, 0.6); else if (f.motiv === 'balken') s.form(eck(-34, o + 74, 68, 32, 6), zwei, 0.7); }
+    if (s.look.gewebe) { const glatt = ['anzug', 'uniform', 'kittel', 'mantel', 'flieger'].includes(art); strick(g, glatt ? 0.3 : 0.85); if (!lang && art !== 'kleid') { const y = HUEFTE - 16; s.form(eck(-120, y, 240, 19), '#2e2a38', 0.7); s.form(eck(-15, y - 5, 30, 29, 5), '#f0c34a', 0.7); s.form(eck(-6, y + 3, 12, 13, 2), '#2e2a38', 0.3); } g.save(); g.setLineDash([9, 8]); g.lineWidth = 2.6; g.strokeStyle = 'rgba(16,8,24,.75)'; g.translate(0, (o + unten) / 2); g.scale(0.86, 0.93); g.translate(0, -(o + unten) / 2); g.stroke(rumpf); g.restore(); }
   });
-  if (!s.look.papier) s.strich(p, 1);
+  if (!s.look.papier) s.strich(rumpf, 1);
 }
 
 // ---------- Ganze Figur. st: { pose, gefuehl, dreh -1..1, blick, redet, t, u, sitzt, ruecken, ding(s, x, y, größe, dreh) }
 export function maleFigur(s, f, st, x, y, gr = 1, nr = 0) {
+  if (s.look.riss) s = rissStift(s);
   const { g } = s, t = st.t + nr * 0.61, kind = f.alter === 'kind', k = gr * (kind ? 0.64 : f.alter === 'alt' ? 0.95 : f.gross || 1), kg = (kind ? 1.3 : 1) * (s.look.kopfGr || 1), br = f.breit || 1;
   const spiegel = st.dreh < -0.05 && ZIELT.has(st.pose) ? -1 : 1, dreh = st.dreh * spiegel, h = HALTUNGEN[st.pose] ? st.pose : 'steht', q = feder((st.u ?? 9) / 0.32), ruhe = HALTUNGEN.steht(t), z = HALTUNGEN[h](t, st.u ?? 9), m = GEFUEHLE[st.gefuehl] || GEFUEHLE.neutral;
   // Niemand steht wie ein Brett: atmen, Gewicht verlagern, bei jeder neuen Haltung kurz einfedern
@@ -216,7 +230,7 @@ export function maleFigur(s, f, st, x, y, gr = 1, nr = 0) {
   const l = [mische(ruhe.l[0], z.l[0], q), mische(ruhe.l[1], z.l[1], q)], r = [mische(ruhe.r[0], z.r[0], q), mische(ruhe.r[1], z.r[1], q)], zitter = (z.zitter || 0) * Math.sin(t * 47);
   const sitz = st.sitzt ? 74 : z.tief || 0, geht = st.sitzt ? 0 : z.geht || 0, auf = geht ? -10 * Math.abs(Math.sin(t * 7.5 * (geht > 1.2 ? 1.75 : 1))) : 0, arm = (s.look.arm || 27), bein = (s.look.bein || 33) * (f.kleid === 'kleid' ? 0.8 : 1), rock = f.kleid === 'kleid' || f.kleid === 'nachthemd';
   g.save(); g.translate(x + zitter, y); g.scale(k * spiegel * (1 + 0.07 * federt), k * (1 - 0.09 * federt)); if (!st.ohneBoden && z.beine !== 'zappelt') s.boden(0, 4, 104 * br * (1 + (z.hops || 0) / 400));
-  g.translate(0, (z.hops || 0) + auf); const hf = f.hose || '#3d3a4a', sf = f.schuhe || '#2b2320', bf = rock ? f.haut : hf;
+  g.translate(0, (z.hops || 0) + auf); const hf = f.hose || '#3d3a4a', sf = f.schuhe || '#2b2320', bf = s.look.strichGlieder ? s.look.linienFarbe : rock ? f.haut : hf;
   // Beine
   const schuh = (px, py, d) => s.form(pfad(p => { p.moveTo(px - 21 * d, py + 5); p.quadraticCurveTo(px - 24 * d, py - 20, px, py - 21); p.quadraticCurveTo(px + 30 * d, py - 18, px + 33 * d, py + 5); p.closePath(); }), sf, 0.9);
   for (const d of [-1, 1]) {
@@ -228,7 +242,7 @@ export function maleFigur(s, f, st, x, y, gr = 1, nr = 0) {
   }
   // Oberkörper kippt um die Hüfte
   g.translate(0, HUEFTE + sitz + (z.beine === 'kniet' ? 92 : 0)); g.rotate((z.neig || 0) * q); g.translate(0, -HUEFTE);
-  const schmal = geht ? 0.86 : 1, sch = z.schulter || 0, armFarbe = f.kleid === 'streifen' ? f.farbe : f.kleid === 'weste' ? '#ffffff' : f.farbe, kurz = f.aermel === 'kurz' || f.kleid === 'latz' && f.aermel === 'kurz';
+  const schmal = geht ? 0.86 : 1, sch = z.schulter || 0, armFarbe = s.look.strichGlieder && f.kleid !== 'streifen' ? s.look.linienFarbe : f.kleid === 'streifen' ? f.farbe : f.kleid === 'weste' ? '#ffffff' : f.farbe, kurz = !s.look.strichGlieder && (f.aermel === 'kurz' || f.kleid === 'latz' && f.aermel === 'kurz');
   const male = (d, ziel) => {
     const an = [d * 62 * br * schmal, SCHULTER + 6 + sch], e = gelenk(an, ziel, 92, 92, knick(d, an, ziel)), p = pfad(c => { c.moveTo(...an); c.quadraticCurveTo(...e.mitte, ...e.ende); }), hart = linie(an, e.mitte, e.ende), weg = s.look.weicheArme ? p : hart;
     if (kurz) { s.schlauch(weg, arm * 0.86, f.haut); s.schlauch(linie(an, [mische(an[0], e.mitte[0], 0.8), mische(an[1], e.mitte[1], 0.8)]), arm * 1.1, armFarbe); } else s.schlauch(weg, arm, armFarbe);
@@ -236,7 +250,7 @@ export function maleFigur(s, f, st, x, y, gr = 1, nr = 0) {
     hand(s, f, e.ende, z.finger === (d < 0 ? 'l' : 'r') ? Math.atan2(e.ende[1] - e.mitte[1], e.ende[0] - e.mitte[0]) : null); return e.ende;
   };
   const kopf = () => { g.save(); g.translate(0, HALS + sch * 0.4 + 6); g.rotate((z.kopf || 0) - (z.neig || 0) * q * 0.65 + (st.kopf || 0) + (m.traene ? 0.02 * Math.sin(t * 11) : 0)); g.translate(0, KOPF - HALS + (z.kopfY || 0) * 0.6 - (kg - 1) * 66); g.scale(kg, kg); maleKopf(s, f, { ...st, t, dreh, blick: st.blick && [st.blick[0] * spiegel, st.blick[1]], runter: st.runter ?? z.runter ?? 0, gefuehl: st.gefuehl }, nr); g.restore(); };
-  g.save(); g.scale(schmal, 1); s.form(eck(-19, HALS - 20, 38, 50), ton(f.haut, -0.1), 0.8); if (f.kleid === 'umhang') s.form(vieleck([-60, SCHULTER - 14], [60, SCHULTER - 14], [124, -40], [-124, -40]), f.farbe2 || '#a02030', 1); kleidung(s, f, { ...st, schulter: sch }, br); g.restore();
+  g.save(); g.scale(schmal, 1); if (!s.look.bohne) s.form(eck(-19, HALS - 20, 38, 50), ton(f.haut, -0.1), 0.8); if (f.kleid === 'umhang') s.form(vieleck([-60, SCHULTER - 14], [60, SCHULTER - 14], [124, -40], [-124, -40]), f.farbe2 || '#a02030', 1); kleidung(s, f, { ...st, schulter: sch }, br); g.restore();
   const ding = (hinten) => { if (st.ding && z.ding !== null) { const [dx, dy] = z.ding || [r[0] + 8, r[1] - 30]; st.ding(s, dx, dy, (z.gross || 1) * (z.klein || 1), z.dingDreh || 0); } };
   if (z.vorn) { kopf(); male(-1, l); ding(); male(1, r); } else if (h === 'liest' || h === 'haelt' || h === 'traegt') { kopf(); ding(); male(-1, l); male(1, r); } else { male(-1, l); if (z.vornArm) { kopf(); male(1, r); } else { ding(); male(1, r); kopf(); } }
   g.restore();

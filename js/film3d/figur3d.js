@@ -136,6 +136,7 @@ function hut(b, f, [kb, kh, kt]) {
 
 export class Figur3D {
   constructor(T, stoff, stil, f, nr = 0) {
+    if (this.baue) return void this.baue(T, stoff, stil, f, nr); // andere Bauart, gleiche Haltungen (figur-rund.js)
     Object.assign(this, { T, stil, f, nr }); const M = MASS[stil], N = () => bau(T, stil), breit = f.breit || 1, kl = f.kleid || 'shirt', haut = f.haut, fa = f.farbe || '#5d7f9c', hose = f.hose || '#3b3f52', [tb, th, tt] = [M.torso[0] * breit, M.torso[1], M.torso[2]], R = M.rund, eckig = stil === 'lowpoly' || stil === 'knete', weich = stil === 'knete', art = kl === 'streifen' ? 'ringel' : f.muster === 'punkte' ? 'punkte' : stil === 'wuerfel' ? 'stoff' : 0; this.M = M; this.breit = breit; this.eckig = eckig;
     const mach = (b, eltern) => { const g = new T.Group(); if (!b.leer()) g.add(b.netz(stoff.fest)); eltern.add(g); return g; }; this.wurzel = new T.Group(); this.koerper = new T.Group(); this.wurzel.add(this.koerper); this.rumpf = new T.Group(); this.koerper.add(this.rumpf);
     // Rumpf mit Kleidung

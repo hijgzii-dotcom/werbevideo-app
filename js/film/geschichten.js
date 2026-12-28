@@ -4,11 +4,9 @@ import { frageKI, vielFrei } from '../ki.js';
 import { gelernt } from '../geschmack.js';
 import { betone } from '../schreiber.js';
 import { saubererBeat, schlauereBilder, textMaengel } from '../skript.js';
-import { ORT_NAMEN } from './orte.js';
-import { KRIEGSORT_NAMEN } from './krieg.js';
-import { DING_NAMEN } from './dinge.js';
-import { HALTUNGEN, GEFUEHLE } from './figur.js';
+import { regiePrompt, pruefeRegie } from './kiregie.js';
 import { BERUFE } from './leute.js';
+import { fertigeSorte } from '../arten.js';
 
 const kurz = (x, max) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, max), rein = s => s.replace(/\*/g, '');
 
@@ -196,21 +194,6 @@ ${texte.map((z, i) => `TEXT ${'AB'[i]}:\n${z.map((x, k) => `${k + 1}. ${rein(x)}
 ${texte.length > 1 ? 'besser: "A" oder "B". Bei welcher verstehst du alles und willst das Ende wissen?\n' : ''}ersatz: die 1 bis 5 schwächsten Zeilen im ${texte.length > 1 ? 'besseren ' : ''}Text, neu geschrieben${sprache === 'en' ? ', auf Englisch' : ''}. Schwach heißt: Man versteht nicht, wer gemeint ist. Man kann es nicht sehen. Es ist unlogisch. Es verrät die Wendung zu früh. Es klingt wie eine Moral. Die neue Zeile passt genau zwischen ihre Nachbarn, hat 3 bis 11 Wörter und ein Wort zwischen Sternchen.
 noten: 1 bis 10 für den ${texte.length > 1 ? 'besseren ' : ''}Text. anfang (bleibt man nach Zeile 1 dran?), verstanden (weiß man immer, wer was warum tut?), ende (überrascht die Wendung und passt trotzdem?). 5 ist Durchschnitt, 8 selten.
 Sei streng, lob nichts. Antworte exakt so: {${texte.length > 1 ? '"besser":"A",' : ''}"noten":{"anfang":5,"verstanden":5,"ende":5},"ersatz":[{"nr":4,"grund":"...","text":"..."}]}`;
-const regiePrompt = (zeilen, figuren) => `Du bist Regisseur eines Zeichentrickfilms. Sag für jede Zeile, was man sieht. Nimm nur Wörter aus den Listen.
-FIGUREN: ${figuren.join(', ')}
-ort: ${ORT_NAMEN.filter(o => !KRIEGSORT_NAMEN.includes(o)).join(', ')}
-zeit: tag, morgen, abend, nacht, regen
-tut: ${Object.keys(HALTUNGEN).join(', ')}
-gefuehl: ${Object.keys(GEFUEHLE).join(', ')}
-ding (nur wenn eins wichtig ist, sonst leer): ${DING_NAMEN.filter(d => !['akte', 'orden', 'ordenstern', 'verwundeter', 'gewehr', 'visum'].includes(d)).join(', ')}
-blick: totale (ganzer Raum), zwei (zwei Figuren), halb (eine Figur), nah (Gesicht), detail (nur das Ding, groß), schulter (über die Schulter), karte (Weg auf der Landkarte), leer (nur der Ort)
-
-ZEILEN:
-${zeilen.map((z, i) => `${i + 1}. ${rein(z)}`).join('\n')}
-
-REGELN: Der Ort bleibt gleich, bis die Geschichte ihn wechselt. In "leute" steht zuerst, wer in der Zeile handelt oder spricht. Die Gesichter passen zur Zeile und wechseln oft, "neutral" nur selten. Kommt ein wichtiges Ding zum ersten Mal vor, ist der Blick "detail". Nie dreimal hintereinander derselbe Blick. "text" nur, wenn auf dem Ding etwas geschrieben steht, höchstens 6 Wörter. "frueher": true nur bei Rückblicken.
-Antworte exakt so, ein Eintrag je Zeile: {"bilder":[{"nr":1,"ort":"cafe","zeit":"morgen","blick":"totale","leute":[{"wer":"Walter","tut":"steht","gefuehl":"froh"}],"ding":"tasse","text":"","frueher":false}]}`;
-
 const BRUTAL = /\b(blood\w*|bleed\w*|gore|corpse|murder\w*|kill\w*|stab\w*|knife|guns?|pistol|rifle|suicide|rape\w*|sex\w*|naked|blut\w*|leiche\w*|mord\w*|ermord\w*|getötet|erstech\w*|messer|pistole\w*|gewehr\w*|waffe\w*|selbstmord|nackt\w*)\b/iu;
 export function maengelFilm(zeilen, sprache) {
   const w = zeilen.reduce((n, z) => n + z.split(/\s+/).length, 0), l = []; if (w < 65 || w > 150) l.push('laenge'); if (zeilen.length < 11) l.push('kurz'); if (zeilen[0]?.split(/\s+/).length > 10) l.push('anfang'); if (!zeilen.some(z => /[“„"]/.test(z))) l.push('stumm');
@@ -219,14 +202,14 @@ export function maengelFilm(zeilen, sprache) {
 const zeilenAus = d => (Array.isArray(d?.zeilen) ? d.zeilen : []).map(z => kurz(typeof z === 'string' ? z : z?.text, 150).replace(/^\d+[.)]\s*/, '')).filter(z => /\p{L}{2}/u.test(z)).slice(0, 22);
 
 export async function schreibeFilm(einstellungen, thema, sprache, melde) {
-  const ohneKI = !Object.values(einstellungen.schluessel || {}).some(Boolean); if (ohneKI && !thema) { melde('Ohne KI-Schlüssel nimmt der Bot eine seiner fertigen Geschichten …'); return fertigeGeschichte(sprache); }
+  const ohneKI = !Object.values(einstellungen.schluessel || {}).some(Boolean); const sorte = fertigeSorte(thema); if (ohneKI && (!thema || sorte)) { melde('Ohne KI-Schlüssel nimmt der Bot eine seiner fertigen Geschichten …'); return fertigeGeschichte(sprache, sorte); }
   const frage = (text, mehr) => frageKI(einstellungen, [SYSTEM(sprache), { role: 'user', content: text }], mehr), kern = thema ? null : naechster(KERNE, k => k[0]), l = sprache === 'de' ? 'de' : 'en', entwuerfe = []; let problem = null;
   melde('KI denkt sich eine Geschichte mit Figuren aus …');
   for (let v = 0; v < 3 && entwuerfe.length < (vielFrei(einstellungen) ? 2 : 1); v++) try {
     const a = await frage(schreibPrompt(thema, sprache, kern, FERTIG[(v + (kern ? kern[0].length : thema.length)) % FERTIG.length][l]), { temperatur: 0.9, start: v }), zeilen = zeilenAus(a.daten).filter(z => !BRUTAL.test(z)); if (zeilen.length < 10) continue;
     entwuerfe.push({ zeilen, figuren: Array.isArray(a.daten?.figuren) ? a.daten.figuren : [], titel: rein(kurz(a.daten?.titel, 60)), anbieter: a.anbieter, modell: a.modell, n: maengelFilm(zeilen, sprache).length });
   } catch (e) { problem = e; if (entwuerfe.length) break; }
-  if (!entwuerfe.length) { if (thema) throw problem || new Error('Die KI hat keine brauchbare Geschichte geliefert. Bitte noch einmal versuchen.'); melde('Die KI antwortet nicht. Der Bot nimmt eine seiner fertigen Geschichten …'); return fertigeGeschichte(sprache); }
+  if (!entwuerfe.length) { if (thema && !sorte) throw problem || new Error('Die KI hat keine brauchbare Geschichte geliefert. Bitte noch einmal versuchen.'); melde('Die KI antwortet nicht. Der Bot nimmt eine seiner fertigen Geschichten …'); return fertigeGeschichte(sprache, sorte); }
   entwuerfe.sort((a, b) => a.n - b.n); let e = entwuerfe[0], chef = null;
   try {
     melde('Ein strenger Testzuschauer hört die Geschichte zum ersten Mal …'); const d = (await frage(testPrompt(entwuerfe.map(x => x.zeilen), sprache), { temperatur: 0.3, nichtModell: e.modell, start: 1 })).daten || {}; if (entwuerfe[1] && /^\W*b\b/i.test(String(d.besser ?? '')) && entwuerfe[1].n - e.n < 3) e = entwuerfe[1];
@@ -237,7 +220,7 @@ export async function schreibeFilm(einstellungen, thema, sprache, melde) {
   let szenen = szenenAus(e.zeilen, sprache), extra = {};
   try {
     melde('Die KI führt Regie: Orte, Gesichter und Kamera …'); extra = (await frage(regiePrompt(e.zeilen, Object.keys(vorgabe)), { temperatur: 0.4, start: 1, halb: true })).daten || {};
-    const je = new Map((Array.isArray(extra.bilder) ? extra.bilder : []).map(b => [+b?.nr, b])); szenen = szenen.map((s, i) => { const b = je.get(i + 1); return b ? { ...s, regie: { ort: b.ort, zeit: b.zeit, blick: b.blick, ding: b.ding || null, dingText: kurz(b.text, 48) || null, frueher: b.frueher === true, leute: (Array.isArray(b.leute) ? b.leute : []).slice(0, 3).map(x => ({ wer: kurz(x?.wer, 24), pose: x?.tut, gefuehl: x?.gefuehl })) } } : s; });
+    const regie = pruefeRegie(extra, e.zeilen); szenen = szenen.map((s, i) => (regie[i] ? { ...s, regie: regie[i] } : s));
   } catch (f) { melde(`KI-Regie übersprungen, der Bot führt selbst Regie: ${f.message}`); }
   if (kern) merke(kern[0]);
   return { thema: thema || e.titel || (sprache === 'en' ? 'A short story' : 'Eine kurze Geschichte'), art: 'film', sprache, stil: 'film-flach', szenen, vorgabe, chef, geprueft: true, erfunden: true, beschreibung: e.titel || '', hashtags: [], quellen: [], anbieter: e.anbieter, modell: e.modell };

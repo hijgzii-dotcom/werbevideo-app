@@ -27,14 +27,19 @@ async function zahlen(saetze, { netz, nummer }) {
   const t = d => new ort.Tensor('int64', d, form), erg = Object.values(await netz.run({ input_ids: t(ids), attention_mask: t(maske), token_type_ids: t(new BigInt64Array(ids.length)) }))[0], b = erg.dims[2];
   return teile.map((w, i) => { const v = new Float32Array(b); w.forEach((_, j) => { for (let k = 0; k < b; k++) v[k] += erg.data[(i * lang + j) * b + k]; }); const l = Math.hypot(...v) || 1; return v.map(x => x / l); });
 }
+// Die Regie-Ebene über dem Satz-Netz: Was fühlt, tut die Person und wo könnte es sein? Gelernt mit js/film/regienetz.json
+let regie = null;
+async function ladeRegie() { const r = await fetch(new URL('film/regienetz.json', self.location.href)); if (!r.ok) throw new Error(`regienetz: ${r.status}`); const m = await r.json(); for (const x of Object.values(m)) x.w = Int8Array.from(atob(x.zahlen), c => c.charCodeAt(0)); return m; }
+function regieNoten(v, m) { return Object.fromEntries(Object.entries(m).map(([art, { namen, skala, rest, w }]) => { const b = v.length, z = namen.map((_, i) => { let s = rest[i]; for (let k = 0; k < b; k++) s += v[k] * w[i * b + k] * skala; return s; }), g = Math.max(...z), e = z.map(x => Math.exp(x - g)), sum = e.reduce((a, x) => a + x, 0); return [art, namen.map((n, i) => [n, Math.round(100 * e[i] / sum) / 100]).sort((a, c) => c[1] - a[1]).slice(0, 4)]; })); }
 self.onmessage = async ({ data: { nr, art, saetze } }) => {
   try {
     const m = await (bereit ||= starte()), v = []; for (let i = 0; i < saetze.length; i += 8) v.push(...await zahlen(saetze.slice(i, i + 8), m));
     if (art === 'zahlen') return postMessage({ nr, erg: v });
+    if (art === 'regie') { const r = await (regie ||= ladeRegie()); return postMessage({ nr, erg: v.map(x => regieNoten(x, r)) }); }
     const { bilder, anzahl, breite } = m.karte; // je Satz: die passendsten Bilder mit Note (1 = gleicher Sinn)
     postMessage({ nr, erg: v.map(x => {
       let p = 0; const noten = bilder.map((e, i) => { let beste = -1; for (let n = 0; n < anzahl[i]; n++, p += breite) { let s = 0, q = 0; for (let k = 0; k < breite; k++) { const y = m.tafel[p + k]; s += x[k] * y; q += y * y; } beste = Math.max(beste, s / Math.sqrt(q)); } return [e, Math.round(beste * 100) / 100]; });
       return noten.sort((a, b) => b[1] - a[1]).slice(0, 160);
     }) });
-  } catch (e) { bereit = null; postMessage({ nr, fehler: e.message }); }
+  } catch (e) { bereit = regie = null; postMessage({ nr, fehler: e.message }); }
 };

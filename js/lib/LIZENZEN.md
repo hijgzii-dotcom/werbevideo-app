@@ -58,3 +58,6 @@ ISC License (Lucide):
 
 ## 3D-Modelle (echt1/)
 530 Modelle aus „Free 3D Models“ von Mint (https://github.com/mintdotgg/free-3d-models), Lizenz CC0 1.0 (gemeinfrei, auch gewerblich, keine Nennung nötig). Verkleinert (weniger Dreiecke, kleinere Bilder) und in ein eigenes, knappes Format umgepackt.
+
+## Regie-Netz (js/film/regienetz.json)
+Eigenes kleines Netz, das zu einem Satz Gefühl, Haltung und Ort vorschlägt. Ein Teil der Übungssätze stammt aus ATOMIC (Sap et al. 2019, „ATOMIC: An Atlas of Machine Commonsense for If-Then Reasoning“, Allen Institute for AI), Lizenz CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Die Sätze wurden umgeformt und mit eigenen Merkmalen versehen; in der App liegen nur die gelernten Gewichte.

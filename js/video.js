@@ -27,7 +27,8 @@ import { gestalteEcht, zeichneEcht, ladeEcht, ladeSchriftEcht } from './echt/ech
 import { gestalteSchlicht, zeichneSchlicht, ladeSchlicht } from './schlicht.js';
 import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './effektwahl.js';
 import { ladeEffekte } from './effekte.js';
-import { mitSinn } from './sinn.js';
+import { mitSinn, mitRegieNetz } from './sinn.js';
+import { pruefeBilder } from './film/bildpruefer.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
@@ -35,7 +36,8 @@ import { W, H, LOOKS, zeichne, ladeBilder, ladeSchrift, untertitelGruppen, saatA
 
 const BPS = 30, TON_RATE = 48000, VORLAUF = 0.15, SATZ_PAUSE = 0.12, SZENEN_PAUSE = 0.24, NACHLAUF = 1.1, PAUSE_POWER = 0.26;
 // Die Stile im Takt: gestalte = Szenen aufteilen, zeichne = ein Bild malen, schrift und bilder = was vorher geladen wird
-export const SONDER = ['pixel', 'comic', 'kreide', 'bauplan', 'papier', 'holz', 'stumm', 'nacht'].map(n => `film-${n}`); // nur manchmal, siehe stilwahl.js
+export const SONDER = ['pixel', 'comic', 'kreide', 'bauplan', 'papier', 'holz', 'stumm', 'nacht', 'schatten', 'tafel', 'heft', 'buch', 'anime', 'vektor', 'grunge'].map(n => `film-${n}`); // nur manchmal, siehe stilwahl.js
+export const SONDER3D = ['knete', 'filz', 'origami', 'karton', 'neonwelt', 'konsole'].map(n => `welt-${n}`);
 const STILE = {
   comic: { gestalte: gestalteComic3d, zeichne: zeichneComic3d, schrift: ladeSchriftComic3d, bilder: ladeComic3d },
   comic2d: { gestalte: gestalteComic, zeichne: zeichneComic, schrift: ladeSchriftPower, bilder: p => ladePower(p.szenen) }, // nur für Geräte ohne 3D-Grafik
@@ -54,10 +56,10 @@ const STILE = {
   echt: { gestalte: gestalteEcht, zeichne: zeichneEcht, schrift: ladeSchriftEcht, bilder: ladeEcht }, // echte Dinge in 3D, Schichten, Querschnitte
   schlicht: { gestalte: gestalteSchlicht, zeichne: zeichneSchlicht, schrift: ladeSchrift, bilder: ladeSchlicht },
   ...Object.fromEntries(['film-flach', 'film-bunt', 'film-dunkel', ...SONDER].map(n => [n, { gestalte: gestalteFilm, zeichne: zeichneFilm, schrift: ladeSchriftFilm, bilder: ladeFilm }])), // Hauptstil 2: Geschichten mit Figuren
-  ...Object.fromEntries(['welt-klotz', 'welt-wuerfel', 'welt-lowpoly', 'welt-knete'].map(n => [n, { gestalte: gestalteWelt, zeichne: zeichneWelt, schrift: ladeSchriftWelt, bilder: ladeWelt }])), // dieselben Geschichten in gebauten 3D-Welten
+  ...Object.fromEntries(['welt-klotz', 'welt-wuerfel', 'welt-lowpoly', 'welt-rund', 'welt-papp', ...SONDER3D].map(n => [n, { gestalte: gestalteWelt, zeichne: zeichneWelt, schrift: ladeSchriftWelt, bilder: ladeWelt }])), // dieselben Geschichten in gebauten 3D-Welten
 };
 const MIT_EFFEKTEN = new Set(['neon', 'farbrausch', 'strich', 'schlicht', 'leucht', 'schritte', 'wucht', 'kugel']), MIT_SINN = new Set([...MIT_EFFEKTEN, 'echt']), ERSTE = new Set(['raum', 'licht', 'wisch']); // ERSTE = Effekte, die schon vor dem Zeitplan feststehen
-const OHNE_3D = { echt: 'neon', buehne: 'neon', pov: 'comic2d', comic: 'comic2d', 'welt-klotz': 'film-bunt', 'welt-wuerfel': 'film-flach', 'welt-lowpoly': 'film-flach', 'welt-knete': 'film-papier' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
+const OHNE_3D = { echt: 'neon', buehne: 'neon', pov: 'comic2d', comic: 'comic2d', 'welt-klotz': 'film-bunt', 'welt-wuerfel': 'film-flach', 'welt-lowpoly': 'film-flach', 'welt-knete': 'film-papier', 'welt-rund': 'film-flach', 'welt-papp': 'film-flach', 'welt-filz': 'film-papier', 'welt-origami': 'film-papier', 'welt-karton': 'film-papier', 'welt-neonwelt': 'film-nacht', 'welt-konsole': 'film-pixel' }; // so sieht es ohne 3D-Grafik am ähnlichsten aus
 export const imTakt = stil => stil in STILE; // diese Stile haben Betonung, Beat und Schnitte auf dem Takt
 const lade = () => import('./lib/mediabunny.min.mjs');
 
@@ -258,15 +260,16 @@ export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimme
   if (power) await STILE[skript.stil].schrift(skript.stil); // Zeilenumbruch braucht die echte Schrift
   try { return await baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch); }
   catch (e) { // Handy nimmt der App die 3D-Grafik weg (zum Beispiel im Hintergrund): Stimme behalten, im ähnlichsten Stil neu malen
-    if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${{ neon: 'Neon', 'film-bunt': 'Zeichentrick bunt', 'film-flach': 'Zeichentrick hell', 'film-papier': 'Papier' }[OHNE_3D[skript.stil]] || 'Comic, flach gezeichnet'}“ gebaut …`);
+    if (!OHNE_3D[skript.stil] || abbruch?.aborted) throw e; console.warn('3D abgebrochen', e); melde(`3D klappt auf diesem Gerät gerade nicht, das Video wird im Stil „${{ neon: 'Neon', 'film-bunt': 'Zeichentrick bunt', 'film-flach': 'Zeichentrick hell', 'film-papier': 'Papier', 'film-nacht': 'Neonlinien', 'film-pixel': 'Pixel' }[OHNE_3D[skript.stil]] || 'Comic, flach gezeichnet'}“ gebaut …`);
     return baueBilder({ ...skript, stil: OHNE_3D[skript.stil] }, saetze, { ton, rate, laute, musik, wer }, melde, abbruch);
   }
 }
 async function baueBilder(skript, saetze, { ton, rate, laute, musik, wer }, melde, abbruch) {
   const power = imTakt(skript.stil); if (MIT_SINN.has(skript.stil)) { melde('Der Bot liest jeden Satz und sucht passende Bilder …'); skript = await mitSinn(skript); }
-  if (/^(film|welt)-/.test(skript.stil)) skript = verfilme(skript); // Regie: wer, wo, was, wie steht die Kamera
+  if (/^(film|welt)-/.test(skript.stil)) { if (!skript.szenen.every(s => s.film)) { melde('Der Bot liest die Geschichte und plant jedes Bild …'); skript = await mitRegieNetz(skript); } skript = verfilme(skript); } // Regie: wer, wo, was, wie steht die Kamera
   const plan = power ? bauePowerplan(skript, ton, rate, laute, musik) : baueZeitplan(skript, saetze, ton, rate);
   melde('Bilder und Ton werden vorbereitet …');
   const [bilder, puffer] = await Promise.all(power ? [STILE[skript.stil].bilder(plan), mischePower(plan, rate), ladeEffekte(plan)] : [ladeBilder(plan.szenen), mischeTon(plan, rate), ladeSchrift()]);
-  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), dauer: plan.dauer, stil: skript.stil, effekte: plan.effekte || [], ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
+  let pruefung = null; if (/^(film|welt)-/.test(skript.stil)) try { pruefung = await pruefeBilder(plan, STILE[skript.stil].zeichne, { melde, abbruch }); console.info('Bildprüfung', pruefung); } catch (e) { if (String(e.message).includes('3D-VERLOREN')) throw e; console.warn('Bildprüfung', e); }
+  return { ...await baueMp4(plan, bilder, puffer, melde, abbruch), pruefung, dauer: plan.dauer, stil: skript.stil, effekte: plan.effekte || [], ...(plan.takt ? { bpm: musik?.takt.bpm, drop: plan.drop, songAb: plan.musik?.teile[0]?.von, geraeuscheFehlen: plan.fehlt?.length || 0 } : {}), ...wer };
 }

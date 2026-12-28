@@ -2,7 +2,7 @@ import { starteScout, bewerte, GEWICHTE } from './scout.js';
 import { starteThemenScout, insightsAusBildern, leseInsights, STILE, THEMEN_GEWICHTE, fuerAlle, bewerteThema, nachfrage } from './themen.js';
 import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
-import { ARTEN, fertigVorhanden, ohneThemaMoeglich } from './arten.js';
+import { ARTEN, fertigVorhanden, fertigeSorte, ohneThemaMoeglich } from './arten.js';
 import { bekannterFall, nurAllgemein } from './film/wahre.js';
 import { machVideo, allesAllein, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
@@ -476,7 +476,7 @@ function zeigeLogbuch() {
 // ---------- Gespräch: Was der Bot im Reiter „Bot“ anstoßen darf, immer erst nach einem Tipp auf den Knopf
 const KEIN_SCHLUESSEL = 'Dafür brauche ich zuerst einen KI-Schlüssel. Trag ihn hier ein.';
 // Fertige Geschichten gehen ohne KI-Schlüssel, auch wenn jemand einen Kriegsfall nennt, den der Bot schon kennt
-function ohneSchluessel(art, thema) { return fertigVorhanden(art) && (!thema || art === 'wahr' && (nurAllgemein(thema) || !!bekannterFall(thema))); }
+function ohneSchluessel(art, thema) { return fertigVorhanden(art) && (!thema || art === 'film' && !!fertigeSorte(thema) || art === 'wahr' && (nurAllgemein(thema) || !!bekannterFall(thema))); }
 const mitSchluessel = (tun, ohne) => { if (ohne) return tun(); const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
 starteGespraech({
   video: ({ thema, art, wunschStil, song, wunschMusik }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
