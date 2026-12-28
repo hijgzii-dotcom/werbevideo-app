@@ -4,7 +4,7 @@ import { pruefeAlle } from './pruefung.js';
 import { restPunkte } from './suche.js';
 import { ARTEN, fertigVorhanden, fertigeSorte, ohneThemaMoeglich } from './arten.js';
 import { bekannterFall, nurAllgemein } from './film/wahre.js';
-import { machVideo, allesAllein, zeigeLetztes, machWerbetext, mitClaude } from './videoseite.js';
+import { machVideo, allesAllein, zeigeLetztes, machLogofilm, machWerbetext, mitClaude } from './videoseite.js';
 import { sprichGoogle, alsWav, STIMMEN_GOOGLE } from './googlestimme.js';
 import { holeStimmen } from './elevenlabs.js';
 import { STIMMEN_QWEN, STIMMEN_QWENGRATIS } from './qwen.js';
@@ -481,6 +481,7 @@ const mitSchluessel = (tun, ohne) => { if (ohne) return tun(); const e = S.ladeE
 starteGespraech({
   video: ({ thema, art, wunschStil, song, wunschMusik }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
     const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(musik && { wunschMusik: musik }) }, nachVideo); }, ohneSchluessel(art, thema)),
+  logofilm: spez => machLogofilm(spez, nachVideo),
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),
   stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },

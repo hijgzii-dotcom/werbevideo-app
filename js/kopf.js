@@ -1,6 +1,7 @@
 // Der Kopf des Bots im Gespräch. Drei Stufen: 1. Aufträge und Fragen zur App versteht er ohne jede KI,
 // 2. alles andere beantwortet die Cloud-KI mit dem Schlüssel des Nutzers, 3. ohne Schlüssel oder Limit die lokale KI auf dem Gerät.
 // Das Gedächtnis (gedaechtnis.js) hört bei allen drei Stufen mit.
+import { istLogofilm, liesLogofilm } from './logofilm.js';
 import { nurAllgemein } from './film/wahre.js';
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
@@ -29,7 +30,7 @@ export function gibIdeen(anzahl = 3) {
 // ---------- 1. Was er ohne KI versteht
 const FRAGEN = [
   [G.de(/\b(wer|was) bist du\b|\bdein name\b/i), () => 'Ich bin dein Video-Bot. Ich suche Themen, schreibe den Text, prüfe ihn, wähle den Stil und baue das ganze Video auf deinem Gerät. Und ich merke mir, was du mir sagst.'],
-  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Das kannst du mir schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\n• „Nimm immer Phonk“ oder „Musik aus“\n• „Nimm den Song SON6FORMYD34TH“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
+  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Das kannst du mir schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Mach ein Logo-Video für meine App“\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\n• „Nimm immer Phonk“ oder „Musik aus“\n• „Nimm den Song SON6FORMYD34TH“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
   [G.de(/\bwelche stile|stile (hast|kannst|gibt)|was für stile/i), () => `Ich kann ${Object.keys(STIL_NAMEN).length} Stile: ${Object.values(STIL_NAMEN).join(', ')}. Normalerweise wähle ich selbst, damit dein Kanal abwechslungsreich bleibt.`],
   [G.de(/\b(kostet|kostenlos|gratis|bezahlen|abo)\b/i), () => 'Die App ist kostenlos. Die KI läuft über deinen eigenen Gratis-Schlüssel. Ist das Tageslimit leer, geht es am nächsten Tag weiter, oder du redest mit der lokalen KI, die hat kein Limit.'],
   [G.de(/\b(stimme|sprecher\w*)\b.*\b(wo|warum|wann|aus|fehlt|kein\w*)\b|\b(wo|warum|wann|kein\w*)\b.*\b(stimme|sprecher\w*)\b/i), () => 'Die Stimme ist gerade aus und kommt später wieder. Bis dahin liest man den Text mit, und du hörst Musik und zu jedem Bild ein passendes Geräusch.'],
@@ -105,6 +106,7 @@ export function beurteile(thema) {
 // Gibt { text, tun?, ideen?, gemerkt? } zurück oder null, dann ist eine KI dran.
 export function ohneKI(frage, mitCloud = false) {
   const t = frage.trim(), einst = S.ladeEinstellungen(); let m;
+  if (istLogofilm(t)) { const spez = liesLogofilm(t); return { text: `Das wird ein Logo-Film von etwa 8 Sekunden: Logo und Name${spez.name === 'My App' ? '' : ` „${spez.name}“`}, dann fliegen Lichtstriche und ziehen den Text auf, am Ende rollen die Wörter ${spez.worte.join(', ')} durch. Leg unten dein Logo dazu und prüfe die Texte. Das geht ohne KI.`, tun: { tun: 'logofilm', spez } }; }
   if (G.de(/^(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(t)) {
     if (G.de(/\balles\b/i).test(t)) return { text: 'Soll ich wirklich alles vergessen, was du mir erzählt hast? Das lässt sich nicht zurückholen.', tun: { tun: 'vergessen' } };
     const weg = G.vergissText(t.replace(G.de(/^.*?vergiss\b/i), '').replace(G.de(/\b(das|mit|den|die|dem|bitte|dass|ich|mag)\b/gi), ' ')); return { text: weg.length ? `Vergessen: ${weg.map(f => `„${G.ARTEN_GEDAECHTNIS[f.art]}: ${f.art.startsWith('stil') ? kurzStil(f.text) : f.text}“`).join(', ')}.` : 'Dazu habe ich mir nichts gemerkt.' };
@@ -171,7 +173,7 @@ export async function antworte(frage, { lokal = null, nurLokal = false, beiText 
   const gemerkt = [], merk = l => { for (const { art, text } of l) { const f = G.merke(art, text); if (f?.neu && !gemerkt.some(x => x.id === f.id)) gemerkt.push(f); } };
   const e = S.ladeEinstellungen(), hatCloud = !!(e.schluessel.groq || e.schluessel.openrouter || e.schluessel.mistral || S.googleZugang()); let grund = '';
   const selbst = ohneKI(frage, hatCloud && !nurLokal); // „Vergiss …“ zuerst, sonst merkt er sich, was er vergessen soll
-  if (!G.de(/^\s*(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(frage)) merk(G.hoereHeraus(frage).filter(x => !selbst?.tun || x.art !== 'regel'));
+  if (!G.de(/^\s*(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(frage) && selbst?.tun?.tun !== 'logofilm') merk(G.hoereHeraus(frage).filter(x => !selbst?.tun || x.art !== 'regel'));
   const fertig = (text, von, mehr = {}) => { G.merkeRede('ich', frage); G.merkeRede('bot', text); return { text, von, gemerkt, ...mehr }; };
   if (selbst) return fertig(selbst.text, 'kopf', { tun: selbst.tun, ideen: selbst.ideen });
   // Hat er nur etwas erzählt und nichts gefragt, braucht es keine KI: merken, bestätigen, gleich einen passenden Vorschlag machen.

@@ -2,6 +2,7 @@
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
 import { antworte } from './kopf.js';
+import { logofilmForm } from './logofilmform.js';
 import { songFeld } from './musikauswahl.js';
 import { findeSong, songZu, vollerName } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
@@ -31,7 +32,7 @@ export function zeigeGedaechtnis() {
 }
 
 function tuKnopf(tun, box) {
-  if (!tun || tun.sofort) return;
+  if (!tun || tun.sofort) return; if (tun.tun === 'logofilm') { logofilmForm(tun.spez, box, spez => aktionen.logofilm?.(spez)); return; }
   const NAME = { video: 'Video machen', themen: 'Themen suchen', allein: 'Bot allein machen lassen', vergessen: 'Ja, alles vergessen' };
   const b = knopf('gross', NAME[tun.tun], () => { b.disabled = true;
     if (tun.tun === 'vergessen') { G.vergissAlles(); zeigeAlles(); zeigeGedaechtnis(); return; }
@@ -85,7 +86,7 @@ async function ladeLokal() {
   zeigeLokal();
 }
 
-// aktionen: { video(tun), themen(), allein(), stil(name), musik({ wahl, name }) } aus app.js
+// aktionen: { video(tun), logofilm(spez), themen(), allein(), stil(name), musik({ wahl, name }) } aus app.js
 export function starteGespraech(a) {
   aktionen = a; zeigeStarter(); zeigeAlles(); zeigeGedaechtnis(); zeigeLokal();
   $('#gForm').addEventListener('submit', e => { e.preventDefault(); if (laeuft) laeuft.abort(); else sende($('#gText').value); });

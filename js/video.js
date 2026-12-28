@@ -29,6 +29,7 @@ import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './e
 import { ladeEffekte } from './effekte.js';
 import { mitSinn, mitRegieNetz } from './sinn.js';
 import { pruefeBilder } from './film/bildpruefer.js';
+import { planeLogofilm, zeichneLogofilm, mischeLogofilm } from './logofilm.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
@@ -201,21 +202,21 @@ function zeigeNennung(g, text, sicht, stil) {
   const b = Math.min(W - 80, g.measureText(text).width + 36); g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(W / 2 - b / 2, y - 22, b, 44, 22); g.fill(); g.globalAlpha = sicht; g.fillStyle = '#fff'; g.fillText(text, W / 2, y + 1, W - 116); g.restore();
 }
 async function baueMp4(plan, bilder, ton, melde, abbruch) {
-  const mb = await lade(), { codec, faktor, bitrate } = await waehleFormat(mb);
+  const bps = plan.bps || BPS, mb = await lade(), { codec, faktor, bitrate } = await waehleFormat(mb);
   if (!await mb.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: TON_RATE, bitrate: 128000 }).catch(() => false)) (await import('./lib/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
   const flaeche = document.createElement('canvas'); flaeche.width = W * faktor; flaeche.height = H * faktor;
   const g = flaeche.getContext('2d', { alpha: false }); g.setTransform(faktor, 0, 0, faktor, 0, 0);
   const ausgabe = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() });
-  const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
-  ausgabe.addVideoTrack(bild, { frameRate: BPS }); ausgabe.addAudioTrack(audio);
+  const bild = new mb.CanvasSource(flaeche, { codec, bitrate: passendeRate(faktor === 1 && plan.rate || bitrate, plan.dauer) }), audio = new mb.AudioBufferSource({ codec: 'aac', bitrate: 128000 });
+  ausgabe.addVideoTrack(bild, { frameRate: bps }); ausgabe.addAudioTrack(audio);
   await ausgabe.start();
-  const male = STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * BPS), nenne = plan.musik?.einbauen && plan.musik.kurz; let zuletzt = -1;
+  const male = plan.zeichne || STILE[plan.stil]?.zeichne || zeichne, gesamt = Math.round(plan.dauer * bps), nenne = plan.musik?.einbauen && plan.musik.kurz; let zuletzt = -1;
   try {
     for (let i = 0; i < gesamt; i++) {
       if (abbruch?.aborted) throw new Error('Abgebrochen.');
-      if (i % BPS === 0) { const b = stueck(ton, i / BPS, i / BPS + 1); if (b) await audio.add(b); await new Promise(r => setTimeout(r)); } // kurz Luft für die Anzeige
-      male(g, i / BPS, plan, bilder); if (nenne && i / BPS > plan.dauer - 3) zeigeNennung(g, nenne, Math.min(1, (i / BPS - plan.dauer + 3) / 0.4), plan.stil);
-      await bild.add(i / BPS, 1 / BPS);
+      if (i % bps === 0) { const b = stueck(ton, i / bps, i / bps + 1); if (b) await audio.add(b); await new Promise(r => setTimeout(r)); } // kurz Luft für die Anzeige
+      male(g, i / bps, plan, bilder); if (nenne && i / bps > plan.dauer - 3) zeigeNennung(g, nenne, Math.min(1, (i / bps - plan.dauer + 3) / 0.4), plan.stil);
+      await bild.add(i / bps, 1 / bps);
       const pct = Math.floor(100 * i / gesamt); if (pct >= zuletzt + 2) { zuletzt = pct; melde(`Video wird gebaut: ${pct} %`); }
     }
     bild.close(); audio.close(); await ausgabe.finalize();
@@ -246,6 +247,12 @@ async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen =
 
 // Höchstens etwa 25 MB, sonst nehmen Chats und Vorschauen das Video nicht an. TikTok rechnet es ohnehin noch einmal klein.
 const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 / dauer - 128000));
+
+// Der Logo-Film braucht weder Drehbuch noch KI: Alles steht im Formular.
+export async function baueLogofilm(spez, melde = () => {}, abbruch) {
+  melde('Logo, Schrift und Geräusche werden vorbereitet …'); const plan = { ...await planeLogofilm(spez), zeichne: zeichneLogofilm }, ton = await mischeLogofilm(plan);
+  return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer };
+}
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {
   if (OHNE_3D[skript.stil] && !kannBuehne()) skript = { ...skript, stil: OHNE_3D[skript.stil] }; // Handys ohne 3D-Grafik bekommen den ähnlichsten Stil

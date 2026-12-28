@@ -2,7 +2,7 @@
 import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { autopilot } from './autopilot.js';
 import { pruefeVideo } from './videopruefung.js';
-import { imTakt, baueVideo, sprechtext } from './video.js';
+import { imTakt, baueVideo, baueLogofilm, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
 import { ARTEN } from './arten.js';
@@ -222,8 +222,31 @@ function zeigeWerbetext(t, produkt) {
 export async function zeigeLetztes(fertig) {
   const entwurf = S.ladeEntwurf(); if (!entwurf) return;
   nachFertig = fertig || (() => {}); oeffne(entwurf.thema.thema);
-  const blob = await holeVideo();
+  const blob = await holeVideo(); if (entwurf.logofilm) { if (blob) zeigeLogofilm(entwurf.logofilm, blob); else machLogofilm(entwurf.logofilm, fertig); return; }
   if (blob) zeigeFertig(entwurf, blob); else if (mitDatei() && !entwurf.tonText) frageNachTon(entwurf); else baue(entwurf);
+}
+
+// ---------- Logo-Film: kurzer Vorstellungsfilm für die eigene App oder Marke, das Formular dazu steht im Gespräch
+export function machLogofilm(spez, fertig) {
+  nachFertig = fertig || (() => {}); const thema = `Logo-Film ${spez.name}`; oeffne(thema);
+  const los = () => arbeite(async (melde, signal) => {
+    const { blob } = await baueLogofilm(spez, melde, signal); if (signal.aborted) return;
+    S.speichereEntwurf({ thema: { thema }, logofilm: spez }); await merkeVideo(blob); zeigeLogofilm(spez, blob); return 'Dein Logo-Film ist fertig.';
+  }, los);
+  los();
+}
+function zeigeLogofilm(spez, blob) {
+  const datei = new File([blob], dateiname(`logo-film ${spez.name}`), { type: 'video/mp4' }), karte = el('div', 'karte'), video = el('video'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+  video.src = `${url}#t=1.6`; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+  karte.append(video, el('p', 'achtung', 'Prüfe vor dem Posten: Kann deine App wirklich schon alles, was im Video steht? Werbung mit Dingen, die es noch nicht gibt, ist verboten und kostet Vertrauen.'), ...speicherKnoepfe(datei), el('p', 'klein-text abstand', 'Etwas ändern? Schließ diese Seite und ändere das Formular im Gespräch mit dem Bot.'));
+  inhalt.replaceChildren(karte);
+}
+// Teilen und Speichern, im Browser und in der Android-App
+function speicherKnoepfe(datei) {
+  const status = el('p', 'hinweis'), speichern = el('a', 'gross zweit', 'Auf dem Handy speichern'), kannTeilen = inApp || (() => { try { return !!navigator.canShare?.({ files: [datei] }); } catch { return false; } })(); speichern.href = url; speichern.download = datei.name;
+  if (inApp) speichern.addEventListener('click', async ev => { ev.preventDefault(); status.textContent = 'Wird gespeichert …'; try { await inGalerie(datei); status.textContent = 'Gespeichert ✓ Du findest es in der Galerie im Ordner „Werbevideo“.'; } catch (e) { status.textContent = e.message; } });
+  const teilen = knopf('gross', 'Teilen (TikTok wählen)', async () => { try { if (inApp) await teile(datei); else await navigator.share({ files: [datei] }); } catch (e) { if (e.name !== 'AbortError') status.textContent = 'Teilen ging nicht. Speichere das Video und lade es in TikTok hoch.'; } });
+  return [...(kannTeilen ? [teilen] : []), speichern, status];
 }
 
 // ---------- Virale Musik
