@@ -234,7 +234,7 @@ export const sprechtext = skript => saetzeJe(skript).flat().map(s => sprechbar(s
 // datei: fertige Aufnahme aus einer anderen App.
 // Sonst zuerst die Hauptstimmen (Liste aus hauptstimmen.js), im Notfall google: { key, stimme }. Klappt es nirgends, spricht die Stimme auf dem Gerät und der Grund steht in „hinweis".
 async function spricheAlles(skript, gesprochen, stimmen, power, { hauptstimmen = [], google, datei, melde, abbruch }) {
-  if (!TON.stimme) return { ton: stummeSaetze(gesprochen), rate: STUMM_RATE, laute: [], stimme: 'aus', hinweis: '' };
+  if (!TON.stimme) return { ton: stummeSaetze(gesprochen, skript.tempo || 1), rate: STUMM_RATE, laute: [], stimme: 'aus', hinweis: '' };
   if (datei) return { ...await tonAusDatei(datei, gesprochen), stimme: 'datei' };
   const texte = power ? skript.szenen.flatMap(s => mitBetonung(s.text)).map(s => sprechbar(s, skript.sprache)) : gesprochen;
   const optionen = { stimmen, art: power ? 'power' : 'ruhig', sprache: skript.sprache, melde, abbruch };

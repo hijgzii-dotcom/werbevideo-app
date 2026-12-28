@@ -2,6 +2,7 @@
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
 import { antworte } from './kopf.js';
+import { auftragKarte } from './auftragkarte.js';
 import { logofilmForm } from './logofilmform.js';
 import { songFeld } from './musikauswahl.js';
 import { findeSong, songZu, vollerName } from './musik.js';
@@ -60,7 +61,7 @@ async function sende(text) {
     if (r.tun?.sofort && r.tun.tun === 'stil') { aktionen.stil?.(r.tun.stil); }
     if (r.tun?.sofort && r.tun.tun === 'musik' && r.tun.wahl !== 'neu') { aktionen.musik?.(r.tun); }
     const neu = r.tun?.wahl === 'neu' ? r.tun.name : r.tun?.song && !findeSong(r.tun.song) ? r.tun.song : ''; if (neu) songKarte(neu, b, r.tun); else if (r.tun?.ohneDatei) songKarte(r.tun.ohneDatei, b, r.tun);
-    tuKnopf(r.tun, b);
+    tuKnopf(r.tun, b); if (r.auftrag) auftragKarte(r.auftrag, b, tun => aktionen.video?.(tun), r.los);
     if (r.gemerkt.length) b.append(el('p', 'gemerkt', `Gemerkt: ${r.gemerkt.map(f => `${G.ARTEN_GEDAECHTNIS[f.art]}: ${faktText(f)}`).join(' · ')}`));
     if (VON[r.von]) b.append(el('p', 'von', VON[r.von]));
     if (r.grund) { const d = el('details'); d.append(el('summary', null, 'Warum nicht die Cloud-KI?'), el('p', 'klein-text', r.grund)); b.append(d); }

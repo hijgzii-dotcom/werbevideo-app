@@ -2,7 +2,7 @@
 import { ton, pfad, eck, rund, vieleck, linie, kurve, streu } from './stift.js';
 
 const holz = '#b07a48', stahl = '#c3cad2', dunkel = '#4a4e58', gold = '#f0c040', G = (p, f) => q => { p.g.fillStyle = f; p.g.fill(q); };
-const licht = (s, f, r = 170, x = 0, y = 0) => { const v = s.g.createRadialGradient(x, y, 10, x, y, r); v.addColorStop(0, f); v.addColorStop(1, 'rgba(255,255,255,0)'); s.g.fillStyle = v; s.g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+const licht = (s, f, r = 170, x = 0, y = 0) => { if (s.ohneSchein) return; const v = s.g.createRadialGradient(x, y, 10, x, y, r); v.addColorStop(0, f); v.addColorStop(1, 'rgba(255,255,255,0)'); s.g.fillStyle = v; s.g.fillRect(x - r, y - r, 2 * r, 2 * r); };
 const stiel = (s, x, y, x2, y2, b = 9, f = holz) => s.schlauch(linie([x, y], [x2, y2]), b, f), bogen = (r, a, b, x = 0, y = 0) => pfad(p => p.arc(x, y, r, a, b));
 const stern = (r, r2 = r * 0.45, n = 5, x = 0, y = 0) => vieleck(...Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r2 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }));
 

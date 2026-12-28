@@ -6,7 +6,7 @@ export function tierNamen(texte, sprache) {
   const namen = new Map(); let letztes = null;
   for (const t of texte) {
     const w = findeWesen(t, sprache), nimm = (n, a = w[0] || letztes) => { if (n && a && !KEIN_NAME.test(n)) namen.set(n, { ...a, zahl: 1 }); };
-    for (const x of w) { const nach = t.slice(x.von + x.wort.length), vor = t.slice(0, x.von); nimm(nach.match(new RegExp(`^,?\\s+(?:named|called|namens)\\s+(${NAME_WORT})`, 'u'))?.[1], x); if (sprache === 'en') nimm(nach.match(new RegExp(`^,?\\s+(${NAME_WORT})(?!\\p{L})`, 'u'))?.[1], x); nimm(vor.match(new RegExp(`(${NAME_WORT}),?\\s+(?:is |was |ist |war )?(?:the|a|an|his|her|their|our|my|der|die|das|ein|eine|sein|ihr|mein)\\s+(?:\\p{L}+\\s+){0,2}$`, 'u'))?.[1], x); }
+    for (const x of w) { const nach = t.slice(x.von + x.wort.length), vor = t.slice(0, x.von); nimm(nach.match(new RegExp(`^,?\\s+(?:named|called|namens)\\s+(${NAME_WORT})`, 'u'))?.[1], x); if (sprache === 'en') nimm(nach.match(new RegExp(`^,?\\s+(${NAME_WORT})(?!\\p{L})`, 'u'))?.[1], x); nimm(vor.match(new RegExp(`(?<!(?:im|am|in|beim|zum|zur|der|dem|den|einem|einer) )(?<!\\p{L})(${NAME_WORT}),?\\s+(?:is |was |ist |war )?(?:the|a|an|his|her|their|our|my|der|die|das|ein|eine|sein|ihr|mein)\\s+(?:\\p{L}+\\s+){0,2}$`, 'u'))?.[1], x); }
     if (letztes || w.length) nimm(t.match(new RegExp(`(?:(?:[Ii]ts|[Tt]heir|[Ss]ein|[Ii]hr) [Nn]ame (?:is|was|ist|war)|(?:call|calls|called|name|names|named) (?:it|him|her)|(?:nennt|nannte|tauft|nennen) (?:ihn|es|sie)|[Ee]r heißt|[Ee]s heißt)\\s+(${NAME_WORT})`, 'u'))?.[1]);
     if (w.length) letztes = w.at(-1);
   }

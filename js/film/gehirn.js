@@ -75,3 +75,6 @@ function lerneDeutsch(texte) {
   }
   dingDazu(dinge, null); wesenDazu(tiere); gruppenDazu(gruppen); dazu = { eintraege }; return neu;
 }
+// Für beschreibung.js: Kennt der Bot dieses deutsche Hauptwort oder diese Tätigkeit?
+export const kenntNomen = w => { const k = String(w || '').toLowerCase(); if (k.length < 3) return false; if (/^(?!wendet)(?:sein|kein|mein|dein)/.test(k)) return false; return !!(dingFuer(k) || findeWesen(k, 'de').length || DE && einzahl(k).some(x => ['ding', 'ort', 'wesen', 'rolle'].some(l => DE[l].has(x))) || passt(ORT_WORTE, k) || passt(ROLLEN, k)); };
+export const kenntTat = w => !!DE && nennform(String(w || '').toLowerCase()).some(x => DE.tut.has(x) || DE.fuehltTat.has(x) || DE.form.has(x));

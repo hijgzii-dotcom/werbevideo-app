@@ -153,7 +153,7 @@ Am Abend bekommt ein neuer Gefangener das *andere* Bett.
 Ben lächelt. „Einen See. Und einen roten *Ballon.*“` },
 ];
 
-const szenenAus = (zeilen, sprache) => schlauereBilder(zeilen.map(z => ({ ...saubererBeat({ text: betone(z), stimme: 'laut', bild: null }), stimme: 'laut' })), sprache);
+export const szenenAus = (zeilen, sprache) => schlauereBilder(zeilen.map(z => ({ ...saubererBeat({ text: betone(z), stimme: 'laut', bild: null }), stimme: 'laut' })), sprache);
 export function fertigeGeschichte(sprache, id = null) {
   const g = FERTIG.find(x => x.id === id) || naechster(FERTIG, x => `fertig:${x.id}`), l = sprache === 'de' ? 'de' : 'en'; if (!id) merke(`fertig:${g.id}`);
   return { thema: g.titel[l], art: 'film', sprache, stil: 'film-flach', szenen: szenenAus(g[l].split('\n'), sprache).map((s, i) => (g.regie?.[i] ? { ...s, regie: g.regie[i] } : s)), vorgabe: g.leute, fertig: true, geprueft: true, erfunden: true, beschreibung: '', hashtags: [], quellen: [] };

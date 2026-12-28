@@ -175,6 +175,8 @@ export function pruefeTun(x) {
 export async function antworte(frage, { lokal = null, nurLokal = false, beiText = () => {}, signal } = {}) {
   const gemerkt = [], merk = l => { for (const { art, text } of l) { const f = G.merke(art, text); if (f?.neu && !gemerkt.some(x => x.id === f.id)) gemerkt.push(f); } };
   const e = S.ladeEinstellungen(), hatCloud = !!(e.schluessel.groq || e.schluessel.openrouter || e.schluessel.mistral || S.googleZugang()); let grund = '';
+  // Beschreibt er ein bestimmtes Video oder ändert er das letzte, geht das ohne KI: verstehen, zeigen, bauen
+  if (!istLogofilm(frage) && !G.de(/^\s*(bitte\s+)?vergiss\b/i).test(frage)) { const { lesAuftrag } = await import('./auftrag.js'), a = await lesAuftrag(frage); if (a) { G.merkeRede('ich', frage); G.merkeRede('bot', a.text); return { text: a.text, von: 'kopf', gemerkt: [], auftrag: a.auftrag, los: a.los, figur: !!a.figur }; } }
   const selbst = ohneKI(frage, hatCloud && !nurLokal); // „Vergiss …“ zuerst, sonst merkt er sich, was er vergessen soll
   if (!G.de(/^\s*(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(frage) && selbst?.tun?.tun !== 'logofilm') merk(G.hoereHeraus(frage).filter(x => !selbst?.tun || x.art !== 'regel'));
   const fertig = (text, von, mehr = {}) => { G.merkeRede('ich', frage); G.merkeRede('bot', text); return { text, von, gemerkt, ...mehr }; };

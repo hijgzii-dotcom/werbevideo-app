@@ -1,5 +1,6 @@
 // Der Grafikstil hat viele Unterstile. Der Bot sucht für jedes Video selbst einen aus: passend zum Thema und nie zweimal denselben hintereinander.
 import { ladeEinstellungen } from './speicher.js';
+import { stilNeigung as stilNeigungVon } from './gedaechtnis.js';
 import { stilBonus } from './geschmack.js';
 import { istKrieg } from './film/kriegsregie.js';
 
@@ -81,3 +82,21 @@ export function waehleStil(skript, zufall = Math.random) {
   return merke(neu, zuletzt);
 }
 function merke(neu, zuletzt) { try { localStorage.setItem(MERK, JSON.stringify([neu, ...zuletzt.filter(s => s !== neu)].slice(0, 24))); } catch { /* voller Speicher: dann merkt sich der Bot die Reihenfolge nicht */ } return neu; }
+
+// ---------- Den Look zu einer Beschreibung wählen: Jeder bekommt Punkte für Stimmung, Ort und Wörter, und der Bot sagt, warum.
+const STIMMUNG_LOOK = { gruselig: { 'film-dunkel': 3, 'film-schatten': 2.2, 'film-grunge': 1.8, 'film-holz': 1.2, 'welt-klotz': 1.4, 'film-stumm': 0.8 }, lustig: { 'welt-knete': 2.6, 'film-bunt': 2.6, 'film-comic': 1.8, 'welt-lowpoly': 1.8, 'film-flach': 1 }, traurig: { 'film-buch': 2.4, 'film-anime': 2.2, 'welt-rund': 2, 'film-papier': 1.6, 'film-flach': 1 }, spannend: { 'film-comic': 2, 'welt-klotz': 2, 'film-anime': 1.6, 'welt-rund': 1.2, 'film-dunkel': 1 }, schön: { 'film-buch': 2.4, 'welt-rund': 2.4, 'welt-filz': 1.8, 'film-anime': 1.6, 'film-papier': 1.2 } };
+const HELL = new Set(['welt-filz', 'welt-knete', 'film-bunt', 'welt-lowpoly', 'film-buch', 'film-vektor', 'film-heft', 'film-tafel']);
+const SPIELWELT = /(?<!\p{L})(zombies?|creeper|diamant\p{L}*|diamonds?|schatz\p{L}*|treasure|höhlen?|caves?|blöcke?n?|blocks?|spitzhacke|pickaxe|lava|portal|dungeon|verlies|skelett\p{L}*|skeletons?|burg|bauer\p{L}*|farmer|dorf|village)(?!\p{L})/giu, STADTWELT = /(?<!\p{L})(polizist\p{L}*|polizei|cops?|dieb\p{L}*|räuber|thief|robber|bank|flucht|gefängnis|prison|verfolgt|jagt|chases?|parkour|obby|lava|fackel|torch)(?!\p{L})/giu, GRUND_STIMMUNG = { gruselig: 'gruselig', lustig: 'lustig', traurig: 'traurig', spannend: 'spannend', schön: 'schön' };
+export const stimmungIn = t => (GRUSEL.test(t) || /(?<!\p{L})(zombies?|vampir\p{L}*|geister?|gespenst\p{L}*|statue\p{L}* bewegt|flüstert\p{L}*|niemand mehr)(?!\p{L})/iu.test(t) ? 'gruselig' : /(?<!\p{L})(weint\p{L}*|stirbt|tot|allein|einsam\p{L}*|vermisst|cries|lonely|dies|grab)(?!\p{L})/iu.test(t) ? 'traurig' : /(?<!\p{L})(jagt|verfolgt\p{L}*|flieht|explodiert|kämpft|rettet|chases|escapes|fights)(?!\p{L})/iu.test(t) ? 'spannend' : '');
+// -> [{ stil, punkte, grund }], der beste zuerst. wunsch = { text, look, stimmung }
+export function waehleLook({ text, look, stimmung }) {
+  const { videoStil } = ladeEinstellungen(), zuletzt = verlauf().filter(istFilm), da = Object.keys(STIL_NAMEN).filter(istFilm), laune = stimmung || stimmungIn(text), je = s => {
+    const g = []; let p = stilBonus(s) * 1.6; if (stilNeigungVon(s) > 0) g.push('du magst diesen Look');
+    const l = STIMMUNG_LOOK[laune]?.[s]; if (l) { p += l; g.push(`passt zu ${GRUND_STIMMUNG[laune]}`); } if (laune === 'gruselig' && HELL.has(s)) p -= 3; if (laune !== 'gruselig' && s === 'film-dunkel') p -= 2.5;
+    const w = SONDER[s] && [...new Set((text.match(new RegExp(SONDER[s].source.replace(/\\b/g, '(?:(?<![\\p{L}])(?=\\p{L})|(?<=\\p{L})(?![\\p{L}]))').replace(/\\w/g, '\\p{L}'), 'giu')) || []).map(x => x.toLowerCase()))]; if (w?.length) { p += Math.min(3, 1.1 + 0.7 * w.length); g.push(`passt zu „${w.slice(0, 2).join('“ und „')}“`); }
+    const sp = s === 'welt-wuerfel' ? text.match(SPIELWELT) : s === 'welt-klotz' ? text.match(STADTWELT) : null; if (sp) { const e = [...new Set(sp.map(x => x.toLowerCase()))]; p += Math.min(4, 1.2 * e.length); g.push(`„${e.slice(0, 2).join('“ und „')}“ ${e.length > 1 ? 'wirken' : 'wirkt'} dort am besten`); }
+    if (['film-flach', 'film-bunt', 'welt-klotz', 'welt-rund'].includes(s)) p += 0.5; const alt = zuletzt.indexOf(s); if (alt >= 0 && alt < 4) p -= 1.6 - alt * 0.4; return { stil: s, punkte: p, grund: g.join(', ') || 'Abwechslung zu den letzten Videos' }; };
+  const l = da.map(je).sort((a, b) => b.punkte - a.punkte), fest = da.includes(look) ? look : da.includes(videoStil) ? videoStil : null; if (!fest) return l;
+  return [{ stil: fest, punkte: 99, grund: fest === look ? 'so hast du es gewollt' : 'so steht es in deinen Einstellungen' }, ...l.filter(x => x.stil !== fest)];
+}
+export const merkeLook = stil => merke(stil, verlauf());

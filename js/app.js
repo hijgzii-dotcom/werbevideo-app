@@ -479,8 +479,8 @@ const KEIN_SCHLUESSEL = 'Dafür brauche ich zuerst einen KI-Schlüssel. Trag ihn
 function ohneSchluessel(art, thema) { return fertigVorhanden(art) && (!thema || art === 'film' && !!fertigeSorte(thema) || art === 'wahr' && (nurAllgemein(thema) || !!bekannterFall(thema))); }
 const mitSchluessel = (tun, ohne) => { if (ohne) return tun(); const e = S.ladeEinstellungen().schluessel; if (e.groq || e.openrouter || e.mistral || S.googleZugang()) return tun(); document.querySelector('nav button[data-tab="einstellungen"]').click(); $('#schluesselHinweis').textContent = KEIN_SCHLUESSEL; $('#k-openrouter').focus(); };
 starteGespraech({
-  video: ({ thema, art, wunschStil, song, wunschMusik }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
-    const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(musik && { wunschMusik: musik }) }, nachVideo); }, ohneSchluessel(art, thema)),
+  video: ({ thema, art, wunschStil, song, wunschMusik, spec, mitKI }) => mitSchluessel(async () => { // Song nur mit Namen: merken, damit unter dem fertigen Video steht, wie er in TikTok dazukommt
+    const bekannt = song && !wunschMusik && findeSong(song), musik = wunschMusik || (song ? `song:${bekannt ? bekannt.id : await merkeSong({ name: song })}` : null); machVideo({ thema, art, wunschStil, ...(spec && { spec, mitKI }), ...(musik && { wunschMusik: musik }) }, nachVideo); }, spec && !mitKI || ohneSchluessel(art, thema)),
   logofilm: spez => machLogofilm(spez, nachVideo),
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),

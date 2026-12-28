@@ -2,11 +2,11 @@
 // Beim Schreiben (Wünsche), bei der Themenwahl (mag / meidet), bei der Stilwahl und im Gespräch.
 import { stichworte } from './stellen.js';
 
-const ORT = 'wva.gedaechtnis', LEER = { fakten: [], gespraech: [] }, HOECHSTENS = 80, REDEN = 40;
-export const ARTEN_GEDAECHTNIS = { name: 'Dein Name', person: 'Über dich', regel: 'Wunsch für jedes Video', mag: 'Themen, die du magst', meidet: 'Themen, die du nicht willst', stil_mag: 'Stil, den du magst', stil_meidet: 'Stil, den du nicht magst' };
+const ORT = 'wva.gedaechtnis', AUFTRAG = 'wva.auftrag', FRUEHER = 'wva.auftraege', LEER = { fakten: [], gespraech: [] }, HOECHSTENS = 240, REDEN = 160;
+export const ARTEN_GEDAECHTNIS = { name: 'Dein Name', figur: 'Figur', person: 'Über dich', regel: 'Wunsch für jedes Video', mag: 'Themen, die du magst', meidet: 'Themen, die du nicht willst', stil_mag: 'Stil, den du magst', stil_meidet: 'Stil, den du nicht magst' };
 export const ladeGedaechtnis = () => { try { const g = JSON.parse(localStorage.getItem(ORT)); return { fakten: Array.isArray(g?.fakten) ? g.fakten : [], gespraech: Array.isArray(g?.gespraech) ? g.gespraech : [] }; } catch { return { ...LEER }; } };
 const sichere = g => { try { localStorage.setItem(ORT, JSON.stringify(g)); return true; } catch { return false; } };
-export const vergissAlles = () => { try { localStorage.removeItem(ORT); } catch { /* egal */ } };
+export const vergissAlles = () => { try { for (const k of [ORT, AUFTRAG, FRUEHER]) localStorage.removeItem(k); } catch { /* egal */ } };
 export const vergissGespraech = () => sichere({ ...ladeGedaechtnis(), gespraech: [] });
 
 // \b kennt in JavaScript keine Umlaute („über“ beginnt für ihn nicht am Wortanfang). de() setzt dafür echte Wortgrenzen ein.
@@ -21,19 +21,34 @@ const GEGENTEIL = { mag: 'meidet', meidet: 'mag', stil_mag: 'stil_meidet', stil_
 
 // Dasselbe zweimal erzählt zählt einmal, ist dann aber sicherer. Das Gegenteil löscht den alten Eintrag: Meinungen ändern sich.
 export function merke(art, text) {
-  text = String(text || '').replace(/\s+/g, ' ').replace(/^[\s:,.-]+|[\s:,.!-]+$/g, '').slice(0, 160); if (!ARTEN_GEDAECHTNIS[art] || text.length < 2) return null;
+  text = String(text || '').replace(/\s+/g, ' ').replace(/^[\s:,.-]+|[\s:,.!-]+$/g, '').slice(0, 240); if (!ARTEN_GEDAECHTNIS[art] || text.length < 2) return null;
   const g = ladeGedaechtnis(), k = klein(text), alt = g.fakten.find(f => f.art === art && klein(f.text) === k), einzeln = art === 'name';
   const rest = g.fakten.filter(f => f !== alt && !(einzeln && f.art === art) && !(f.art === GEGENTEIL[art] && klein(f.text) === k));
   const neu = { id: alt?.id || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, art, text, zeit: Date.now(), oft: (alt?.oft || 0) + 1 };
   return sichere({ ...g, fakten: [neu, ...rest].slice(0, HOECHSTENS) }) ? { ...neu, neu: !alt } : null;
 }
+// ---------- Figuren: Wer einen Namen hat, sieht im nächsten Video wieder genauso aus
+export const ladeFigur = name => ladeGedaechtnis().fakten.find(f => f.art === 'figur' && klein(f.name) === klein(name)) || null;
+export const alleFiguren = () => ladeGedaechtnis().fakten.filter(f => f.art === 'figur');
+// wort(figur) beschreibt die ganze Figur, auch das, was er früher gesagt hat
+export function merkeFigur(name, daten, wort = () => '', rolle = '') {
+  const g = ladeGedaechtnis(), alt = ladeFigur(name), figur = { ...(alt?.figur || {}), ...daten, ...(rolle && { rolle }) }, satz = [figur.rolle, wort(figur)].filter(Boolean).join(', '), neu = { id: alt?.id || `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, art: 'figur', name, figur, text: `${name}${satz ? `: ${satz}` : ''}`.slice(0, 240), zeit: Date.now(), oft: (alt?.oft || 0) + 1 };
+  return sichere({ ...g, fakten: [neu, ...g.fakten.filter(f => f !== alt && f.id !== alt?.id)].slice(0, HOECHSTENS) }) ? { ...neu, neu: !alt || alt.text !== neu.text } : null;
+}
+// ---------- Der laufende Auftrag und alle früheren: „nochmal, aber bei Nacht“, „nimm das mit dem Zombie“
+const lies = (k, leer) => { try { return JSON.parse(localStorage.getItem(k)) ?? leer; } catch { return leer; } }, schreib = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch { /* voll */ } };
+export const ladeAuftrag = () => { const a = lies(AUFTRAG, null); return a?.spec && Date.now() - a.zeit < 14 * 864e5 ? a.spec : null; };
+export const merkeAuftrag = spec => schreib(AUFTRAG, spec ? { spec, zeit: Date.now() } : null);
+export const fruehere = () => { const l = lies(FRUEHER, []); return Array.isArray(l) ? l : []; };
+export const merkeFertig = spec => { const { titel, roh } = spec; schreib(FRUEHER, [{ titel, zeit: Date.now(), spec }, ...fruehere().filter(x => x.spec?.roh !== roh)].slice(0, 40)); };
+export function sucheAuftrag(text) { const l = fruehere().map(x => [treffer(text, `${x.titel} ${x.spec.zeilen.map(z => z.text).join(' ')}`), x]).filter(x => x[0]); l.sort((a, b) => b[0] - a[0] || b[1].zeit - a[1].zeit); return l[0]?.[1].spec || null; }
 export const vergissFakt = id => { const g = ladeGedaechtnis(); sichere({ ...g, fakten: g.fakten.filter(f => f.id !== id) }); };
 // „Vergiss das mit den Hunden“: löscht, was am besten passt. Gibt zurück, was weg ist.
 export function vergissText(text) {
   const g = ladeGedaechtnis(), l = g.fakten.map(f => [treffer(text, `${f.text} ${ARTEN_GEDAECHTNIS[f.art]}`), f]).filter(x => x[0]), best = Math.max(0, ...l.map(x => x[0])), weg = l.filter(x => x[0] === best).map(x => x[1]);
   if (weg.length) sichere({ ...g, fakten: g.fakten.filter(f => !weg.includes(f)) }); return weg;
 }
-export const merkeRede = (wer, text) => { const g = ladeGedaechtnis(); sichere({ ...g, gespraech: [...g.gespraech, { wer, text: String(text).slice(0, 700), zeit: Date.now() }].slice(-REDEN) }); };
+export const merkeRede = (wer, text) => { const g = ladeGedaechtnis(); sichere({ ...g, gespraech: [...g.gespraech, { wer, text: String(text).slice(0, 1500), zeit: Date.now() }].slice(-REDEN) }); };
 
 // Sonderlooks nur mit klarem Hinweis („aus Knete“, „im Pixel-Stil“, „als Stummfilm“), denn ein Video ÜBER Papier ist noch kein Papierfilm
 const SONDERWORT = { 'welt-neonwelt': 'neonwelt|cyberpunk', 'welt-karton': 'papp(?:e|karton)|karton', 'welt-origami': 'origami|gefaltete[mn] papier', 'welt-filz': 'filz|stoffpuppen', 'welt-konsole': 'playstation|ps1|alten? konsole|retro.?3d', 'welt-papp': 'papp(?:figuren|aufsteller)|aufstellern', 'welt-rund': 'pixar|disney|runden? (?:puppen|figuren)', 'film-schatten': 'schatten(?:spiel|theater|riss|rissen)', 'film-tafel': 'whiteboard|filzstift', 'film-heft': 'schulheft|karopapier|kugelschreiber', 'film-buch': '(?:bilder|märchen|kinder)buch', 'film-anime': 'anime|manga', 'film-vektor': 'vektor|flat.?design|ohne linien', 'film-grunge': 'grunge', 'film-nacht': 'neon.?(?:zeichentrick|cartoon|linien)|leuchtlinien', 'welt-knete': 'knet(?:e|masse|figuren|gummi)?|claymation', 'film-papier': 'papier|scherenschnitt', 'film-pixel': 'pixel(?:art)?', 'film-comic': 'comic(?:heft|buch)?', 'film-kreide': 'kreide(?:tafel)?|schultafel', 'film-bauplan': 'bauplan|blaupause|blueprint', 'film-holz': 'holzschnitt', 'film-stumm': 'stummfilm|schwarz.?wei(?:ß|ss)' };
@@ -45,7 +60,7 @@ export const stilAus = text => Object.keys(STILWORTE).find(s => STILWORTE[s].tes
 // Hört aus einem Satz heraus, was sich zu merken lohnt. Fragen und Aufträge für ein einzelnes Video bleiben draußen.
 // Gibt [{ art, text }] zurück und speichert nichts selbst.
 export function hoereHeraus(satz) {
-  const aus = [], plus = (art, text) => { text = text?.trim().replace(/^(dass|das|bitte|dir|:)\s+/i, '').replace(/\s*(bitte|okay|ok|danke)?[.!\s]*$/i, ''); if (text && text.length > 1 && text.length < 160) aus.push({ art, text }); };
+  const aus = [], plus = (art, text) => { text = text?.trim().replace(/^(dass|das|bitte|dir|:)\s+/i, '').replace(/\s*(bitte|okay|ok|danke)?[.!\s]*$/i, ''); if (text && text.length > 1 && text.length < 240) aus.push({ art, text }); };
   for (const teil of String(satz).split(/(?<=[.!?\n])\s+|\n|,?\s+(?:und|aber)\s+(?=(?:ich|mein\w*|mir)\s)/i)) {
     const t = teil.trim(), ausdruecklich = de(/^(bitte\s+)?(merk(e)?\s+(dir|es)|vergiss\s+nicht|denk\s+(immer\s+)?dran)\b[\s:,]*/i).exec(t); let m;
     if (/\?\s*$/.test(t) && !ausdruecklich) continue;
