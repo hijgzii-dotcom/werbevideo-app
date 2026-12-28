@@ -1,7 +1,7 @@
 // Der Kopf des Bots im Gespräch. Drei Stufen: 1. Aufträge und Fragen zur App versteht er ohne jede KI,
 // 2. alles andere beantwortet die Cloud-KI mit dem Schlüssel des Nutzers, 3. ohne Schlüssel oder Limit die lokale KI auf dem Gerät.
 // Das Gedächtnis (gedaechtnis.js) hört bei allen drei Stufen mit.
-import { istLogofilm, liesLogofilm } from './logofilm.js';
+import { istLogofilm, liesLogofilm, LOOKNAMEN } from './logofilm.js';
 import { nurAllgemein } from './film/wahre.js';
 import * as G from './gedaechtnis.js';
 import * as S from './speicher.js';
@@ -106,7 +106,10 @@ export function beurteile(thema) {
 // Gibt { text, tun?, ideen?, gemerkt? } zurück oder null, dann ist eine KI dran.
 export function ohneKI(frage, mitCloud = false) {
   const t = frage.trim(), einst = S.ladeEinstellungen(); let m;
-  if (istLogofilm(t)) { const spez = liesLogofilm(t); return { text: `Das wird ein Logo-Film von etwa 8 Sekunden: Logo und Name${spez.name === 'My App' ? '' : ` „${spez.name}“`}, dann fliegen Lichtstriche und ziehen den Text auf, am Ende rollen die Wörter ${spez.worte.join(', ')} durch. Leg unten dein Logo dazu und prüfe die Texte. Das geht ohne KI.`, tun: { tun: 'logofilm', spez } }; }
+  if (istLogofilm(t)) { const spez = { ...liesLogofilm(t, einst.videoSprache === 'de' ? 'de' : 'en'), wunsch: t }, look = LOOKNAMEN[spez.look].split(' (');
+    const saetze = [`Das wird ein Logo-Film${spez.dauer ? ` von ${spez.dauer} Sekunden` : ''}${spez.ohneName ? '' : ` für „${spez.name}“`}. Ich nehme den Look „${look[0]}“${spez.lookGewaehlt ? ', wie du es wolltest' : ''} (${look[1].slice(0, -1)}).`];
+    if (spez.ohneName) saetze.push('Den Namen habe ich nicht gefunden, trag ihn bitte ein.'); if (spez.offen.length) saetze.push(`Das konnte ich nicht ins Englische übersetzen, schreib es selbst dazu: ${spez.offen.map(x => `„${x}“`).join(', ')}.`);
+    if (spez.allgemein) saetze.push('Du hast mir kaum gesagt, was es kann oder verkauft. Darum stehen dort allgemeine Sätze. Schreib besser deine echten Stärken hinein.'); saetze.push('Leg unten dein Logo dazu und prüfe die Texte.'); return { text: saetze.join(' '), tun: { tun: 'logofilm', spez } }; }
   if (G.de(/^(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(t)) {
     if (G.de(/\balles\b/i).test(t)) return { text: 'Soll ich wirklich alles vergessen, was du mir erzählt hast? Das lässt sich nicht zurückholen.', tun: { tun: 'vergessen' } };
     const weg = G.vergissText(t.replace(G.de(/^.*?vergiss\b/i), '').replace(G.de(/\b(das|mit|den|die|dem|bitte|dass|ich|mag)\b/gi), ' ')); return { text: weg.length ? `Vergessen: ${weg.map(f => `„${G.ARTEN_GEDAECHTNIS[f.art]}: ${f.art.startsWith('stil') ? kurzStil(f.text) : f.text}“`).join(', ')}.` : 'Dazu habe ich mir nichts gemerkt.' };
@@ -147,7 +150,7 @@ export function lage(frage, kurz = false) {
   const e = S.ladeEinstellungen(), log = verlauf(), letzt = S.ladeEntwurf(), er = G.erinnerungen(frage, kurz ? 6 : 14).map(x => x.replace(/^(Stil, den du (?:nicht )?magst): (\w+)/, (_, a, s) => `${a}: ${kurzStil(s)}`));
   return `${er.length ? `DAS WEISST DU ÜBER DEN NUTZER („du“ ist der Nutzer):\n${er.map(x => `- ${x}`).join('\n')}\n` : 'Über den Nutzer weißt du noch nichts.\n'}${log.length ? `SEINE LETZTEN VIDEOS: ${log.slice(0, kurz ? 3 : 8).map(l => `„${l.name}“`).join(', ')}.\n` : 'Er hat noch kein Video gemacht.\n'}${letzt?.pilot && !kurz ? `DEINE NOTE FÜR DAS LETZTE VIDEO: ${letzt.pilot.note} von 100. ${letzt.pilot.bericht.slice(-3).join(' ')}\n` : ''}Heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Videosprache: ${e.videoSprache === 'de' ? 'Deutsch' : 'Englisch'}.`;
 }
-const WER = 'Du bist der Video-Bot in der Werbevideo-App. Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen und erfundene Geschichten als Zeichentrick mit Figuren in 3 Looks, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Schreibt der Nutzer einen Songnamen, suchst du ihn. Freie Songs baust du direkt ein, für geschützte brauchst du einmal die Datei vom Nutzer, sonst fügt er sie beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
+const WER = 'Du bist der Video-Bot in der App Nip-Nap (früher „Werbevideo-App“). Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen und erfundene Geschichten als Zeichentrick mit Figuren in 3 Looks, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Schreibt der Nutzer einen Songnamen, suchst du ihn. Freie Songs baust du direkt ein, für geschützte brauchst du einmal die Datei vom Nutzer, sonst fügt er sie beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
 const systemCloud = frage => `${WER}
 ${lage(frage)}
 

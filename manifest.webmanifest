@@ -1,6 +1,6 @@
 {
-  "name": "Werbevideo-App",
-  "short_name": "Werbevideo",
+  "name": "Nip-Nap",
+  "short_name": "Nip-Nap",
   "description": "Findet beliebte Produkte und macht Werbevideos für TikTok Shop, kostenlos.",
   "start_url": "./index.html",
   "scope": "./",

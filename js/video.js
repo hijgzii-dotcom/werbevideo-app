@@ -29,7 +29,7 @@ import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './e
 import { ladeEffekte } from './effekte.js';
 import { mitSinn, mitRegieNetz } from './sinn.js';
 import { pruefeBilder } from './film/bildpruefer.js';
-import { planeLogofilm, zeichneLogofilm, mischeLogofilm } from './logofilm.js';
+import { planeLogofilm, zeichneLogofilm, mischeLogofilm, pruefeLogofilm, andererLook } from './logofilm.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
 import { legeAuf } from './takt.js';
@@ -250,8 +250,9 @@ const passendeRate = (bitrate, dauer) => Math.round(Math.min(bitrate, 25 * 8e6 /
 
 // Der Logo-Film braucht weder Drehbuch noch KI: Alles steht im Formular.
 export async function baueLogofilm(spez, melde = () => {}, abbruch) {
-  melde('Logo, Schrift und Geräusche werden vorbereitet …'); const plan = { ...await planeLogofilm(spez), zeichne: zeichneLogofilm }, ton = await mischeLogofilm(plan);
-  return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer };
+  melde('Logo, Schrift und Geräusche werden vorbereitet …'); let plan = await planeLogofilm(spez), urteil = pruefeLogofilm(plan);
+  if (!urteil.gut) { melde('Der Bot hat sich den Film angesehen: Ein Bild war leer. Er nimmt einen anderen Look …'); plan = await planeLogofilm({ ...spez, look: andererLook(plan.look) }); urteil = pruefeLogofilm(plan); }
+  plan.zeichne = zeichneLogofilm; const ton = await mischeLogofilm(plan); return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer, look: plan.look, hinweise: urteil.hinweise };
 }
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {

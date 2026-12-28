@@ -6,12 +6,12 @@ export const istLeer = hell => { const m = hell.reduce((a, b) => a + b, 0) / hel
 const unterschied = (a, b) => a.reduce((n, x, i) => n + (Math.abs(x - b[i]) > 10), 0) / a.length;
 
 // Gibt { geprueft, sekunden, fehler: [...] } zurück. Kann das Gerät nicht nachsehen (App im Hintergrund), ist geprueft false, das ist kein Fehler.
-export async function pruefeVideo(blob, sekunden = 0) {
+export async function pruefeVideo(blob, sekunden = 0, mindestens = 12) {
   const fehler = [], v = document.createElement('video'), url = URL.createObjectURL(blob); v.muted = true; v.playsInline = true; v.preload = 'auto';
   try {
     const da = warte(v, 'loadeddata', 15000); v.src = url; await da; const dauer = v.duration;
     if (sekunden && Math.abs(dauer - sekunden) > 1.5) fehler.push(`Das Video ist ${Math.round(dauer)} statt ${Math.round(sekunden)} Sekunden lang`);
-    if (dauer < 12) fehler.push(`Das Video ist mit ${Math.round(dauer)} Sekunden zu kurz`); if (dauer > 90) fehler.push(`Das Video ist mit ${Math.round(dauer)} Sekunden zu lang`);
+    if (dauer < mindestens) fehler.push(`Das Video ist mit ${Math.round(dauer)} Sekunden zu kurz`); if (dauer > 90) fehler.push(`Das Video ist mit ${Math.round(dauer)} Sekunden zu lang`);
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), bilder = []; c.width = 90; c.height = 160;
     for (let i = 0; i < 9; i++) { // neun Stichproben, auch ganz am Ende
       const da = warte(v, 'seeked', 8000); v.currentTime = Math.min(dauer - 0.15, dauer * (i + 0.5) / 9 + (i === 8 ? dauer / 20 : 0)); await da;

@@ -9,6 +9,7 @@ import { ARTEN } from './arten.js';
 import { waehleStil, passendeStile, STIL_NAMEN } from './stilwahl.js';
 import { merkeEffekte, effektBericht, effektFuer } from './effektwahl.js';
 import { GRUENDE, merkeUrteil, urteilZu, merkeAenderungen } from './geschmack.js';
+import { merkeLook } from './logofilm.js';
 import { langeArbeit, inApp, inGalerie, teile, leseZwischenablage } from './handyapp.js';
 import { videoSprache } from './laender.js';
 import { auftrag, claudeLink, liesAntwort } from './claude.js';
@@ -230,7 +231,8 @@ export async function zeigeLetztes(fertig) {
 export function machLogofilm(spez, fertig) {
   nachFertig = fertig || (() => {}); const thema = `Logo-Film ${spez.name}`; oeffne(thema);
   const los = () => arbeite(async (melde, signal) => {
-    const { blob } = await baueLogofilm(spez, melde, signal); if (signal.aborted) return;
+    const { blob, dauer, look, hinweise } = await baueLogofilm(spez, melde, signal); if (signal.aborted) return;
+    melde('Der Bot schaut sich den fertigen Film an …'); const p = await pruefeVideo(blob, dauer, 5); if (signal.aborted) return; spez = { ...spez, look, hinweise: [...p.fehler.map(x => `${x}.`), ...hinweise] }; merkeLook(look);
     S.speichereEntwurf({ thema: { thema }, logofilm: spez }); await merkeVideo(blob); zeigeLogofilm(spez, blob); return 'Dein Logo-Film ist fertig.';
   }, los);
   los();
@@ -238,7 +240,7 @@ export function machLogofilm(spez, fertig) {
 function zeigeLogofilm(spez, blob) {
   const datei = new File([blob], dateiname(`logo-film ${spez.name}`), { type: 'video/mp4' }), karte = el('div', 'karte'), video = el('video'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
   video.src = `${url}#t=1.6`; video.controls = true; video.playsInline = true; video.preload = 'metadata';
-  karte.append(video, el('p', 'achtung', 'Prüfe vor dem Posten: Kann deine App wirklich schon alles, was im Video steht? Werbung mit Dingen, die es noch nicht gibt, ist verboten und kostet Vertrauen.'), ...speicherKnoepfe(datei), el('p', 'klein-text abstand', 'Etwas ändern? Schließ diese Seite und ändere das Formular im Gespräch mit dem Bot.'));
+  karte.append(video, ...(spez.hinweise?.length ? [el('p', 'hinweis', `Was mir daran nicht gefällt: ${spez.hinweise.join(' ')}`)] : []), el('p', 'achtung', 'Prüfe vor dem Posten: Kann deine App oder dein Laden wirklich schon alles, was im Video steht? Werbung mit Dingen, die es nicht gibt, ist verboten und kostet Vertrauen.'), ...speicherKnoepfe(datei), el('p', 'klein-text abstand', 'Etwas ändern? Schließ diese Seite und ändere das Formular im Gespräch mit dem Bot.'));
   inhalt.replaceChildren(karte);
 }
 // Teilen und Speichern, im Browser und in der Android-App
