@@ -1,6 +1,7 @@
 // Der Bot versteht den ganzen Satz, nicht nur einzelne Wörter: Ein kleines Netz (23 MB, läuft auf dem Gerät) vergleicht
 // den Sinn eines Satzes mit gut 3000 Beispielsätzen und findet so das passende Bild. „You tell everyone you are fine“ wird zur Maske.
 // Nur für englische Texte. Fehlt das Netz (alte Geräte, kein Internet beim ersten Mal), wählt der Bot wie bisher nach Wörtern.
+import { ladeGehirn } from './film/gehirn.js';
 let arbeiter = null, nr = 0; const offen = new Map();
 function frage(art, saetze, frist = 60000) {
   return new Promise((ja, nein) => {
@@ -22,7 +23,7 @@ export async function mitSinn(skript) {
 }
 // Für die Geschichten mit Figuren: s.netz = { gefuehl: [[Name, Sicherheit] …], pose: […], ort: […] }. Hilft, wenn der Regisseur die Wörter eines Satzes nicht kennt.
 export async function mitRegieNetz(skript) {
-  if (skript.sprache === 'de') return skript;
+  if (skript.sprache === 'de') return skript; await ladeGehirn();
   try { const erg = await frage('regie', skript.szenen.map(s => sauber(s.text))); return { ...skript, szenen: skript.szenen.map((s, i) => ({ ...s, netz: erg[i] })) }; }
   catch (e) { console.warn('Regie nur nach Wörtern:', e.message); return skript; } finally { sinnSchliessen(); }
 }

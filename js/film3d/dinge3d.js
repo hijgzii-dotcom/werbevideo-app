@@ -1,8 +1,10 @@
 // Requisiten in 3D, Mitte bei 0/0/0, rund 0.3 m groß, Vorderseite nach +z. Papier bekommt sein gemaltes Blatt aus dinge.js.
 import { flaeche, stift } from '../film/stift.js';
 import { LOOKS } from '../film/looks.js';
-import { DINGE, maleDing } from '../film/dinge.js';
+import { DINGE, maleDing, dingDa } from '../film/dinge.js';
 import { bau, bilderNetz } from './bau.js';
+import { modellDa, modellNetz, modellAus } from './modelle.js';
+import { flaeche as leinwand } from '../film/stift.js';
 const PI = Math.PI, GOLD = '#e8b84a', HOLZ = '#9a6238', DUNKEL = '#24222c';
 
 // Blatt mit dem gemalten Ding aus dem Zeichentrick. b, h = Größe des Dings in Zeichenpunkten
@@ -35,9 +37,12 @@ const BAUEN = {
 function tier(b, f, art) { // sitzt da und schaut nach vorn
   const k = art === 'ratte' ? 0.6 : 1, h = art === 'hund'; b.bei(0, -0.02, 0, 0, () => { b.kugel(0, -0.08, -0.05, 0.12, f, { sy: 1.15, sz: 1.15 }); for (const s of [-1, 1]) { b.kiste(s * 0.05, -0.22, 0.06, 0.05, 0.16, 0.06, f, { rund: 0.015 }); if (art === 'katze') b.zyl(s * 0.065, 0.16, 0.05, 0.035, 0.08, f, { r2: 0.004, seg: 4 }); else if (h) b.kiste(s * 0.11, 0.02, 0.05, 0.04, 0.13, 0.08, f, { k: 0.6, rund: 0.015 }); else b.kugel(s * 0.08, 0.15, 0.04, 0.045, '#c9a0a4', { sz: 0.4 }); b.kugel(s * 0.045, 0.1, 0.145, 0.018, DUNKEL, { seg: 6 }); } b.kiste(0, 0.0, 0.05, 0.21, 0.17, 0.18, f, { rund: 0.05 }); b.kiste(0, 0.0, 0.14, 0.1, 0.075, h ? 0.1 : 0.05, '#f6ead6', { rund: 0.02 }); b.kiste(0, 0.055, h ? 0.19 : 0.165, 0.035, 0.024, 0.02, h ? DUNKEL : '#d9596b'); b.bei(0, -0.12, -0.18, [-0.7, 0, 0.3], () => b.zyl(0, 0, 0, art === 'ratte' ? 0.01 : 0.026, 0.24, art === 'ratte' ? '#c9a0a4' : f)); }, k);
 }
+// Bedrucktes bleibt eine Tafel, das ist im Leben auch flach
+const BLEIBT_FLACH = new Set(['visum', 'vertrag', 'ticket', 'schatzkarte', 'gemaelde', 'leinwand', 'spielkarten', 'kreditkarte', 'pflaster']);
+const gezeichnet = (name, o) => { const c = leinwand(576, 608), g = c.getContext('2d'), s = stift(g, { ...LOOKS.flach, linie: 3 }); g.translate(288, 304); g.scale(576 / 216, 608 / 228); maleDing(s, name, 0, 0, 1, 0, o); return c; };
 export const DING3D_NAMEN = Object.keys(BAUEN);
 export function ding3d(T, stoff, stil, name, o = {}) {
-  const b = bau(T, stil), g = new T.Group(); if (BAUEN[name]) BAUEN[name](b, o); else if (DINGE[name]) { gemalt(b, name, o, 0.34, 0.36, 216, 228, 0); }
+  const b = bau(T, stil), g = new T.Group(); if (BAUEN[name]) BAUEN[name](b, o); else if (stil !== 'papp' && modellDa(name)) { g.add(modellNetz(T, stoff, stil, name, o)); return g; } else if (DINGE[name] && stil !== 'papp' && !BLEIBT_FLACH.has(name) && !o.text && !o.kopf) { g.add(modellNetz(T, stoff, stil, modellAus(gezeichnet(name, o), [name, o.farbe || '', o.kaputt ? 1 : 0].join()))); return g; } else if (dingDa(name)) { gemalt(b, name, o, 0.34, 0.36, 216, 228, 0); }
   if (!b.leer()) g.add(b.netz(stoff.fest)); for (const m of bilderNetz(T, b.bilder, stil === 'wuerfel')) g.add(m); return g;
 }
 export { flaeche };

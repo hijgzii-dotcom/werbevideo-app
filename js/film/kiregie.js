@@ -37,7 +37,7 @@ export function pruefeRegie(antwort, zeilen) {
   let bekannt = new Set(); return roh.map((b, i) => {
     if (!b) return null; const r = { ort: ort[i], zeit: ZEITEN.includes(b.zeit) ? b.zeit : null, frueher: b.frueher === true }, w = String(b.wetter || '').toLowerCase(); if (['schnee', 'nebel', 'feuer'].includes(w)) r[w] = 1;
     const tier = [b.tier].flat().filter(x => WESEN[x]).slice(0, 2); let ding = String(b.ding || '').toLowerCase(); if (WESEN[ding] && !tier.length) { tier.push(ding); ding = ''; } r.ding = DINGE.includes(ding) ? ding : ding ? dingFuer(ding) : null;
-    if (b.blick === 'augen') r.augen = 1; else if (tier.length) r.wesen = tier.map(art => ({ art, tut: TIERTUT.includes(b.tiertut) ? b.tiertut : 'steht' }));
+    if (b.blick === 'augen') r.augen = 1; else if (tier.length) r.wesen = tier.map(art => ({ art, ...(WESEN[art]?.m ? { m: WESEN[art].m } : {}), tut: TIERTUT.includes(b.tiertut) ? b.tiertut : 'steht' }));
     const leute = (Array.isArray(b.leute) ? b.leute : []).filter(x => x?.wer && !WESEN[String(x.wer).toLowerCase()]).slice(0, 3); r.leute = leute.map(x => ({ wer: kurz(x.wer, 24), pose: HALTUNGEN[x.tut] ? x.tut : null, gefuehl: GEFUEHLE[x.gefuehl] && x.gefuehl !== 'neutral' ? x.gefuehl : null }));
     if (!r.leute.length && !r.wesen && !r.augen && !['detail', 'karte', 'luft', 'leer'].includes(b.blick)) delete r.leute; // niemand genannt: Der Bot schaut selbst in den Satz
     if (b.blick === 'luft') r.luft = 1; else if (b.blick === 'detail' && r.ding || b.blick === 'karte' || b.blick === 'leer' && !r.leute?.length) r.blick = b.blick; r.dingText = kurz(b.text, 48) || null; if (r.ding && !bekannt.has(r.ding)) { bekannt.add(r.ding); r.neuesDing = 1; } return r;

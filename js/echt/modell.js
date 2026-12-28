@@ -11,7 +11,7 @@ let liste = null, geholt = new Map(); // Zeichen -> Rohdaten, bleiben auch dann,
 export async function verzeichnis() { return (liste ||= await fetch(new URL('./liste.json', import.meta.url).href).then(r => (r.ok ? r.json() : {})).catch(() => ({}))); }
 
 // Aufbau einer Datei: Länge des Kopfes, Kopf als JSON, danach Punkte (Uint16), Richtungen (Int8), Bildpunkte (Uint16), Dreiecke, Bilder
-async function lies(name) {
+export async function liesModell(name) {
   const r = await fetch(`${ORT}${name}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), ab = 4 + n, teil = (Art, [von, zahl]) => new Art(b.slice(ab + von, ab + von + zahl * Art.BYTES_PER_ELEMENT));
   const p = teil(Uint16Array, k.p), nn = teil(Int8Array, k.n), u = teil(Uint16Array, k.u), pos = new Float32Array(k.v * 3), nor = new Float32Array(k.v * 3), uv = new Float32Array(k.v * 2);
   for (let i = 0; i < k.v; i++) { for (let a = 0; a < 3; a++) { pos[i * 3 + a] = k.min[a] + p[i * 3 + a] / 65535 * (k.max[a] - k.min[a]); nor[i * 3 + a] = nn[i * 3 + a] / 127; } uv[i * 2] = u[i * 2] / 65535; uv[i * 2 + 1] = u[i * 2 + 1] / 65535; }
@@ -20,7 +20,7 @@ async function lies(name) {
 }
 // Relief: Das Bild wird wie ein Kissen aufgeblasen. Höhe = Wurzel der Lösung von Δu - k·u = -1 mit u = 0 am Rand, so ist die Kante rund und dicke Dinge werden nicht zur Kugel.
 // Der Umriss wird genau zwischen den Rasterpunkten geschnitten, vorn und hinten teilen sich die Randpunkte: keine Treppen, keine offene Naht.
-function relief(bild) {
+export function relief(bild) {
   const N = 112, c = flaeche(N, N), g = c.getContext('2d', { willReadFrequently: true }), s = Math.min((N - 6) / bild.width, (N - 6) / bild.height), b = bild.width * s, h = bild.height * s; g.imageSmoothingQuality = 'high'; g.drawImage(bild, (N - b) / 2, (N - h) / 2, b, h); const d = g.getImageData(0, 0, N, N).data, n = N * N, f = new Float32Array(n), roh = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : d[(y * N + x) * 4 + 3] / 255);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) f[y * N + x] = (roh(x, y) * 4 + 2 * (roh(x - 1, y) + roh(x + 1, y) + roh(x, y - 1) + roh(x, y + 1)) + roh(x - 1, y - 1) + roh(x + 1, y - 1) + roh(x - 1, y + 1) + roh(x + 1, y + 1)) / 16 - 0.46;
   const punkte = [], a = []; for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const i = y * N + x; if (f[i] > 0) { punkte.push(i); for (const j of [i - 1, i + 1, i - N, i + N]) a.push(f[j] > 0 ? 1 : 1 / Math.max(0.15, f[i] / (f[i] - f[j]))); } }
@@ -35,7 +35,7 @@ function relief(bild) {
 }
 export async function holeDinge(zeichen) { // Personen werden gebaut, nur 🧍 braucht ein Bild: seinen Umriss für „dein Körper besteht aus …“
   const v = await verzeichnis(); if (geholt.size > 90) geholt = new Map();
-  await Promise.all([...new Set(zeichen.map(e => (mensch(e) ? '🧍' : kern(e))))].filter(e => e && !geholt.has(e)).map(async e => { try { const roh = (e[0] === '#' ? await lies(e.slice(1)) : v[e] && await lies(v[e])) || null; if (roh || e[0] === '#') return roh && geholt.set(e, roh); const b = await holeBild(e, BILDER) || await holeBild(e); if (b) geholt.set(e, relief(b)); } catch (f) { console.warn('Ding fehlt', e, f.message); } }));
+  await Promise.all([...new Set(zeichen.map(e => (mensch(e) ? '🧍' : kern(e))))].filter(e => e && !geholt.has(e)).map(async e => { try { const roh = (e[0] === '#' ? await liesModell(e.slice(1)) : v[e] && await liesModell(v[e])) || null; if (roh || e[0] === '#') return roh && geholt.set(e, roh); const b = await holeBild(e, BILDER) || await holeBild(e); if (b) geholt.set(e, relief(b)); } catch (f) { console.warn('Ding fehlt', e, f.message); } }));
 }
 export const hatDing = e => !!mensch(e) || geholt.has(kern(e));
 export const rohVon = e => geholt.get(kern(e));

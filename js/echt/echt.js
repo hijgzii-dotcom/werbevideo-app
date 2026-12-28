@@ -6,6 +6,7 @@ import { ansichten, zahlText, zaehlzeit, faellt, namenZu } from '../grafik.js';
 import { verschiedene } from '../linienbild.js';
 import { kern as film3d, notfalls } from '../film3d/film3d.js';
 import { bau } from '../film3d/bau.js';
+import { bauart } from '../film3d/welten.js';
 import * as M from '../film3d/moebel3d.js';
 import { werkstatt } from './ding.js';
 import { studio, podest, umgebung, ortFuer, STANDPLATZ } from './buehnen.js';
@@ -154,6 +155,7 @@ function einstellung(g, k, t, plan) {
 let alt = null, altFuer = null;
 export function zeichneEcht(g, t, plan) { notfalls(() => male(g, t, plan), () => { plan.welt = {}; altFuer = null; }); }
 function male(g, t, plan) {
+  bauart.v = '';
   const sch = plan.schuesse; let nr = sch.findIndex(k => t < k.ende); if (nr < 0) nr = sch.length - 1; const k = sch[nr], v = sch[nr - 1], dauer = 0.22, p = (t - k.start) / dauer; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   // Neue Szene an einem anderen Ort: das alte Bild wird weggewischt oder die Kamera taucht hindurch. Innerhalb einer Szene gibt es harte Schnitte.
   if (v && p < 1 && k.s !== v.s && (k.s.ort !== v.s.ort || k.nr % 3 === 0)) { if (altFuer !== v) { alt ||= flaeche(W / 2, H / 2); const h = alt.getContext('2d'); h.setTransform(0.5, 0, 0, 0.5, 0, 0); einstellung(h, v, v.ende - 0.01, plan); altFuer = v; } einstellung(g, k, t, plan); const q = sanft(p); g.save(); if (k.nr % 2) { const z = 1 + 2.2 * q * q; g.globalAlpha = 1 - q; g.drawImage(alt, W / 2 - W * z / 2, 820 - 820 * z, W * z, H * z); } else for (let i = 0; i < 5; i++) { g.globalAlpha = (1 - q) / (i + 1); g.drawImage(alt, 0, -H * q * 1.04 - i * 46 * Math.sin(p * PI), W, H); } g.restore(); } else einstellung(g, k, t, plan);
