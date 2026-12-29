@@ -9,6 +9,9 @@ import { findeSong, songZu, vollerName } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
 import { alle as alleVideos } from './sehen/archiv.js';
 import { oeffneFrueheres, videoRein, wunschDazu, holeFrueheres, letztesWeiter, videoOffen, schliesseVideo } from './sehen/karte.js';
+import { istWerbewunsch as werbungGemeint } from './studio/werbung.js';
+import { vorlagen } from './studio/ablauf.js';
+import { studioWunsch, werbungOhneVideo, oeffneVorlage, letzteKarte, weiterMitKarte, studioOffen, schliesseStudio } from './studio/karte.js';
 import { zeigeVideogedaechtnis } from './sehen/uebersicht.js';
 import { karte as auftragAus } from './auftrag.js';
 import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
@@ -21,9 +24,14 @@ const VON = { cloud: 'Cloud-KI', lokal: 'Lokale KI, auf deinem Gerät' }, faktTe
 let laeuft = null, aktionen = {};
 
 function blase(wer, text) { const b = el('div', `blase ${wer}`), t = el('p', null, text); b.append(t); $('#gVerlauf').append(b); b.scrollIntoView({ block: 'end' }); return { b, t }; }
-const STARTER = ['Video ändern', 'Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
+const STARTER = ['Video ändern', 'Werbung aus Vorlage', 'Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
+function zeigeVorlagen() { // eingebaute Vorlage und alles, was der Bot aus deinen Videos gelernt hat
+  if (videoOffen()) schliesseVideo(); const alle = vorlagen(), eine = v => oeffneVorlage(v, umfeld); if (!alle.length) { eine(null); return; }
+  const { b } = blase('bot', 'Welche Vorlage soll ich nehmen? „Studio“ ist eingebaut, die anderen habe ich aus deinen Videos gelernt.'), box = el('div', 'liste'); b.append(box);
+  box.append(knopf('neu', 'Studio (13 Szenen)', () => eine(null)), ...alle.map(v => knopf('neu', `${v.name} (${v.ablauf.szenen.length} Szenen)`, () => eine(v)))); b.scrollIntoView({ block: 'end' });
+}
 function zeigeStarter() {
-  const l = STARTER.map(s => knopf('neu', s, () => (s === 'Video ändern' ? $('#gVideo').click() : sende(s)))); $('#gStarter').replaceChildren(...l); if (videoOffen()) return;
+  const l = STARTER.map(s => knopf('neu', s, () => (s === 'Video ändern' ? $('#gVideo').click() : s === 'Werbung aus Vorlage' ? zeigeVorlagen() : sende(s)))); const alt = letzteKarte(); if (alt && !studioOffen()) l.splice(1, 0, knopf('neu', `Weiter mit Werbung „${alt.name || '…'}“`, () => { weiterMitKarte(alt, umfeld); zeigeStarter(); })); $('#gStarter').replaceChildren(...l); if (videoOffen()) return;
   alleVideos().then(([e]) => { if (e && !videoOffen() && Date.now() - e.zeit < 3 * 864e5 && $('#gStarter').firstChild === l[0]) l[0].after(knopf('neu', `Weiter mit „${e.name.replace(/\.[^.]+$/, '').slice(0, 22)}“`, () => { oeffneFrueheres(e, umfeld).then(() => zeigeStarter()); })); });
 }
 
@@ -57,12 +65,14 @@ function songKarte(name, box, tun) {
   box.append(f.feld, los, status);
 }
 // ---------- Ein eigenes Video hineinlegen und ändern
-const umfeld = { gelernt: () => zeigeGedaechtnis(), blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
+const umfeld = { studio: spez => aktionen.studio?.(spez), gelernt: () => zeigeGedaechtnis(), blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
   schliesseVideo(); G.merkeAuftrag(spec); const k = await auftragAus(spec), text = `Ich baue den Ablauf von „${e.name}“ mit eigenen Bildern nach: ${spec.zeilen.length} Bilder, etwa ${Math.round(k.v.laenge.dauer)} Sekunden. Schau, ob alles stimmt, und ändere, was du willst. Die Bilder werden meine eigenen, keine Kopie.`, { b } = blase('bot', text); G.merkeRede('bot', text); auftragKarte(k, b, tun => aktionen.video?.(tun)); b.scrollIntoView({ block: 'end' }); } };
-async function nimmVideo(datei) { if (!datei || laeuft) return; const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld); zeigeGedaechtnis(); zeigeStarter(); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
+async function nimmVideo(datei) { if (!datei || laeuft) return; schliesseStudio(); const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld); zeigeGedaechtnis(); zeigeStarter(); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
 
 async function sende(text) {
   const roh = text.trim(); text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
+  if (studioOffen() || !videoOffen() && werbungGemeint(text)) { // Studio-Werbung: offene Karte ändern oder ohne Video mit einer Vorlage anfangen
+    laeuft = new AbortController(); $('#gText').value = ''; const { b } = blase('ich', roh), warte = [], u = { ...umfeld, merkeRede: (w, t) => warte.push([w, t]) }; let da = false; try { da = await studioWunsch(roh, u) || !videoOffen() && await werbungOhneVideo(roh, u); } catch (e) { da = true; blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } laeuft = null; if (da) { G.merkeRede('ich', roh); for (const x of warte) G.merkeRede(...x); return; } b.remove(); }
   if (videoOffen() || /\b(?:videos?|clips?)\b/i.test(text) || text.length < 90 && /\b(?:doch|lieber|noch|zurück|wieder|rückgängig|bau|weiter|mehr|weniger|größer|kleiner|heller|dunkler|schneller|langsamer|statt|geändert|fassung(?:en)?|version(?:en)?|schrift|untertitel)\b/i.test(text)) { laeuft = new AbortController(); $('#gText').value = ''; const { b } = blase('ich', roh); let da = false, warte = []; const u = { ...umfeld, merkeRede: (w, t) => (warte ? warte.push([w, t]) : G.merkeRede(w, t)) }, leere = () => { G.merkeRede('ich', roh); const l = warte; warte = null; for (const x of l) G.merkeRede(...x); }; try { da = await holeFrueheres(roh, u) || await letztesWeiter(roh, u) || videoOffen() && !/^(?:mach|erstell|bau|schreib|dreh)\w*\s+(?:mir\s+)?(?:bitte\s+)?(?:ein|eine|einen)\s+(?:neue\w*\s+|andere\w*\s+)?(?:\p{L}+\s+){0,3}(?:video|film|clip|geschichte)/iu.test(text) && await wunschDazu(roh, u); } catch (e) { da = true; blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } laeuft = null; if (da) { leere(); zeigeStarter(); return; } b.remove(); }
   laeuft = new AbortController(); $('#gText').value = ''; $('#gLos').textContent = 'Stopp'; blase('ich', text);
   const { b, t } = blase('bot', 'Ich denke nach …'); b.classList.add('denkt');
@@ -100,7 +110,7 @@ async function ladeLokal() {
   zeigeLokal();
 }
 
-// aktionen: { video(tun), logofilm(spez), themen(), allein(), stil(name), musik({ wahl, name }) } aus app.js
+// aktionen: { video(tun), logofilm(spez), studio(spez), themen(), allein(), stil(name), musik({ wahl, name }) } aus app.js
 export function starteGespraech(a) {
   aktionen = a; zeigeStarter(); zeigeAlles(); zeigeGedaechtnis(); zeigeLokal();
   $('#gForm').addEventListener('submit', e => { e.preventDefault(); if (laeuft) laeuft.abort(); else sende($('#gText').value); });

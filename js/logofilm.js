@@ -61,7 +61,7 @@ export async function farbenAusLogo(url) {
 
 // ---------- Zeitplan: So lang, dass man alles lesen kann. Nennt der Nutzer eine Länge, gilt die, und der Bot sagt ehrlich, wenn es zu schnell wird.
 function plane(plan) {
-  const { s, look } = plan, n = s.worte.length, schluss = 0.3 + n * 0.6 + 0.75, fest = s.dauer || 0, punkte = s.zeilen.map(z => ({ ...teile(z, s.name), bild: bildZu(z) || dinge(z, 'en')[0] || dinge(z, 'de')[0] || '' })), hinweise = [];
+  const { s, look } = plan, n = s.worte.length, schluss = 0.3 + n * 0.6 + 0.75, fest = s.dauer || 0, punkte = s.zeilen.map(z => ({ ...teile(z, s.name), bild: bildZu(z) || dinge(z, 'en')[0]?.icon || dinge(z, 'de')[0]?.icon || '' })), hinweise = [];
   if (look === 'licht') { const zeichen = s.zeilen.join('').length, raus = 5.35 - 2.75, ende = fest ? Math.max(4.6, fest - schluss + 0.2) : 2.75 + klemm(zeichen / 60, raus, 5); plan.z = { ring: -0.3, auf: 0.06, los: 1.75, text: 2.75, ende, wort: ende + 0.29, je: 0.6, claim: ende + 0.6, unter: ende + 0.9 }; plan.dauer = Math.max(fest || 8, Math.ceil((ende + schluss - 0.25) * 2) / 2);
     if (zeichen / (ende - 2.75) > 75) hinweise.push(`Der Text ist nur ${(ende - 2.75).toFixed(1).replace('.', ',')} Sekunden zu sehen, ganz lesen kann ihn so niemand. Kürze ihn oder nimm eine längere Dauer.`); }
   else {

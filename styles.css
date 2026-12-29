@@ -48,3 +48,14 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .videokachel{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;flex:none}.videokachel:focus-visible{outline:2px solid var(--a);border-radius:10px}.kachelbox{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:112px}.videokarte .schritte{flex-wrap:wrap;margin:4px 0 8px;padding:0;list-style:none}#gVideos input[type=search]{width:100%;margin:4px 0 8px}
 #gVideos .angabe{margin:14px 0 4px;font-size:14px;font-weight:700}#gVideos input[type=search]{background:var(--k,#16161c);color:inherit;border:1px solid var(--r);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}
 .tippfeld{margin:8px 0}.tippbild{position:relative;max-width:300px;line-height:0}.tippbild canvas{width:100%;border-radius:12px;cursor:crosshair;touch-action:manipulation}.tipppunkt{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
+
+/* Studio-Werbung: Vorschau läuft in der Karte */
+.studiokarte .studiobild { display: block; width: min(100%, 270px); aspect-ratio: 9 / 16; margin: 0 auto 8px; border-radius: 14px; background: #000; }
+.studiokarte .studiologo { display: block; max-width: 96px; max-height: 96px; margin: 8px 0; padding: 10px; background: #000; border-radius: 12px; }
+.studiokarte .studiologo[hidden] { display: none; }
+.studiokarte .urteil { align-items: center; }
+.studiokarte .studioszenen { padding: 0; list-style: none; }
+.studiokarte .studioszenen > li { padding: 10px 0 10px 10px; border-left: 3px solid transparent; }
+.studiokarte .studioszenen > li.jetzt { border-left-color: currentColor; }
+.studiokarte .studioszenen textarea { width: 100%; resize: vertical; }
+.studiokarte .studioszenen select { width: auto; max-width: 60%; }

@@ -1,0 +1,16 @@
+// Mit eigenem KI-Schlüssel schreibt eine KI den Werbetext passender. Ablauf, Bilder und Längen bleiben, und erfundene Leistungen fliegen raus.
+import { frageKI } from '../ki.js';
+import { kannDichten } from '../logofilm/ki.js';
+import { liesText } from './mal.js';
+export { kannDichten };
+const ERFUNDEN = /\b(best|#1|number one|guaranteed?|award|million|thousands?|trusted by|100 ?%|cheapest|fastest|beste[nrs]?|garantiert|testsieger|millionen|tausende|nummer eins|günstigste)\b/i, zahlen = t => t.match(/\d+/g) || [], sauber = (x, max) => { const t = String(x ?? '').replace(/[_#"“”„]/g, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/[ \t]+/g, ' ').trim(); return t && t.length <= max ? t : ''; };
+export function pruefeWerbung(d, s) { // nur gleiche Szenenzahl, nichts Erfundenes, nicht länger als der Entwurf plus drei Wörter
+  const l = Array.isArray(d?.szenen) ? d.szenen : []; if (l.length !== s.szenen.length) return null; const da = new Set(zahlen(`${s.wunsch} ${s.szenen.map(x => x.text).join(' ')}`)), gut = t => t && !ERFUNDEN.test(t) && zahlen(t).every(z => da.has(z)); let neu = 0;
+  const r = s.szenen.map((x, i) => { const t = sauber(l[i]?.text, 110), n = liesText(x.text).flat().length, m = t ? liesText(t).flat().length : 0; if (!gut(t) || !m || m > n + 3 || m > 11 || x.text.includes('*') && !t.includes('*') || x.form === 'geraet' && s.name && !t.includes(s.name)) return x; neu++; const daten = { ...x.daten }; if (daten.tippt) { const q = sauber(l[i].tippt, 44); if (gut(q)) daten.tippt = q; } for (const k of ['chips', 'zeilen']) if (daten[k]) { const q = (Array.isArray(l[i][k]) ? l[i][k] : []).map(y => sauber(y, 22)).filter(gut).slice(0, 6); if (q.length > 2) daten[k] = q; } return { ...x, text: t, daten }; });
+  return neu >= s.szenen.length * 0.6 ? r : null;
+}
+export async function dichteWerbung(einst, s) {
+  const de = s.sprache === 'de', plan = s.szenen.map((x, i) => ({ nr: i + 1, bild: x.form, text: x.text, ...(x.daten.tippt && { tippt: x.daten.tippt }), ...(x.daten.chips && { chips: x.daten.chips }), ...(x.daten.zeilen && { zeilen: x.daten.zeilen }) }));
+  const auftrag = `A person wants a short kinetic-typography ad. Their wish (mostly German):\n"""${s.wunsch.slice(0, 1500)}"""\nName: ${s.name}\nDraft, one entry per scene:\n${JSON.stringify(plan)}\n\nRewrite the texts in ${de ? 'German (informal du)' : 'simple English'} so they flow like one spoken sentence after another and fit this product. Rules:\n- Same number of scenes, same order, about the same number of words per scene (at most 3 more).\n- Keep line breaks (\\n) and mark the loud words with *stars* where the draft does.\n- Never invent features, prices, numbers, places or awards. If the wish names nothing concrete, stay general.\n- The scene with bild "geraet" must contain the name. No clichés, no exclamation marks.\nAnswer as JSON: {"szenen":[{"text":"...","tippt":"...","chips":["..."],"zeilen":["..."]}]}`;
+  const { daten } = await frageKI(einst, [{ role: 'system', content: 'You write short on-screen text for motion graphics. You answer only with JSON.' }, { role: 'user', content: auftrag }], { temperatur: 0.5, eilig: true }); return pruefeWerbung(daten, s);
+}

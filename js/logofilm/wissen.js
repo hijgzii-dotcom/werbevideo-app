@@ -121,7 +121,7 @@ export function denkeLogofilm(t, { sprache = 'en', zuletzt = '' } = {}) {
   // Reihenfolge wie im Wunsch, jede Funktion einmal. Was in keiner Liste steht, bleibt in seinen Worten stehen
   const punkte = findePunkte(t), offen = [], gefunden = [], nimm = (f, i) => { if (!gefunden.some(g => g.f === f)) gefunden.push({ f, i }); };
   for (const f of FUNKTIONEN) { const i = rest.search(f.re); if (i >= 0 && (art.id === 'app' || punkte.some(p => f.re.test(p)))) nimm(f, i); }
-  if (gefunden.some(g => g.f.bild === '🗓️') && !wort('buch\\p{L}*|book\\p{L}*|reserv\\p{L}*').test(t)) gefunden.splice(gefunden.findIndex(g => g.f.bild === '📅'), gefunden.some(g => g.f.bild === '📅') ? 1 : 0);
+  if (gefunden.some(g => ['🗓️', '⏰'].includes(g.f.bild)) && !wort('buch\\p{L}*|book\\p{L}*|reserv\\p{L}*').test(t)) gefunden.splice(gefunden.findIndex(g => g.f.bild === '📅'), gefunden.some(g => g.f.bild === '📅') ? 1 : 0);
   const fremd = punkte.filter(p => !FUNKTIONEN.some(f => f.re.test(p)) && !(name && p.includes(name))).slice(0, 7 - gefunden.length); // eigene Worte
   let saetze = gefunden.sort((a, b) => a.i - b.i).map(({ f }) => ({ t: `${f[de ? 'de' : 'en']}.`, f })); const mitFremd = de || !EINGERICHTET(t); if (mitFremd) saetze.push(...fremd.map(p => ({ t: `${p}.`, eigen: 1 }))); else offen.push(...fremd);
   const allgemein = saetze.length < 2, wir = art.id !== 'app' && !/(?<!\p{L})(app|bot|software|tool)(?!\p{L})/iu.test(rest); if (allgemein) saetze = [...saetze, ...art[de ? 'de' : 'en'].slice(0, 5 - saetze.length).map(x => ({ t: `${x}.`, eigen: 1 }))];

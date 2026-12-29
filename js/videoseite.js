@@ -2,7 +2,7 @@
 import { schreibeSkript, schreibeWerbetext } from './skript.js';
 import { autopilot } from './autopilot.js';
 import { pruefeVideo } from './videopruefung.js';
-import { imTakt, baueVideo, baueLogofilm, sprechtext } from './video.js';
+import { imTakt, baueVideo, baueLogofilm, baueStudio, sprechtext } from './video.js';
 import { reihenfolge, DIENSTE } from './hauptstimmen.js';
 import * as S from './speicher.js';
 import { ARTEN } from './arten.js';
@@ -223,7 +223,7 @@ function zeigeWerbetext(t, produkt) {
 export async function zeigeLetztes(fertig) {
   const entwurf = S.ladeEntwurf(); if (!entwurf) return;
   nachFertig = fertig || (() => {}); oeffne(entwurf.thema.thema);
-  const blob = await holeVideo(); if (entwurf.logofilm) { if (blob) zeigeLogofilm(entwurf.logofilm, blob); else machLogofilm(entwurf.logofilm, fertig); return; }
+  const blob = await holeVideo(); if (entwurf.logofilm) { if (blob) zeigeLogofilm(entwurf.logofilm, blob); else machLogofilm(entwurf.logofilm, fertig); return; } if (entwurf.studio) { if (blob) zeigeLogofilm(entwurf.studio, blob, 'werbung'); else machStudio(entwurf.studio, fertig); return; }
   if (blob) zeigeFertig(entwurf, blob); else if (mitDatei() && !entwurf.tonText) frageNachTon(entwurf); else baue(entwurf);
 }
 
@@ -237,10 +237,20 @@ export function machLogofilm(spez, fertig) {
   }, los);
   los();
 }
-function zeigeLogofilm(spez, blob) {
-  const datei = new File([blob], dateiname(`logo-film ${spez.name}`), { type: 'video/mp4' }), karte = el('div', 'karte'), video = el('video'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+// ---------- Studio-Werbung: dieselbe Seite, nur mit dem Ablauf einer Vorlage
+export function machStudio(spez, fertig) {
+  nachFertig = fertig || (() => {}); const thema = `Werbung ${spez.name}`; oeffne(thema);
+  const los = () => arbeite(async (melde, signal) => {
+    const { blob, dauer, hinweise } = await baueStudio(spez, melde, signal); if (signal.aborted) return;
+    melde('Der Bot schaut sich den fertigen Film an …'); const p = await pruefeVideo(blob, dauer, 5); if (signal.aborted) return; spez = { ...spez, hinweise: [...p.fehler.map(x => `${x}.`), ...hinweise] };
+    S.speichereEntwurf({ thema: { thema }, studio: spez }); await merkeVideo(blob); zeigeLogofilm(spez, blob, 'werbung'); return 'Deine Werbung ist fertig.';
+  }, los);
+  los();
+}
+function zeigeLogofilm(spez, blob, art = 'logo-film') {
+  const datei = new File([blob], dateiname(`${art} ${spez.name}`), { type: 'video/mp4' }), karte = el('div', 'karte'), video = el('video'); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
   video.src = `${url}#t=1.6`; video.controls = true; video.playsInline = true; video.preload = 'metadata';
-  karte.append(video, ...(spez.hinweise?.length ? [el('p', 'hinweis', `Was mir daran nicht gefällt: ${spez.hinweise.join(' ')}`)] : []), el('p', 'achtung', 'Prüfe vor dem Posten: Kann deine App oder dein Laden wirklich schon alles, was im Video steht? Werbung mit Dingen, die es nicht gibt, ist verboten und kostet Vertrauen.'), ...speicherKnoepfe(datei), el('p', 'klein-text abstand', 'Etwas ändern? Schließ diese Seite und ändere das Formular im Gespräch mit dem Bot.'));
+  karte.append(video, ...(spez.hinweise?.length ? [el('p', 'hinweis', `Was mir daran nicht gefällt: ${spez.hinweise.join(' ')}`)] : []), el('p', 'achtung', 'Prüfe vor dem Posten: Kann deine App oder dein Laden wirklich schon alles, was im Video steht? Werbung mit Dingen, die es nicht gibt, ist verboten und kostet Vertrauen.'), ...speicherKnoepfe(datei), el('p', 'klein-text abstand', 'Etwas ändern? Schließ diese Seite und ändere es im Gespräch mit dem Bot.'));
   inhalt.replaceChildren(karte);
 }
 // Teilen und Speichern, im Browser und in der Android-App

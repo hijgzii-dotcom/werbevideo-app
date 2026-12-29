@@ -29,6 +29,7 @@ import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './e
 import { ladeEffekte } from './effekte.js';
 import { mitSinn, mitRegieNetz } from './sinn.js';
 import { pruefeBilder } from './film/bildpruefer.js';
+import { planeStudio, zeichneStudio, mischeStudio, pruefeStudio } from './studio/studio.js';
 import { planeLogofilm, zeichneLogofilm, mischeLogofilm, pruefeLogofilm, andererLook } from './logofilm.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
@@ -253,6 +254,12 @@ export async function baueLogofilm(spez, melde = () => {}, abbruch) {
   melde('Logo, Schrift und Geräusche werden vorbereitet …'); let plan = await planeLogofilm(spez), urteil = pruefeLogofilm(plan);
   if (!urteil.gut) { melde('Der Bot hat sich den Film angesehen: Ein Bild war leer. Er nimmt einen anderen Look …'); plan = await planeLogofilm({ ...spez, look: andererLook(plan.look) }); urteil = pruefeLogofilm(plan); }
   plan.zeichne = zeichneLogofilm; const ton = await mischeLogofilm(plan); return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer, look: plan.look, hinweise: urteil.hinweise };
+}
+
+// Studio-Werbung: großer Text im Ablauf einer Vorlage, siehe studio/
+export async function baueStudio(spez, melde = () => {}, abbruch) {
+  melde('Schrift, Zeichnungen und Geräusche werden vorbereitet …'); const plan = await planeStudio(spez), urteil = pruefeStudio(plan); if (urteil.leer.length) throw new Error(`Szene ${urteil.leer.join(', ')} ist leer. Gib ihr einen Text oder lösche sie.`);
+  plan.zeichne = zeichneStudio; const ton = await mischeStudio(plan); return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer, hinweise: urteil.hinweise };
 }
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {

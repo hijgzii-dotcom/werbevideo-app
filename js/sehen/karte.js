@@ -10,6 +10,7 @@ import { ladeWoerter, STAMM } from './wort.js';
 import { klasseVon } from './ding.js';
 import { hex } from './farben.js';
 import { denkeWunsch, kannDenken, kannSehen, schaueGenauer } from './denken.js';
+import { werbungAusVideo, werbungAlsText } from '../studio/karte.js';
 import { oeffne, spur } from './quelle.js';
 import { glatt, aehnlich } from './spuren.js';
 import { langeArbeit, inApp, inGalerie, teile } from '../handyapp.js';
@@ -33,7 +34,7 @@ export function erzaehle(b) {
   s.push(`${Math.round(b.dauer)} Sekunden, ${b.szenen.length === 1 ? 'eine Einstellung ohne Schnitt' : `${b.szenen.length} Szenen`}${look ? `, Machart ${look.w > 0.45 ? '' : 'wohl '}${look.wort}` : ''}. Farben: ${liste(farben)}.`); if (b.thema) s.push(b.thema);
   const rede = saetzeVon(b).map(m => m.text).join(' '), gelesen = b.mitschrift.length > 0; s.push(rede ? `${b.gesagt?.length ? (gelesen ? 'Gesagt und als Untertitel gezeigt wird' : 'Gesagt wird, ohne Untertitel im Bild') : 'Im Video steht'}: „${rede.slice(0, 260)}${rede.length > 260 ? ' …' : ''}“` : b.texte.length ? `Text im Bild: ${liste(b.texte.slice(0, 5).map(t => `„${t.l[0].text.replace(/\n/g, ' ')}“`))}.` : 'Schrift habe ich im Video nicht gefunden.'); if (haupt?.betont?.length) s.push('Einzelne Wörter sind farbig hervorgehoben.'); if (ton.wort) s.push(`Ton: ${ton.wort}${ton.bpm && !/Schläge/.test(ton.wort) ? `, etwa ${ton.bpm} Schläge pro Minute` : ''}.`); return s.join(' ');
 }
-const HILFE = 'Schreib mir jetzt, was anders werden soll. Zum Beispiel: „statt rot blau“, „statt … schreib …“, „benutz diese Wörter: …“, „ohne Ton“ oder „schneller“.';
+const HILFE = 'Schreib mir jetzt, was anders werden soll. Zum Beispiel: „statt rot blau“, „statt … schreib …“, „benutz diese Wörter: …“, „ohne Ton“ oder „schneller“. Oder: „Mach daraus eine Werbung für …“, dann nehme ich nur den Stil.';
 
 // Auswahl aus dem Gedächtnis: kleine Karten mit Bild, antippen öffnet das Video
 const wann = t => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d < 1 ? 'heute' : d === 1 ? 'gestern' : d < 7 ? `vor ${d} Tagen` : new Date(t).toLocaleDateString('de-DE'); };
@@ -69,6 +70,8 @@ async function wieBeim(text, e) {
 }
 export async function wunschDazu(roh, umfeld) {
   const e = offen; if (!e) return false; const { blase, merkeRede } = umfeld, sag = (s, ...dran) => { const x = blase('bot', s); x.b.append(...dran); merkeRede('bot', s); return x; }; await ladeWoerter(); let L = lehre(), text = uebersetze(roh, L); const fertig = async (s, ...dran) => { e.zeige?.(); await merkeVideo(e); sag(s, ...dran); return true; };
+  // „Benutz stattdessen eine Werbung von …, genau in diesem Stil“
+  const w = await werbungAusVideo(roh, e, umfeld); if (w === true) return true; if (w?.anders) { const a = werbungAlsText(roh, 'en'), { baueNach } = await import('./nachbau.js'), spec = baueNach(e.bericht, [{ art: 'text', neu: a.saetze.join('\n') }]); sag(`Dieses Video ist kein reiner Schriftfilm. Darum erzähle ich die Werbung${a.name ? ` für „${a.name}“` : ''} in seiner Machart mit eigenen Bildern nach. Willst du lieber den Schriftfilm in Schwarz und Weiß, schreib „Werbung für ${a.name || 'mein Produkt'} mit der Studio-Vorlage“.`); if (spec) await umfeld.nachbauen(spec, e); return true; }
   if (GEHT_UMS_BAUEN.test(text) && /\p{L}/u.test(text)) { if (!e.ops.length) { sag('Es ist noch nichts geändert. Schreib mir zuerst, was anders werden soll.'); return true; } e.baue?.(); return true; }
   // Lernen: feste Regeln, eigene Stile, eigene Wörter. Der ungekürzte Text zählt, damit ein altes Wort neu erklärt werden kann.
   const g = lerne(roh, e, L); if (g) { merkeLehre(g.lehre); L = g.lehre; if (g.ops) setzeStand(e, [...e.ops, ...g.ops]); umfeld.gelernt?.(); return fertig(g.sag); }
