@@ -7,7 +7,9 @@ import { logofilmForm } from './logofilmform.js';
 import { songFeld } from './musikauswahl.js';
 import { findeSong, songZu, vollerName } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
-import { videoRein, wunschDazu, holeFrueheres, videoOffen, schliesseVideo } from './sehen/karte.js';
+import { alle as alleVideos } from './sehen/archiv.js';
+import { oeffneFrueheres, videoRein, wunschDazu, holeFrueheres, letztesWeiter, videoOffen, schliesseVideo } from './sehen/karte.js';
+import { zeigeVideogedaechtnis } from './sehen/uebersicht.js';
 import { karte as auftragAus } from './auftrag.js';
 import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
 
@@ -20,7 +22,10 @@ let laeuft = null, aktionen = {};
 
 function blase(wer, text) { const b = el('div', `blase ${wer}`), t = el('p', null, text); b.append(t); $('#gVerlauf').append(b); b.scrollIntoView({ block: 'end' }); return { b, t }; }
 const STARTER = ['Video ändern', 'Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
-function zeigeStarter() { $('#gStarter').replaceChildren(...STARTER.map(s => knopf('neu', s, () => (s === 'Video ändern' ? $('#gVideo').click() : sende(s))))); }
+function zeigeStarter() {
+  const l = STARTER.map(s => knopf('neu', s, () => (s === 'Video ändern' ? $('#gVideo').click() : sende(s)))); $('#gStarter').replaceChildren(...l); if (videoOffen()) return;
+  alleVideos().then(([e]) => { if (e && !videoOffen() && Date.now() - e.zeit < 3 * 864e5 && $('#gStarter').firstChild === l[0]) l[0].after(knopf('neu', `Weiter mit „${e.name.replace(/\.[^.]+$/, '').slice(0, 22)}“`, () => { oeffneFrueheres(e, umfeld).then(() => zeigeStarter()); })); });
+}
 
 function zeigeAlles() {
   const l = G.ladeGedaechtnis().gespraech; $('#gVerlauf').replaceChildren();
@@ -31,7 +36,7 @@ export function zeigeGedaechtnis() {
   const l = G.ladeGedaechtnis().fakten, ul = $('#gFakten'); ul.replaceChildren();
   if (!l.length) ul.append(el('li', null, 'Noch leer. Schreib zum Beispiel: „Merk dir: am Ende immer eine Frage“.'));
   for (const f of l) { const li = el('li'); li.append(el('b', null, `${G.ARTEN_GEDAECHTNIS[f.art]}: `), faktText(f), ' ', knopf('klein', 'Vergessen', () => { G.vergissFakt(f.id); zeigeGedaechtnis(); })); ul.append(li); }
-  $('#gAllesWeg').classList.toggle('versteckt', !l.length && !G.ladeGedaechtnis().gespraech.length);
+  $('#gAllesWeg').classList.toggle('versteckt', !l.length && !G.ladeGedaechtnis().gespraech.length); zeigeVideogedaechtnis($('#gVideos'), umfeld, zeigeGedaechtnis);
 }
 
 function tuKnopf(tun, box) {
@@ -52,13 +57,13 @@ function songKarte(name, box, tun) {
   box.append(f.feld, los, status);
 }
 // ---------- Ein eigenes Video hineinlegen und ändern
-const umfeld = { blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
+const umfeld = { gelernt: () => zeigeGedaechtnis(), blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
   schliesseVideo(); G.merkeAuftrag(spec); const k = await auftragAus(spec), text = `Ich baue den Ablauf von „${e.name}“ mit eigenen Bildern nach: ${spec.zeilen.length} Bilder, etwa ${Math.round(k.v.laenge.dauer)} Sekunden. Schau, ob alles stimmt, und ändere, was du willst. Die Bilder werden meine eigenen, keine Kopie.`, { b } = blase('bot', text); G.merkeRede('bot', text); auftragKarte(k, b, tun => aktionen.video?.(tun)); b.scrollIntoView({ block: 'end' }); } };
-async function nimmVideo(datei) { if (!datei || laeuft) return; const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
+async function nimmVideo(datei) { if (!datei || laeuft) return; const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld); zeigeGedaechtnis(); zeigeStarter(); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
 
 async function sende(text) {
   const roh = text.trim(); text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
-  if (videoOffen() || /\b(?:video|clip)\b/i.test(text)) { laeuft = new AbortController(); $('#gText').value = ''; const { b } = blase('ich', roh); let da = false; try { da = await holeFrueheres(roh, umfeld) || videoOffen() && !/^(?:mach|erstell|bau|schreib|dreh)\w*\s+(?:mir\s+)?(?:bitte\s+)?(?:ein|eine|einen)\s+(?:neue\w*\s+|andere\w*\s+)?(?:\p{L}+\s+){0,3}(?:video|film|clip|geschichte)/iu.test(text) && await wunschDazu(roh, umfeld); } catch (e) { da = true; blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } laeuft = null; if (da) { G.merkeRede('ich', roh); return; } b.remove(); }
+  if (videoOffen() || /\b(?:videos?|clips?)\b/i.test(text) || text.length < 90 && /\b(?:doch|lieber|noch|zurück|wieder|rückgängig|bau|weiter|mehr|weniger|größer|kleiner|heller|dunkler|schneller|langsamer|statt|geändert|fassung(?:en)?|version(?:en)?|schrift|untertitel)\b/i.test(text)) { laeuft = new AbortController(); $('#gText').value = ''; const { b } = blase('ich', roh); let da = false, warte = []; const u = { ...umfeld, merkeRede: (w, t) => (warte ? warte.push([w, t]) : G.merkeRede(w, t)) }, leere = () => { G.merkeRede('ich', roh); const l = warte; warte = null; for (const x of l) G.merkeRede(...x); }; try { da = await holeFrueheres(roh, u) || await letztesWeiter(roh, u) || videoOffen() && !/^(?:mach|erstell|bau|schreib|dreh)\w*\s+(?:mir\s+)?(?:bitte\s+)?(?:ein|eine|einen)\s+(?:neue\w*\s+|andere\w*\s+)?(?:\p{L}+\s+){0,3}(?:video|film|clip|geschichte)/iu.test(text) && await wunschDazu(roh, u); } catch (e) { da = true; blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } laeuft = null; if (da) { leere(); zeigeStarter(); return; } b.remove(); }
   laeuft = new AbortController(); $('#gText').value = ''; $('#gLos').textContent = 'Stopp'; blase('ich', text);
   const { b, t } = blase('bot', 'Ich denke nach …'); b.classList.add('denkt');
   try {

@@ -1,0 +1,1 @@
+en-de.txt: aus @langle/en-de 2026.1224.1 (https://github.com/stkhat/langle), CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ . Quellen: englisches und deutsches Wiktionary (kaikki.org), Wikidata (CC0). Geaendert: Auswahl der haeufigen Woerter, nur Uebersetzungen, neues Format. Weitergabe unter derselben Lizenz.

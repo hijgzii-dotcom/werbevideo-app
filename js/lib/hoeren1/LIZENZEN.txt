@@ -1,0 +1,2 @@
+Spracherkennung Deutsch und Englisch: Kroko-ASR Community-Modelle von Banafo, Lizenz CC BY-SA, https://huggingface.co/Banafo/Kroko-ASR
+Umgewandelt für sherpa-onnx (k2-fsa, Apache 2.0), https://github.com/k2-fsa/sherpa-onnx . Dateien unverändert, nur umbenannt.

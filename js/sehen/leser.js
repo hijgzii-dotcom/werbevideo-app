@@ -38,6 +38,12 @@ export class Leser {
     if (l.length) z.t = t; const text = l.map(x => x.text).join(); if (text === z.text) { if (++z.gleich > 7) z.ruhe = t + 0.28; } else { z.text = text; z.gleich = 0; z.ruhe = 0; } // steht der Text schon lange, genügt ein seltenerer Blick
     this.lesungen.push({ t, von: vorT, zone: [z.y0 + z.h * 0.3, z.y1 - z.h * 0.3], zeilen: l.filter(x => x.y > z.y0 + z.h * 0.3 && x.y < z.y1 - z.h * 0.3) });
   }
+  // Zweiter Blick auf eine Stelle, an der etwas gesagt, aber nichts gelesen wurde. zone: { y, h } in Bildpunkten des mittleren Bildes
+  async nachlesen(t, m, z, vorT) {
+    const y0 = Math.max(0, Math.round(z.y - z.h * 1.8)), y1 = Math.min(m.h, Math.round(z.y + z.h * 1.8)), h = y1 - y0, s = { d: m.d.subarray(y0 * m.b * 4, y1 * m.b * 4), b: m.b, h }, g = grau(verkleinere(s, 96, 20)); if (z.g && abstand(g, z.g) < 1.6) return false; z.g = g;
+    let l = [], best = -1; for (const lang of z.h > m.h * 0.05 ? [480, 288] : [544, 416, 736]) { const n = await this.lies(s, (await this.augen.finde(s, lang)).filter(k => k.h > m.h * 0.014)), w = n.reduce((p, x) => p + x.sicher ** 3 * x.text.length, 0); if (w > best) { best = w; l = n; } if (l.length && Math.min(...l.map(x => x.sicher)) > 0.9) break; } for (const x of l) x.y += y0;
+    this.lesungen.push({ t, von: vorT, zone: [z.y - z.h * 1.2, z.y + z.h * 1.2], zeilen: l.filter(x => Math.abs(x.y - z.y) < z.h * 1.2) }); return l.length > 0;
+  }
   fertig() {
     const dauer = this.dauer, sch = this.schnitte.fertig(), grenzen = [0, ...sch.map(s => s.t).filter(t => t > 0.2 && t < dauer - 0.2), dauer], f = this.breit / this.mb;
     const zu = zustaende(this.lesungen, dauer, this.mh), sp = spuren(zu, { dauer, breit: this.mb, hoch: this.mh, schnitte: sch.map(s => s.t) }), masz = z => ({ text: z.text, von: +z.von.toFixed(3), bis: +z.bis.toFixed(3), x: z.x * f, y: z.y * f, b: z.b * f, h: z.h * f, zh: z.zh * f, w: z.w, oft: z.oft, sicher: z.sicher, verlauf: z.verlauf, zeilen: z.zeilen.map(q => ({ text: q.text.trim(), x: q.x * f, y: q.y * f, b: q.b * f, h: q.h * f, w: q.w || 0, f: q.f || null, worte: (q.worte || []).map(w => ({ wort: w.wort, farbe: w.farbe, a: w.a, e: w.e })) })) });

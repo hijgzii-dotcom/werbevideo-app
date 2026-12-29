@@ -6,7 +6,7 @@ const ORT = 'wva.gedaechtnis', AUFTRAG = 'wva.auftrag', FRUEHER = 'wva.auftraege
 export const ARTEN_GEDAECHTNIS = { name: 'Dein Name', figur: 'Figur', person: 'Über dich', regel: 'Wunsch für jedes Video', mag: 'Themen, die du magst', meidet: 'Themen, die du nicht willst', stil_mag: 'Stil, den du magst', stil_meidet: 'Stil, den du nicht magst' };
 export const ladeGedaechtnis = () => { try { const g = JSON.parse(localStorage.getItem(ORT)); return { fakten: Array.isArray(g?.fakten) ? g.fakten : [], gespraech: Array.isArray(g?.gespraech) ? g.gespraech : [] }; } catch { return { ...LEER }; } };
 const sichere = g => { try { localStorage.setItem(ORT, JSON.stringify(g)); return true; } catch { return false; } };
-export const vergissAlles = () => { import('./sehen/archiv.js').then(a => a.vergissVideos()).catch(() => {}); try { for (const k of [ORT, AUFTRAG, FRUEHER]) localStorage.removeItem(k); } catch { /* egal */ } };
+export const vergissAlles = () => { import('./sehen/archiv.js').then(a => a.vergissVideos()).catch(() => {}); try { for (const k of [ORT, AUFTRAG, FRUEHER, 'wva.lehre']) localStorage.removeItem(k); } catch { /* egal */ } };
 export const vergissGespraech = () => sichere({ ...ladeGedaechtnis(), gespraech: [] });
 
 // \b kennt in JavaScript keine Umlaute („über“ beginnt für ihn nicht am Wortanfang). de() setzt dafür echte Wortgrenzen ein.
@@ -110,3 +110,6 @@ export function erinnerungen(frage, hoechstens = 10) {
 }
 // Themen, die einander fast gleichen, erkennt der Bot auch am Wortstamm (für den Kopf ohne KI)
 export const schonGemacht = (thema, logbuch) => logbuch.find(l => { const a = stichworte(thema), b = stichworte(l.name || ''); return a.length && a.filter(w => b.includes(w)).length / Math.min(a.length, b.length || 1) >= 0.6; }) || null;
+// ---------- Sichern und zurückholen: Was schon da ist, bleibt, Neues kommt dazu
+export const sichereAlles = () => ({ fakten: ladeGedaechtnis().fakten, frueher: lies(FRUEHER, []) });
+export function holeAlles(d) { const g = ladeGedaechtnis(), neu = (Array.isArray(d?.fakten) ? d.fakten : []).filter(f => ARTEN_GEDAECHTNIS[f?.art] && typeof f.text === 'string' && !g.fakten.some(x => x.art === f.art && klein(x.text) === klein(f.text))); if (neu.length) sichere({ ...g, fakten: [...g.fakten, ...neu].slice(0, HOECHSTENS) }); const fr = lies(FRUEHER, []); if (Array.isArray(d?.frueher) && Array.isArray(fr)) { const da = new Set(fr.map(x => JSON.stringify(x))); schreib(FRUEHER, [...fr, ...d.frueher.filter(x => !da.has(JSON.stringify(x)))].slice(0, 40)); } return neu.length; }

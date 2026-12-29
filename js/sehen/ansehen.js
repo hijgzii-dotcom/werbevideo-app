@@ -21,3 +21,5 @@ function lauf(datei, melde, abbruch, ersatz) {
 
 // Liest den Text auf einzelnen Bildern { d, b, h }
 export const liesTexte = bilder => new Promise((ja, nein) => { const a = arbeiter || neu(); a.onerror = e => nein(new Error(e.message || 'Bilderkennung abgestürzt')); a.onmessage = ({ data }) => { if (data.art === 'geprueft') ja(data.texte); else if (data.art === 'fehler') nein(new Error(data.text)); }; a.postMessage({ art: 'pruefe', bilder }); });
+// Bilder ansehen und als Bedeutungsvektoren zurückgeben
+export const schauAn = bilder => new Promise((ja, nein) => { const a = arbeiter || neu(); a.onerror = e => nein(new Error(e.message || 'Bilderkennung abgestürzt')); a.onmessage = ({ data }) => { if (data.art === 'gesehen') ja(data.vektoren); else if (data.art === 'fehler') nein(new Error(data.text)); }; a.postMessage({ art: 'schau', bilder }); });
