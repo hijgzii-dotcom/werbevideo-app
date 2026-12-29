@@ -6,7 +6,7 @@ const ORT = 'wva.gedaechtnis', AUFTRAG = 'wva.auftrag', FRUEHER = 'wva.auftraege
 export const ARTEN_GEDAECHTNIS = { name: 'Dein Name', figur: 'Figur', person: 'Über dich', regel: 'Wunsch für jedes Video', mag: 'Themen, die du magst', meidet: 'Themen, die du nicht willst', stil_mag: 'Stil, den du magst', stil_meidet: 'Stil, den du nicht magst' };
 export const ladeGedaechtnis = () => { try { const g = JSON.parse(localStorage.getItem(ORT)); return { fakten: Array.isArray(g?.fakten) ? g.fakten : [], gespraech: Array.isArray(g?.gespraech) ? g.gespraech : [] }; } catch { return { ...LEER }; } };
 const sichere = g => { try { localStorage.setItem(ORT, JSON.stringify(g)); return true; } catch { return false; } };
-export const vergissAlles = () => { try { for (const k of [ORT, AUFTRAG, FRUEHER]) localStorage.removeItem(k); } catch { /* egal */ } };
+export const vergissAlles = () => { import('./sehen/archiv.js').then(a => a.vergissVideos()).catch(() => {}); try { for (const k of [ORT, AUFTRAG, FRUEHER]) localStorage.removeItem(k); } catch { /* egal */ } };
 export const vergissGespraech = () => sichere({ ...ladeGedaechtnis(), gespraech: [] });
 
 // \b kennt in JavaScript keine Umlaute („über“ beginnt für ihn nicht am Wortanfang). de() setzt dafür echte Wortgrenzen ein.

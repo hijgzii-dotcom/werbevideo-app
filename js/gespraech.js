@@ -7,6 +7,8 @@ import { logofilmForm } from './logofilmform.js';
 import { songFeld } from './musikauswahl.js';
 import { findeSong, songZu, vollerName } from './musik.js';
 import { STIL_NAMEN } from './stilwahl.js';
+import { videoRein, wunschDazu, holeFrueheres, videoOffen, schliesseVideo } from './sehen/karte.js';
+import { karte as auftragAus } from './auftrag.js';
 import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
 
 const $ = s => document.querySelector(s);
@@ -17,8 +19,8 @@ const VON = { cloud: 'Cloud-KI', lokal: 'Lokale KI, auf deinem Gerät' }, faktTe
 let laeuft = null, aktionen = {};
 
 function blase(wer, text) { const b = el('div', `blase ${wer}`), t = el('p', null, text); b.append(t); $('#gVerlauf').append(b); b.scrollIntoView({ block: 'end' }); return { b, t }; }
-const STARTER = ['Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
-function zeigeStarter() { $('#gStarter').replaceChildren(...STARTER.map(s => knopf('neu', s, () => sende(s)))); }
+const STARTER = ['Video ändern', 'Gib mir Ideen', 'Was weißt du über mich?', 'Was kannst du?'];
+function zeigeStarter() { $('#gStarter').replaceChildren(...STARTER.map(s => knopf('neu', s, () => (s === 'Video ändern' ? $('#gVideo').click() : sende(s))))); }
 
 function zeigeAlles() {
   const l = G.ladeGedaechtnis().gespraech; $('#gVerlauf').replaceChildren();
@@ -49,8 +51,14 @@ function songKarte(name, box, tun) {
   });
   box.append(f.feld, los, status);
 }
+// ---------- Ein eigenes Video hineinlegen und ändern
+const umfeld = { blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
+  schliesseVideo(); G.merkeAuftrag(spec); const k = await auftragAus(spec), text = `Ich baue den Ablauf von „${e.name}“ mit eigenen Bildern nach: ${spec.zeilen.length} Bilder, etwa ${Math.round(k.v.laenge.dauer)} Sekunden. Schau, ob alles stimmt, und ändere, was du willst. Die Bilder werden meine eigenen, keine Kopie.`, { b } = blase('bot', text); G.merkeRede('bot', text); auftragKarte(k, b, tun => aktionen.video?.(tun)); b.scrollIntoView({ block: 'end' }); } };
+async function nimmVideo(datei) { if (!datei || laeuft) return; const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
+
 async function sende(text) {
-  text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
+  const roh = text.trim(); text = text.replace(/\s+/g, ' ').trim(); if (!text || laeuft) return;
+  if (videoOffen() || /\b(?:video|clip)\b/i.test(text)) { laeuft = new AbortController(); $('#gText').value = ''; const { b } = blase('ich', roh); let da = false; try { da = await holeFrueheres(roh, umfeld) || videoOffen() && !/^(?:mach|erstell|bau|schreib|dreh)\w*\s+(?:mir\s+)?(?:bitte\s+)?(?:ein|eine|einen)\s+(?:neue\w*\s+|andere\w*\s+)?(?:\p{L}+\s+){0,3}(?:video|film|clip|geschichte)/iu.test(text) && await wunschDazu(roh, umfeld); } catch (e) { da = true; blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } laeuft = null; if (da) { G.merkeRede('ich', roh); return; } b.remove(); }
   laeuft = new AbortController(); $('#gText').value = ''; $('#gLos').textContent = 'Stopp'; blase('ich', text);
   const { b, t } = blase('bot', 'Ich denke nach …'); b.classList.add('denkt');
   try {
@@ -61,7 +69,7 @@ async function sende(text) {
     if (r.tun?.sofort && r.tun.tun === 'stil') { aktionen.stil?.(r.tun.stil); }
     if (r.tun?.sofort && r.tun.tun === 'musik' && r.tun.wahl !== 'neu') { aktionen.musik?.(r.tun); }
     const neu = r.tun?.wahl === 'neu' ? r.tun.name : r.tun?.song && !findeSong(r.tun.song) ? r.tun.song : ''; if (neu) songKarte(neu, b, r.tun); else if (r.tun?.ohneDatei) songKarte(r.tun.ohneDatei, b, r.tun);
-    tuKnopf(r.tun, b); if (r.auftrag) auftragKarte(r.auftrag, b, tun => aktionen.video?.(tun), r.los);
+    tuKnopf(r.tun, b); if (r.auftrag) schliesseVideo(); if (r.auftrag) auftragKarte(r.auftrag, b, tun => aktionen.video?.(tun), r.los);
     if (r.gemerkt.length) b.append(el('p', 'gemerkt', `Gemerkt: ${r.gemerkt.map(f => `${G.ARTEN_GEDAECHTNIS[f.art]}: ${faktText(f)}`).join(' · ')}`));
     if (VON[r.von]) b.append(el('p', 'von', VON[r.von]));
     if (r.grund) { const d = el('details'); d.append(el('summary', null, 'Warum nicht die Cloud-KI?'), el('p', 'klein-text', r.grund)); b.append(d); }
@@ -92,6 +100,8 @@ export function starteGespraech(a) {
   aktionen = a; zeigeStarter(); zeigeAlles(); zeigeGedaechtnis(); zeigeLokal();
   $('#gForm').addEventListener('submit', e => { e.preventDefault(); if (laeuft) laeuft.abort(); else sende($('#gText').value); });
   $('#gText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!laeuft) sende($('#gText').value); } });
+  $('#gVideo').addEventListener('change', e => { const d = e.target.files[0]; e.target.value = ''; nimmVideo(d); }); $('#gVideoAuf').addEventListener('click', () => $('#gVideo').click());
+  const karte = document.querySelector('.gespraech'); for (const n of ['dragenter', 'dragover']) karte.addEventListener(n, e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); karte.classList.add('ziel'); } }); for (const n of ['dragleave', 'drop']) karte.addEventListener(n, e => { if (n === 'dragleave' && karte.contains(e.relatedTarget)) return; karte.classList.remove('ziel'); }); karte.addEventListener('drop', e => { const d = e.dataTransfer?.files?.[0]; if (d) { e.preventDefault(); nimmVideo(d); } });
   $('#lLaden').addEventListener('click', ladeLokal);
   $('#lWeg').addEventListener('click', async () => { $('#lStatus').textContent = 'Wird gelöscht …'; await lokalLoeschen(); zeigeLokal(); });
   $('#lNur').addEventListener('change', e => localStorage.setItem(NUR, e.target.checked ? '1' : '0'));

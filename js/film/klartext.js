@@ -5,6 +5,8 @@ import { regel, liste } from './wortschatz.js';
 const G = '(?<!\\p{L})', E = '(?!\\p{L})', IHR = '(?:his|her|their|my|your|the)', w = (m, statt, wenn) => [new RegExp(`${G}(?:${m})${E}`, 'giu'), statt, wenn && new RegExp(`${G}(?:${wenn})${E}`, 'iu')];
 const N = '\\p{Lu}\\p{Ll}+', namen = (m, statt) => [new RegExp(m, 'gu'), statt];
 const EN = [
+  // Straßensprache aus gelesenen Videos
+  w("(?:my|his|her|the) (?:(?:dumb|bad|lazy|broke|crazy|fat|silly|old|best)(?:-?ass)? )?(?:home ?boys?|homies?|bros?|buddy|bestie|dude)", 'my friend'), w('(?:dumb|bad|lazy|broke|crazy|fat|silly|big)-?ass', ' '),
   w('in (?:\\p{L}+ )?(?:suits|uniforms|coats|masks|costumes|robes)', ' '),
   namen(`(?<!\\p{L})(${N}) (listens|watches|waits|sleeps|cries|smiles) (?:while|as|when) (${N}) (\\p{Ll}+s [^,.!?]+)`, '$3 $4, $1 $2'),
   namen(`(?<!\\p{L})(?:(?:[Tt]he|[Tt]wo|[Hh]er|[Hh]is|[Mm]y) )?(?:\\p{Ll}+ |Twin |Best )?(?:[Ss]isters|[Bb]rothers|[Ff]riends|[Tt]wins|[Ss]iblings|[Cc]ousins|[Nn]eighbou?rs),? (${N}) and (${N})`, '$1 and $2'),

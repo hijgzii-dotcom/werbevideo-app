@@ -1,0 +1,5 @@
+finde.onnx, lies.onnx, zeichen.txt: PaddleOCR (PP-OCR), PaddlePaddle Authors, Apache License 2.0, https://github.com/PaddlePaddle/PaddleOCR
+auge.onnx, begriffe.bin: OpenAI CLIP ViT-B/32, MIT License, https://github.com/openai/CLIP (auf 8 Bit verkleinert, Begriffe selbst berechnet)
+worte-de.txt, worte-en.txt: aus wordfreq (Robyn Speer), Daten unter CC BY-SA 4.0, https://github.com/rspeer/wordfreq
+../ort131: ONNX Runtime Web, Microsoft, MIT License, https://github.com/microsoft/onnxruntime
+../schriften2: Montserrat, Poppins, Open Sans, TikTok Sans, Nunito, Bebas Neue, Lilita One, Fredoka, League Spartan, Roboto (SIL OFL 1.1); Luckiest Guy (Apache 2.0); DejaVu Sans (Bitstream Vera License)
