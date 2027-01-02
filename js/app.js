@@ -33,6 +33,7 @@ const LIMIT_PRO_TAG = 3; // TikTok-Shop-Pilot: 3 Shop-Videos pro Tag
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('aktiv', x === b));
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('versteckt', s.id !== `tab-${b.dataset.tab}`));
+  document.documentElement.classList.toggle('hell', b.dataset.tab === 'bot'); document.querySelector('meta[name=theme-color]').content = b.dataset.tab === 'bot' ? '#ffffff' : '#0b0b0d';
   stoppeProbe(); if (b.dataset.tab === 'logbuch') zeigeLogbuch();
 }));
 

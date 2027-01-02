@@ -13,6 +13,10 @@ import { STIL_NAMEN } from './stilwahl.js';
 import { nachfrage } from './themen.js';
 import { dinge } from './bildwoerter.js';
 import { HEIKEL } from './chef.js';
+import { erinnere, reden, wannWar } from './chats.js';
+import { rechne, zeitfrage } from './werkzeug.js';
+import { redeMitWolke, kannStrom, ANHANG } from './reden.js';
+import { chromeBereit, frageChrome } from './chromeki.js';
 
 const kurzStil = s => (STIL_NAMEN[s] || s || '').replace(/ \(.*/, '');
 const ART_NAME = { erklaerung: 'Erklärvideo', geschichte: 'Geschichte', wahr: 'wahre Geschichte', motivation: 'Motivationsrede', film: 'Zeichentrick-Geschichte' };
@@ -31,8 +35,8 @@ export function gibIdeen(anzahl = 3) {
 
 // ---------- 1. Was er ohne KI versteht
 const FRAGEN = [
-  [G.de(/\b(wer|was) bist du\b|\bdein name\b/i), () => 'Ich bin dein Video-Bot. Ich suche Themen, schreibe den Text, prüfe ihn, wähle den Stil und baue das ganze Video auf deinem Gerät. Und ich merke mir, was du mir sagst.'],
-  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Leg mit „Datei“ einen Screenshot oder ein Foto hinein, dann erkläre ich es und beantworte Fragen dazu. Oder leg ein eigenes Video hinein, dann schaue ich es an und ändere es: „statt rot blau“, „statt dieser Wörter jene“, „ohne Ton“.\n\nDas kannst du mir auch schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Mach Werbung für meine App …, sie kann …“ (Vorlage „Studio“, oder nach einem Video von dir)\n• „Mach ein Logo-Video für meine App“\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\n• „Nimm immer Phonk“ oder „Musik aus“\n• „Nimm den Song SON6FORMYD34TH“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
+  [G.de(/\b(wer|was) bist du\b|\bdein name\b/i), () => 'Ich bin Nip-Nap. Du kannst mich alles fragen, mir Bilder, Screenshots und Videos zeigen und mit mir sprechen. Ich baue auch ganze TikTok-Videos auf deinem Gerät. Und ich merke mir, was du mir sagst.'],
+  [G.de(/\bwas kannst du|hilfe|wie funktionierst|was soll ich (dich )?(fragen|sagen|schreiben)/i), () => 'Leg mit dem Plus einen Screenshot oder ein Foto hinein, dann erkläre ich es und beantworte Fragen dazu. Oder leg ein eigenes Video hinein, dann schaue ich es an und ändere es: „statt rot blau“, „statt dieser Wörter jene“, „ohne Ton“.\n\nDas kannst du mir auch schreiben:\n• „Mach ein Video über Bienen“ (auch mit Stil: „im Stil Kugel“)\n• „Mach Werbung für meine App …, sie kann …“ (Vorlage „Studio“, oder nach einem Video von dir)\n• „Mach ein Logo-Video für meine App“\n• „Gib mir Ideen“\n• „Merk dir: am Ende immer eine Frage“\n• „Ich mag keine Spinnen“\n• „Was weißt du über mich?“\n• „Vergiss das mit den Spinnen“\n• „Nimm immer den Stil Neon“\n• „Nimm immer Phonk“ oder „Musik aus“\n• „Nimm den Song SON6FORMYD34TH“\nUnd du kannst mich alles fragen, was dir einfällt. Dafür brauche ich eine KI.'],
   [G.de(/\bwelche stile|stile (hast|kannst|gibt)|was für stile/i), () => `Ich kann ${Object.keys(STIL_NAMEN).length} Stile: ${Object.values(STIL_NAMEN).join(', ')}. Normalerweise wähle ich selbst, damit dein Kanal abwechslungsreich bleibt.`],
   [G.de(/\b(kostet|kostenlos|gratis|bezahlen|abo)\b/i), () => 'Die App ist kostenlos. Die KI läuft über deinen eigenen Gratis-Schlüssel. Ist das Tageslimit leer, geht es am nächsten Tag weiter, oder du redest mit der lokalen KI, die hat kein Limit.'],
   [G.de(/\b(stimme|sprecher\w*)\b.*\b(wo|warum|wann|aus|fehlt|kein\w*)\b|\b(wo|warum|wann|kein\w*)\b.*\b(stimme|sprecher\w*)\b/i), () => 'Die Stimme ist gerade aus und kommt später wieder. Bis dahin liest man den Text mit, und du hörst Musik und zu jedem Bild ein passendes Geräusch.'],
@@ -105,6 +109,14 @@ export function beurteile(thema) {
   return `${schwer ? 'Eher nicht' : gegen.length ? 'Geht, aber so noch schwach' : 'Ja, das kann funktionieren'}. ${gegen.length ? `Dagegen spricht: ${gegen.join('; ')}.` : ''}${fuer.length ? ` Dafür spricht: ${fuer.join('; ')}.` : ''}${!frage && n >= 0 && !alt ? ` Besser wäre eine Frage wie „Warum … ${thema} …?“, bei der man die Antwort nicht errät.` : ''}`.replace(/\s+/g, ' ').replace(/\.\./g, '.');
 }
 
+// „Was haben wir gestern über Rouladen geredet?“, „Weißt du noch, das mit der Steuer?“
+const NOCH = G.de(/\b(?:weißt du noch|erinnerst du dich|worüber haben wir|was (?:haben|hatten) wir\b.*\b(?:geredet|gesprochen|gesagt|geschrieben)|was (?:habe|hab|hatte) ich (?:dir |dich )?(?:\p{L}+ ){0,6}(?:gesagt|geschrieben|gefragt|erzählt)|was (?:hast|hattest) du (?:mir )?(?:\p{L}+ ){0,6}(?:gesagt|geantwortet|geschrieben|empfohlen)|(?:such|find)\w* .*\b(?:in|aus) (?:unseren|meinen|den|alten|früheren) chats?)\b/iu);
+function weisstDuNoch(t) {
+  if (!NOCH.test(t) || t.length > 200) return null; const tag = G.de(/\bvorgestern\b/i).test(t) ? 2 : G.de(/\bgestern\b/i).test(t) ? 1 : G.de(/\bheute\b/i).test(t) ? 0 : -1, amTag = x => tag < 0 || Math.round((new Date().setHours(0, 0, 0, 0) - new Date(x.zeit).setHours(0, 0, 0, 0)) / 864e5) === tag;
+  const l = erinnere(t, { hoechstens: 12, ab: 0.34, ausser: null }).filter(x => amTag(x) && x.ich.trim() !== t).slice(0, 3); if (!l.length) return null;
+  return { text: `Ja, das finde ich dazu:\n${l.map(x => `• ${wannWar(x.zeit).replace(/^./, c => c.toUpperCase())} hast du geschrieben: „${x.ich.replace(/\s+/g, ' ').slice(0, 160)}“${x.bot ? ` Ich: „${x.bot.replace(/\s+/g, ' ').slice(0, 260)}${x.bot.length > 260 ? ' …' : ''}“` : ''}`).join('\n')}`, chats: [...new Map(l.map(x => [x.chat, x.titel]))].map(([id, titel]) => ({ id, titel })) };
+}
+
 // Gibt { text, tun?, ideen?, gemerkt? } zurück oder null, dann ist eine KI dran.
 export function ohneKI(frage, mitCloud = false) {
   const t = frage.trim(), einst = S.ladeEinstellungen(); let m;
@@ -127,6 +139,9 @@ export function ohneKI(frage, mitCloud = false) {
   if (!mitCloud && (m = URTEIL.map(r => r.exec(t)).find(Boolean))) return { text: beurteile(m[1].replace(/[?.!]+$/, '').trim()) };
   if ((m = G.de(/\b(nimm|nutze?|benutze?|mach)\b.*\b(immer|nur noch|ab jetzt)\b/i).exec(t)) && G.de(/\bstil\b/i).test(t) && G.stilAus(t)) return { text: `Ab jetzt nehme ich immer den Stil ${kurzStil(G.stilAus(t))}. Schreib „Wähl den Stil wieder selbst“, wenn du Abwechslung willst.`, tun: { tun: 'stil', stil: G.stilAus(t), sofort: true } };
   if (G.de(/\bstil\b.*\b(selbst|abwechsel\w*|wechsel\w*|egal)\b|\b(wechsel|wähl)\w*\b.*\bstile?\b/i).test(t)) return { text: 'Gut, ich wähle den Stil wieder selbst und wechsle ab.', tun: { tun: 'stil', stil: 'wechsel', sofort: true } };
+  const rechnung = rechne(t) || zeitfrage(t); if (rechnung) return { text: rechnung.text };
+  const frueher = weisstDuNoch(t); if (frueher) return frueher;
+  const fakt = G.ausGedaechtnis(t); if (fakt) return { text: `${fakt.art === 'person' ? 'Du hast mir gesagt' : G.ARTEN_GEDAECHTNIS[fakt.art]}: „${fakt.text}“ (${wannWar(fakt.zeit)}).` };
   const musik = lesMusikWunsch(t); if (musik) return musik;
   const wunsch = lesVideoWunsch(t);
   if (wunsch) {
@@ -148,24 +163,24 @@ export function ohneKI(frage, mitCloud = false) {
 }
 
 // ---------- Was die KI vorher wissen muss
+// Was in anderen Chats dazu gesagt wurde. Nur wenn es wirklich passt, sonst verwirrt es.
+const ausFrueher = (frage, kurz) => { const l = erinnere(frage, { hoechstens: kurz ? 1 : 4, ab: kurz ? 0.6 : 0.34 }); return l.length ? `AUS FRÜHEREN CHATS (nur benutzen, wenn es zur Frage passt):\n${l.map(x => `- ${wannWar(x.zeit)}, er: „${x.ich.replace(/\s+/g, ' ').slice(0, kurz ? 120 : 300)}“ Du: „${x.bot.replace(/\s+/g, ' ').slice(0, kurz ? 160 : 400)}“`).join('\n')}\n` : ''; };
 export function lage(frage, kurz = false) {
   const e = S.ladeEinstellungen(), log = verlauf(), letzt = S.ladeEntwurf(), er = G.erinnerungen(frage, kurz ? 6 : 14).map(x => x.replace(/^(Stil, den du (?:nicht )?magst): (\w+)/, (_, a, s) => `${a}: ${kurzStil(s)}`));
-  return `${er.length ? `DAS WEISST DU ÜBER DEN NUTZER („du“ ist der Nutzer):\n${er.map(x => `- ${x}`).join('\n')}\n` : 'Über den Nutzer weißt du noch nichts.\n'}${log.length ? `SEINE LETZTEN VIDEOS: ${log.slice(0, kurz ? 3 : 8).map(l => `„${l.name}“`).join(', ')}.\n` : 'Er hat noch kein Video gemacht.\n'}${letzt?.pilot && !kurz ? `DEINE NOTE FÜR DAS LETZTE VIDEO: ${letzt.pilot.note} von 100. ${letzt.pilot.bericht.slice(-3).join(' ')}\n` : ''}Heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. Videosprache: ${e.videoSprache === 'de' ? 'Deutsch' : 'Englisch'}.`;
+  return `${er.length ? `DAS WEISST DU ÜBER DEN NUTZER („du“ ist der Nutzer):\n${er.map(x => `- ${x}`).join('\n')}\n` : 'Über den Nutzer weißt du noch nichts.\n'}${log.length ? `SEINE LETZTEN VIDEOS: ${log.slice(0, kurz ? 3 : 8).map(l => `„${l.name}“`).join(', ')}.\n` : 'Er hat noch kein Video gemacht.\n'}${letzt?.pilot && !kurz ? `DEINE NOTE FÜR DAS LETZTE VIDEO: ${letzt.pilot.note} von 100. ${letzt.pilot.bericht.slice(-3).join(' ')}\n` : ''}${ausFrueher(frage, kurz)}Heute ist ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr. Videosprache: ${e.videoSprache === 'de' ? 'Deutsch' : 'Englisch'}.`;
 }
-const WER = 'Du bist der Video-Bot in der App Nip-Nap (früher „Werbevideo-App“). Die App baut auf dem Gerät kurze TikTok-Videos: Erklärvideos, Geschichten und Motivationsreden als animierte Grafik in 8 Stilen und erfundene Geschichten als Zeichentrick mit Figuren in 3 Looks, mit Geräuschen und freier Hintergrundmusik, die du selbst passend auswählst, gerade ohne Stimme. Schreibt der Nutzer einen Songnamen, suchst du ihn. Freie Songs baust du direkt ein, für geschützte brauchst du einmal die Datei vom Nutzer, sonst fügt er sie beim Posten in TikTok hinzu. Du redest wie ein ehrlicher, schlauer Freund: einfaches Deutsch, du-Form, kurze Sätze, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.';
-const systemCloud = frage => `${WER}
-${lage(frage)}
-
-Was du anstoßen kannst (der Nutzer muss es mit einem Knopf bestätigen), Feld "tun":
-{"tun":"video","thema":"...","art":"erklaerung|geschichte|wahr|motivation|film (Zeichentrick-Geschichte mit Figuren)","stil":"${Object.keys(STIL_NAMEN).join('|')} oder leer"}, {"tun":"themen"} (Themensuche), {"tun":"allein"} (Bot macht ein Video ganz allein), sonst null. Nur wenn der Nutzer es wirklich will.
-Was du dir merken sollst, Feld "merken": nur Dauerhaftes, das der Nutzer in DIESER Nachricht über sich oder seine Videos sagt. art = name, person, regel (gilt für jedes Video), mag, meidet (Themen), stil_mag, stil_meidet. Sonst [].
-REGELN: Höchstens 90 Wörter, außer er will mehr. Erfinde nichts über ihn, über Zahlen, Aufrufe oder Funktionen. Weißt du etwas nicht sicher, sag es. Du kannst nichts posten und nichts kaufen. Kein Markdown.
-Antworte exakt so: {"antwort":"...","merken":[{"art":"regel","text":"..."}],"tun":null}`;
+const WER = `Du bist Nip-Nap, der persönliche Helfer in der App Nip-Nap. Du hilfst bei allem: Fragen beantworten, erklären, rechnen, Texte schreiben, planen, Ideen prüfen. Deine Besonderheit: Die App baut auf dem Gerät kurze TikTok-Videos (Erklärvideos, Geschichten, Motivationsreden, Zeichentrick, Werbung), versteht Fotos, Screenshots und Videos und ändert eigene Videos des Nutzers, gerade ohne Stimme, mit Geräuschen und freier Musik.
+Du redest wie ein ehrlicher, schlauer Freund: einfaches, richtiges Deutsch, du-Form, kein Lob ohne Grund. Sieht eine Idee schwach aus, sag warum und nenn eine bessere.`;
+const TUNLISTE = `{"tun":"video","thema":"...","art":"erklaerung|geschichte|wahr|motivation|film (Zeichentrick mit Figuren)","stil":"${Object.keys(STIL_NAMEN).join('|')} oder leer"}, {"tun":"themen"} (Themensuche), {"tun":"allein"} (Bot macht ein Video ganz allein). Der Nutzer bestätigt es mit einem Knopf.`;
+const REGELN = `REGELN: Fang sofort mit der Antwort an. So kurz wie möglich, so lang wie nötig: Auf eine einfache Frage ein bis drei Sätze, bei Anleitungen und Texten ausführlich. Listen mit „• “, keine Tabellen, keine Überschriften. Rechne Schritt für Schritt und prüf das Ergebnis, bevor du es schreibst. Erfinde nichts, auch keine Zahlen und Funktionen. Weißt du etwas nicht sicher, sag es. Beziehst du dich auf ein früheres Gespräch, sag, wann es war. Du kannst nichts posten und nichts kaufen.`;
+const systemCloud = frage => `${WER}\n${lage(frage)}\n\n${REGELN}\n\n${ANHANG(TUNLISTE)}`;
+// Groq und Mistral antworten noch am Stück und mit festem Aufbau
+const systemStueck = frage => `${WER}\n${lage(frage)}\n\n${REGELN}\nFeld "tun": ${TUNLISTE} Sonst null, nur wenn der Nutzer es wirklich will.\nFeld "merken": nur Dauerhaftes aus DIESER Nachricht. art = name, person, regel (gilt für jedes Video), mag, meidet (Themen), stil_mag, stil_meidet. Sonst [].\nAntworte exakt so: {"antwort":"...","merken":[{"art":"regel","text":"..."}],"tun":null}`;
 // Das kleine Modell plappert lange Regeln nach. Darum bekommt es nur das Nötigste.
 const systemLokal = frage => `Du bist ein freundlicher Video-Bot und sprichst mit deinem Nutzer. Schreibe richtiges, einfaches Deutsch und sprich ihn mit „du“ an.\n${lage(frage, true)}\nBeantworte genau seine Frage in höchstens drei kurzen Sätzen. Weißt du es nicht, sag das.`;
 const ohneBeiwerk = t => t.replace(/\s*\((?:kein|ohne|einfach|kurz|antwort|hinweis)[^()]*\)\s*$/i, '').trim();
 
-const alsNachrichten = (system, frage, runden) => [{ role: 'system', content: system }, ...G.ladeGedaechtnis().gespraech.slice(-runden).map(g => ({ role: g.wer === 'ich' ? 'user' : 'assistant', content: g.text })), { role: 'user', content: frage }];
+const alsNachrichten = (system, frage, runden) => [{ role: 'system', content: system }, ...reden().slice(-runden).map(g => ({ role: g.wer === 'ich' ? 'user' : 'assistant', content: g.text })), { role: 'user', content: frage }];
 const TUN = new Set(['video', 'themen', 'allein']);
 export function pruefeTun(x) {
   if (!x || !TUN.has(x.tun)) return null; if (x.tun !== 'video') return { tun: x.tun };
@@ -174,28 +189,34 @@ export function pruefeTun(x) {
 }
 
 // Der ganze Weg einer Nachricht. lokal = { bereit(), frage(nachrichten, beiText, signal) } oder null, beiText bekommt den wachsenden Text.
-export async function antworte(frage, { lokal = null, nurLokal = false, beiText = () => {}, signal } = {}) {
+export async function antworte(frage, { lokal = null, nurLokal = false, beiText = () => {}, beiStand = () => {}, signal } = {}) {
   const gemerkt = [], merk = l => { for (const { art, text } of l) { const f = G.merke(art, text); if (f?.neu && !gemerkt.some(x => x.id === f.id)) gemerkt.push(f); } };
   const e = S.ladeEinstellungen(), hatCloud = !!(e.schluessel.groq || e.schluessel.openrouter || e.schluessel.mistral || S.googleZugang()); let grund = '';
   // Beschreibt er ein bestimmtes Video oder ändert er das letzte, geht das ohne KI: verstehen, zeigen, bauen
   if (!istLogofilm(frage) && !G.de(/^\s*(bitte\s+)?vergiss\b/i).test(frage)) { const { lesAuftrag } = await import('./auftrag.js'), a = await lesAuftrag(frage); if (a) { G.merkeRede('ich', frage); G.merkeRede('bot', a.text); return { text: a.text, von: 'kopf', gemerkt: [], auftrag: a.auftrag, los: a.los, figur: !!a.figur }; } }
   const selbst = ohneKI(frage, hatCloud && !nurLokal); // „Vergiss …“ zuerst, sonst merkt er sich, was er vergessen soll
   if (!G.de(/^\s*(bitte\s+)?vergiss\b(?!\s+nicht)/i).test(frage) && selbst?.tun?.tun !== 'logofilm') merk(G.hoereHeraus(frage).filter(x => !selbst?.tun || x.art !== 'regel'));
-  const fertig = (text, von, mehr = {}) => { G.merkeRede('ich', frage); G.merkeRede('bot', text); return { text, von, gemerkt, ...mehr }; };
-  if (selbst) return fertig(selbst.text, 'kopf', { tun: selbst.tun, ideen: selbst.ideen });
+  const fertig = (text, von, mehr = {}) => { G.merkeRede('ich', frage); G.merkeRede('bot', text, mehr.quellen?.length ? { quellen: mehr.quellen } : {}); return { text, von, gemerkt, ...mehr }; };
+  if (selbst) return fertig(selbst.text, 'kopf', { tun: selbst.tun, ideen: selbst.ideen, chats: selbst.chats });
   // Hat er nur etwas erzählt und nichts gefragt, braucht es keine KI: merken, bestätigen, gleich einen passenden Vorschlag machen.
   if (gemerkt.length && !/\?/.test(frage) && (!hatCloud || nurLokal)) { const mag = gemerkt.some(f => f.art === 'mag'), n = gemerkt.find(f => f.art === 'name'); return fertig(`${n ? `Hallo ${n.text}! ` : ''}Das merke ich mir.${mag ? ' Dazu passt zum Beispiel:' : ''}`, 'kopf', mag ? { ideen: gibIdeen(2) } : {}); }
   // Hat er etwas gesagt, das ich schon weiß, muss ich nicht lange nachdenken
   if (!gemerkt.length && !/\?/.test(frage) && frage.length < 90 && (!hatCloud || nurLokal) && G.hoereHeraus(frage).length) return fertig('Das weiß ich schon und halte mich daran. Sollen wir ein Video machen?', 'kopf', { ideen: gibIdeen(2) });
-  if (hatCloud && !nurLokal) try {
-    const { daten } = await frageKI(e, alsNachrichten(systemCloud(frage), frage, 10), { temperatur: 0.6, eilig: true, halb: true }), text = String(daten?.antwort || '').trim();
-    if (signal?.aborted) return null; if (!text) throw new Error('leere Antwort');
-    // Nur merken, was wirklich in seiner Nachricht stand: Ein Wort muss vorkommen, sonst erfindet sich die KI ihren Nutzer.
-    const worte = frage.toLowerCase(); merk((Array.isArray(daten.merken) ? daten.merken : []).filter(m => m?.text && String(m.text).toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => w.length > 3 && worte.includes(w))).slice(0, 3).map(m => (String(m.art).startsWith('stil') ? { art: m.art, text: G.stilAus(m.text) || (STIL_NAMEN[m.text] ? m.text : '') } : m)));
-    return fertig(text, 'cloud', { tun: pruefeTun(daten.tun) });
-  } catch (x) { grund = x.message; }
+  // Nur merken, was wirklich in seiner Nachricht stand: Ein Wort muss vorkommen, sonst erfindet sich die KI ihren Nutzer.
+  const merkKI = l => { const worte = frage.toLowerCase(); merk((Array.isArray(l) ? l : []).filter(m => m?.text && String(m.text).toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => w.length > 3 && worte.includes(w))).slice(0, 4).map(m => (String(m.art).startsWith('stil') ? { art: m.art, text: G.stilAus(m.text) || (STIL_NAMEN[m.text] ? m.text : '') } : m))); };
+  if (hatCloud && !nurLokal) { let teil = '';
+    if (kannStrom(e)) try { const r = await redeMitWolke(e, systemCloud(frage), reden().slice(-16), frage, { beiText: x => { teil = x; beiText(x); }, beiStand, signal }); if (signal?.aborted) return null; merkKI(r.mehr.merken); return fertig(r.text, 'cloud', { tun: pruefeTun(r.mehr.tun), quellen: r.quellen, modell: r.modell, browser: r.mehr.browser }); }
+    catch (x) { if (signal?.aborted) return teil ? fertig(`${teil} … (angehalten)`, 'cloud') : null; grund = x.message; }
+    if (e.schluessel.groq || e.schluessel.mistral) try {
+      const { daten } = await frageKI(e, alsNachrichten(systemStueck(frage), frage, 10), { temperatur: 0.6, eilig: true, halb: true, ausschliessen: ['google', 'openrouter'] }), text = String(daten?.antwort || '').trim();
+      if (signal?.aborted) return null; if (!text) throw new Error('leere Antwort'); merkKI(daten.merken); return fertig(text, 'cloud', { tun: pruefeTun(daten.tun) });
+    } catch (x) { grund = `${grund ? `${grund} | ` : ''}${x.message}`; } }
+  if (signal?.aborted) return null;
+  if (chromeBereit()) try { const text = await frageChrome(alsNachrichten(systemLokal(frage), frage, 8), beiText, signal); if (signal?.aborted) return null; return fertig(text, 'browser', { grund }); } catch (x) { if (signal?.aborted) return null; grund = `${grund ? `${grund} ` : ''}KI im Browser: ${x.message}`; }
   if (signal?.aborted) return null;
   if (lokal?.bereit()) try { let text = (await lokal.frage(alsNachrichten(systemLokal(frage), frage, 4), beiText, signal)).trim(); text = ohneBeiwerk(text); if (signal?.aborted && !text) return null; if (text) return fertig(text, 'lokal', { grund }); } catch (x) { if (signal?.aborted) return null; grund = `${grund ? `${grund} ` : ''}Lokale KI: ${x.message}`; }
   if (gemerkt.length) return fertig('Alles klar, das merke ich mir.', 'kopf');
-  return fertig(`${hatCloud && !nurLokal ? 'Die Cloud-KI antwortet gerade nicht. ' : ''}Darauf kann ich ohne KI nicht antworten. ${hatCloud ? 'Versuch es später noch einmal oder lade unten die lokale KI, die hat kein Limit.' : 'Trag unter „Einstellungen“ einen Schlüssel ein oder lade unten die lokale KI.'}`, 'kopf', { grund });
+  // Ganz ohne KI hilft bei „Wer ist …“ und „Was ist …“ wenigstens Wikipedia
+  const wort = G.de(/^(?:wer|was)\s+(?:ist|war|sind|waren|bedeutet|heißt)\s+(?:eigentlich\s+)?(?:ein\w*\s+|der\s+|die\s+|das\s+)?([\p{L}\p{N}][\p{L}\p{N} .-]{2,50}?)\s*\?*$/iu).exec(frage.trim())?.[1]; if (wort) try { const { sucheWeb } = await import('./werkzeug.js'), [x] = await sucheWeb(wort, signal); if (x) return fertig(`${x.text.split(/(?<=[a-zäöüß)][.!?])\s+(?=\p{Lu})/u).slice(0, 3).join(' ').slice(0, 700)}`, 'kopf', { quellen: [x], brauchtKI: !hatCloud }); } catch { /* dann eben nicht */ }
+  return fertig(hatCloud && !nurLokal ? 'Die KI antwortet gerade nicht. Versuch es gleich noch einmal.' : 'Dafür brauche ich eine KI. Tippe auf den Knopf, das kostet nichts und dauert eine Minute.', 'kopf', { grund, brauchtKI: !hatCloud });
 }

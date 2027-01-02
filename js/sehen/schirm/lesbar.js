@@ -1,5 +1,6 @@
 // Der gelesene Text so geordnet, wie ein Mensch ihn liest: Spalten nacheinander, Zeilen zusammen, Tabellen mit den Namen ihrer Spalten, Balken mit ihrer Höhe.
 // Das Modell bekommt diesen Text zum Bild dazu. Liegt alles durcheinander, antwortet es falsch.
+import { ausrechnen } from './ausrechnen.js';
 import { verdecke } from './sinn.js';
 const mitteY = z => (z.y0 + z.y1) / 2, hoch = z => z.y1 - z.y0, median = l => [...l].sort((x, y) => x - y)[l.length >> 1] || 0;
 
@@ -143,5 +144,7 @@ function rechne(f, l) {
   if (/schlechter|besser|verbessert|verschlechtert/.test(f) && /zeugnis|\bnoten?\b|\bfach\b/i.test(`${f} ${l.slice(0, 4).join(' ')}`)) { const q = l.map(x => /^(\p{L}[\p{L} ]{2,20}): (?:\D*)([1-6])[+-]?, (?:\D*)([1-6])[+-]?$/u.exec(x)).filter(x => x && !/^Alle/.test(x[1])), tief = /schlecht/.test(f), da = q.filter(x => (tief ? Number(x[3]) > Number(x[2]) : Number(x[3]) < Number(x[2]))); if (q.length > 2) return da.length ? `${da.map(x => `${x[1]} (von ${x[2]} auf ${x[3]})`).join(', ')}.` : `In keinem Fach ${tief ? 'schlechter' : 'besser'}.`; }
   // Frist: „14 Tage“ und genau ein Datum
   if (/^bis wann|^wie lange (?:kann|habe)/.test(f)) { const t = l.map((x, i) => (/\b\d{1,3}$/.test(x) && /^Tagen?\b/.test(l[i + 1] || '') ? `${x} ${l[i + 1]}` : x)).filter(x => /\b\d{1,3} Tagen?\b/.test(x)), d = [...new Set(l.flatMap(x => x.match(/\b\d{1,2}\.\d{1,2}\.\d{4}\b/g) || []))], name = t.length === 1 && f.match(/\p{L}{6,}/gu)?.some(x => t[0].toLowerCase().includes(x.replace(/^(?:um|zurück)/, '').slice(0, 5))); if (name && d.length === 1) { const n = Number(/(\d{1,3}) Tage/.exec(t[0])[1]), [a, b, c] = d[0].split('.').map(Number), e = new Date(Date.UTC(c, b - 1, a + n)); return `${n} Tage ab dem ${d[0]}, also bis zum ${e.getUTCDate()}. ${MONATE[e.getUTCMonth()]} ${e.getUTCFullYear()}.`; } }
-  return '';
+  // „Wann komme ich?“ in einem Chat: Das hat der Mensch selbst geschrieben
+  if (/^(?:wann|um wie ?viel uhr|ab wann|bis wann) (?:komme|kann|bin|gehe|fahre|habe) ich\b/.test(f)) { const z = l.filter(x => x.startsWith('Ich: ') && !/\?\s*$/.test(x) && /\d|\b(?:halb|viertel|morgen|heute|abend|früh|mittag|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|nach|ab)\b/i.test(x)); if (z.length === 1) return `Du hast geschrieben: „${z[0].slice(5).trim()}“`; }
+  return ausrechnen(f, l.join('\n'));
 }

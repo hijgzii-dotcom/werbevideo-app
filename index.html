@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="chat.css">
 </head>
 <body>
 <header>
@@ -114,28 +115,51 @@
   </section>
 
   <section id="tab-bot" class="versteckt">
-    <div class="karte gespraech">
-      <h1>Rede mit dem Bot</h1>
-      <p class="zaehler" id="gStand" role="status"></p>
-      <div id="gVerlauf" aria-live="polite"></div>
-      <div id="gStarter" class="urteil"></div>
-      <form id="gForm"><button id="gVideoAuf" class="neu" type="button" title="Ein Video oder einen Screenshot hineinlegen">Datei</button><button id="gFotoAuf" class="neu" type="button" title="Ein Foto machen" aria-label="Ein Foto machen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.6"/></svg></button><input id="gFoto" type="file" accept="image/*" capture="environment" aria-label="Foto aufnehmen" hidden><input id="gVideo" type="file" accept="video/*,image/*" aria-label="Video oder Bild auswählen" hidden><textarea id="gText" rows="1" maxlength="2000" aria-label="Nachricht an den Bot" placeholder="Beschreib dein Video oder leg ein Video oder Bild hinein …"></textarea><button id="gLos" class="neu" type="submit">Senden</button></form>
+    <div class="chatseite gespraech">
+      <div id="cSchatten" hidden></div>
+      <aside id="cListe" aria-label="Deine Chats">
+        <button id="cNeu" type="button" class="czeile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neuer Chat</span></button>
+        <label class="csuche"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="cSuche" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"></label>
+        <div id="cChats"></div>
+        <div class="cunten">
+          <button id="cGed" type="button" class="czeile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span>Gedächtnis</span></button>
+          <button id="cKI" type="button" class="czeile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2m-8 8-2 2"/><circle cx="12" cy="12" r="3"/></svg><span>KI und Sprache</span></button>
+        </div>
+      </aside>
+      <div class="chatraum leer" id="cRaum">
+        <div class="ckopf"><button id="cAuf" type="button" class="cicon" aria-label="Chats zeigen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><b id="cTitel"></b><span class="zaehler" id="gStand" role="status"></span><button id="cNeu2" type="button" class="cicon" aria-label="Neuer Chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <div id="gVerlauf" aria-live="polite"></div>
+        <h1 id="cGruss"></h1>
+        <div id="cOhneKI" hidden><p>Mit einer kostenlosen KI verstehe ich fast alles, auch Fotos. Du meldest dich einmal an und tippst keinen Schlüssel ein. Deine Fragen und Bilder gehen dafür ins Internet.</p><button id="cVerbinde" type="button">Kostenlose KI verbinden</button></div>
+        <form id="gForm">
+          <div id="cAnhang" hidden></div>
+          <textarea id="gText" rows="1" maxlength="6000" aria-label="Nachricht an den Bot" placeholder="Frag mich etwas"></textarea>
+          <div class="cleiste"><button id="cPlus" type="button" class="cicon" aria-label="Bild, Video oder Werkzeug hinzufügen" aria-expanded="false" aria-controls="cMenue"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="gFotoAuf" type="button" class="cicon" aria-label="Ein Foto machen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.6"/></svg></button><span id="cSprachstand" role="status"></span><button id="cMikro" type="button" class="cicon" aria-label="Diktieren"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button id="cReden" type="button" class="cicon voll" aria-label="Mit dem Bot sprechen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4.5v15M17 8v8M21 10.5v3"/></svg></button><button id="gLos" type="submit" class="cicon voll" aria-label="Senden"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>Senden</span></button></div>
+          <div id="cMenue" class="cmenue" hidden></div>
+          <input id="gFoto" type="file" accept="image/*" capture="environment" aria-label="Foto aufnehmen" hidden><input id="gVideo" type="file" accept="video/*,image/*" aria-label="Video oder Bild auswählen" hidden>
+        </form>
+        <div id="gStarter"></div>
+        <p class="cfuss">Der Bot kann sich irren. Prüfe Wichtiges nach.</p>
+      </div>
     </div>
-    <div class="karte"><h2>Lokale KI</h2>
-      <p>Ein Modell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Es versteht Fotos, Videos und Geräusche. Hast du einen KI-Schlüssel, antwortet der zuerst, denn er ist schneller und klüger. Ohne Schlüssel oder ohne Internet springt dieses Modell ein.</p>
-      <p class="klein-text abstand">Lade sie nur im WLAN. Auf einfachen Handys antwortet sie langsam. Videotexte schreibt weiter die Cloud-KI.</p>
-      <button id="lLaden" type="button" class="gross zweit">Lokale KI laden</button>
-      <p class="hinweis" id="lStatus" role="status"></p>
-      <label class="check versteckt" id="wolkeBox"><input type="checkbox" id="wolkeJa"> Bilder und Videos zuerst mit meinem KI-Schlüssel ansehen: schnell und am genauesten, sie gehen dafür ins Internet</label>
-      <label class="check versteckt" id="lNurBox"><input type="checkbox" id="lNur"> Im Gespräch nur die lokale KI benutzen (spart dein Tageslimit)</label>
-      <button id="lWeg" type="button" class="neu versteckt">Vom Gerät löschen</button>
-    </div>
-    <div class="karte"><h2>Gedächtnis</h2>
-      <p>Das merkt sich der Bot für immer. Er denkt daran, wenn er Themen und Stil wählt, Texte schreibt und mit dir redet. Es liegt nur auf diesem Gerät.</p>
-      <ul id="gFakten" class="liste"></ul>
-      <div id="gVideos"></div>
-      <button id="gAllesWeg" type="button" class="neu">Alles vergessen</button>
-    </div>
+    <dialog id="dKI" aria-labelledby="dKIt"><div class="dkopf"><h2 id="dKIt">KI und Sprache</h2><button type="button" class="cicon" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="dteil" id="kiWolke"><h3>Kostenlose KI im Internet</h3><p id="kiWolkeStand"></p><button id="kiVerbinde" type="button" class="gross">Kostenlose KI verbinden</button>
+        <label class="check versteckt" id="wolkeBox"><input type="checkbox" id="wolkeJa"> Bilder und Videos zuerst mit dieser KI ansehen: schnell und am genauesten, sie gehen dafür ins Internet</label></div>
+      <div class="dteil versteckt" id="kiChrome"><h3>KI in deinem Browser</h3><p id="kiChromeStand"></p><button id="kiChromeLos" type="button" class="gross zweit">Im Browser einschalten</button></div>
+      <div class="dteil"><h3>KI auf diesem Gerät</h3>
+        <p>Ein Modell, das nur hier rechnet: ohne Limit, ohne Anmeldung und nach dem Laden auch ohne Internet. Es versteht Fotos, Videos und Geräusche, ist aber langsamer und macht mehr Fehler. Lade es im WLAN.</p>
+        <button id="lLaden" type="button" class="gross zweit">Lokale KI laden</button><p class="hinweis" id="lStatus" role="status"></p>
+        <label class="check versteckt" id="lNurBox"><input type="checkbox" id="lNur"> Im Gespräch nur diese KI benutzen</label><button id="lWeg" type="button" class="neu versteckt">Vom Gerät löschen</button></div>
+      <div class="dteil"><h3>Sprache</h3>
+        <label class="check"><input type="checkbox" id="sVor"> Antworten vorlesen, wenn ich gesprochen habe</label>
+        <label class="check" id="sHierBox"><input type="checkbox" id="sHier"> Nur auf diesem Gerät zuhören. Dann geht mein Ton nicht an den Browser-Hersteller, dafür lädt die App einmalig 70 MB.</label></div>
+    </dialog>
+    <dialog id="dGed" aria-labelledby="dGedt"><div class="dkopf"><h2 id="dGedt">Gedächtnis</h2><button type="button" class="cicon" data-zu aria-label="Schließen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="dteil"><p>Das weiß ich über dich. Ich denke daran, wenn wir reden und wenn ich Videos mache. In alten Chats suche ich auch. Alles liegt nur auf diesem Gerät. Fragst du die KI im Internet, bekommt sie die passenden Stellen mit.</p>
+      <form id="gMerkForm"><input id="gMerk" type="text" maxlength="200" aria-label="Etwas merken" placeholder="Zum Beispiel: Ich wohne in Köln"><button type="submit" class="neu">Merken</button></form>
+      <ul id="gFakten" class="liste"></ul></div><div class="dteil" id="gVideos"></div>
+      <div class="dteil"><button id="gAllesWeg" type="button" class="neu">Alles vergessen</button></div>
+    </dialog>
   </section>
 
   <section id="tab-logbuch" class="versteckt">

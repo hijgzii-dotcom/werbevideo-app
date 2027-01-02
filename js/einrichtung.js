@@ -22,10 +22,10 @@ function merkeSchluessel(id, key) {
 
 // In der Android-App öffnet sich die Anmeldung im Browser (Google sperrt sie in Apps), zurueck.html springt danach in die App.
 // ---------- OpenRouter mit einem Tipp. Der Merker liegt in localStorage, weil die Rückkehr auf dem Handy in einem anderen Tab landen kann.
-export async function verbindeOpenRouter() {
+export async function verbindeOpenRouter(vonBot = false) { // vonBot: danach geht es im Chat weiter, nicht in der Einrichtung
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  localStorage.setItem(MERKER, JSON.stringify({ verifier, zeit: Date.now() }));
+  localStorage.setItem(MERKER, JSON.stringify({ verifier, zeit: Date.now(), vonBot }));
   location.href = `https://openrouter.ai/auth?${new URLSearchParams({ callback_url: inApp ? new URL('zurueck.html', location.href).href : location.origin + location.pathname, code_challenge: challenge, code_challenge_method: 'S256' })}`;
 }
 
@@ -41,7 +41,7 @@ async function rueckkehr() {
   try {
     const r = await fetch('https://openrouter.ai/api/v1/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: merker.verifier, code_challenge_method: 'S256' }), signal: AbortSignal.timeout(20000) });
     const key = r.ok ? (await r.json()).key : null; if (!key) throw new Error(`Fehler ${r.status}`);
-    merkeSchluessel('openrouter', key);
+    merkeSchluessel('openrouter', key); if (merker.vonBot) { $('nav button[data-tab="bot"]').click(); document.dispatchEvent(new Event('wva-verbunden')); }
   } catch { status('openrouter', 'Das Verbinden hat nicht geklappt. Versuche es noch einmal, oder füge den Schlüssel darunter selbst ein.'); }
   return true;
 }

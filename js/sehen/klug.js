@@ -2,16 +2,17 @@
 // Zuerst das Modell auf dem Gerät. Weiß es die Antwort nicht oder ist es nicht geladen, hilft der eigene KI-Schlüssel des Nutzers.
 import { lokal, lokalKante, lokalSieht, lokalVorwaermen } from '../lokal.js';
 import { liesBilder } from '../ki.js';
-import { fragStrom } from '../strom.js';
+import { fragStrom, schoen } from '../strom.js';
 import { ladeEinstellungen, googleZugang } from '../speicher.js';
 import { alsWav } from '../googlestimme.js';
 import { kannSehen } from './denken.js';
+import { chromeBereit, frageChrome } from '../chromeki.js';
 import { geraeusche, geraeuschSatz } from './geraeusche.js';
 
 const DARF = 'wva.bildwolke'; // '1' = Bilder und Videos dürfen ohne Nachfrage an den eigenen KI-Anbieter, '0' = nie von allein
 export const wolkeDarf = () => localStorage.getItem(DARF) === '1', erlaubeWolke = ja => localStorage.setItem(DARF, ja ? '1' : '0'), wolkeOffen = () => localStorage.getItem(DARF) == null;
-export const kannKlug = () => lokalSieht() || kannSehen();
-export const vonWem = (v, modell = '') => { const m = modell.split('/').pop().replace(/:free$|-it(?=:|$)|-preview$/g, '').replace(/-it$/, '').replace(/-/g, ' ').replace(/^\p{L}/u, x => x.toUpperCase()); return { lokal: 'Auf deinem Gerät angesehen. Kann sich irren.', google: `${m || 'Gemini'} über deinen Google-Schlüssel`, openrouter: `${m || 'Cloud-KI'} über OpenRouter`, mistral: 'Cloud-KI von Mistral' }[v] || 'Cloud-KI'; };
+export const geraetSieht = () => lokalSieht() || chromeBereit(), kannKlug = () => geraetSieht() || kannSehen();
+export const vonWem = (v, modell = '') => { const m = modell.split('/').pop().replace(/:free$|-it(?=:|$)|-preview$/g, '').replace(/-it$/, '').replace(/-/g, ' ').replace(/^\p{L}/u, x => x.toUpperCase()); return { lokal: 'Auf deinem Gerät angesehen. Kann sich irren.', browser: 'KI in deinem Browser, auf deinem Gerät. Kann sich irren.', google: `${m || 'Gemini'} über deinen Google-Schlüssel`, openrouter: `${m || 'Cloud-KI'} über OpenRouter`, mistral: 'Cloud-KI von Mistral' }[v] || 'Cloud-KI'; };
 
 const leinwand = (b, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b)); c.height = Math.max(1, Math.round(h)); return c; };
 function klein(c, kante) { const f = Math.min(1, kante / Math.max(c.width, c.height)), k = leinwand(c.width * f, c.height * f), g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, k.width, k.height); g.drawImage(c, 0, 0, k.width, k.height); return k; }
@@ -22,6 +23,10 @@ const als64 = b => new Promise((ja, nein) => { const r = new FileReader(); r.onl
 const UNKLAR = /\b(?:nicht|kein\w*)\b[^.!?]{0,60}\b(?:erkennen|erkennbar|lesbar|ersichtlich|beurteilen|bestimmen|feststellen|beantworten|genannt|angegeben|information\w*|hinweis\w*)\b|\bweiß (?:ich )?(?:es |das )?nicht\b|\bsteht (?:das |es )?(?:hier |da )?nicht\b|\bunklar\b/i;
 export const istUnklar = t => !t || UNKLAR.test(t);
 
+// Ein zweiter Satz war bei einem kleinen Modell oft dazuerfunden (29 Chatfragen und 38 andere verglichen).
+const EINSATZ = 'Antworte in genau einem kurzen, ganzen Satz und lass alles weg, was nicht gefragt ist.';
+// Ab fünf Dingen verzählt es sich oft (60 Zählfragen gemessen). Das soll man sehen.
+const vorsicht = (frage, text) => { const n = Number(/(?<![\d.,:])\d{1,3}(?![\d.,:]*\d| ?(?:%|€|uhr))/i.exec(text)?.[0] || { fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12 }[/\b(?:fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\b/i.exec(text)?.[0].toLowerCase()] || 0); return n > 4 && /\bwie ?viele\b|\banzahl\b|\bzähl/i.test(frage || '') ? `${text} Das ist ungefähr, bei so vielen verzähle ich mich leicht.` : text; };
 const AUGE = 'Antworte kurz und genau in einfachem, richtigem Deutsch und mit du. Schreib nur, was wirklich zu sehen ist.';
 export const vorwaermen = () => { if (!(kannSehen() && wolkeDarf())) lokalVorwaermen(); };
 // Immer nur eine Antwort zur gleichen Zeit, und jede lässt sich anhalten: mit „Stopp“, mit der nächsten Frage oder mit dem nächsten Bild.
@@ -37,19 +42,27 @@ function vierAufEinem(l) { const vier = [0, 1, 2, 3].map(i => klein(l[Math.floor
 // verlauf = das Gespräch mit dem Modell auf dem Gerät über diese Sache, wolke = das mit dem großen Modell. geraeusch = was im Ton zu hören ist.
 export const frageGeraet = (sache, frage, beiText) => mitStopp((t, signal) => amGeraet(sache, frage, t, signal), beiText, 'lokal');
 async function amGeraet(sache, frage, beiText, signal) {
-  const dazu = frage && sache.stellen?.(frage) || [], auftrag = frage ? `${dazu.length ? `Diese Zeilen im Bild passen vielleicht zur Frage:\n${dazu.join('\n')}\n` : ''}Frage: ${frage}${/\b(?:im|pro|aufs|für ein(?:em)?) jahr\b|jährlich/i.test(frage) ? ' (Ein Jahr hat 12 Monate.)' : ''}\nAntworte in ein bis zwei kurzen Sätzen.` : sache.art === 'video' ? 'Was passiert in dem Video? Beschreib es in zwei bis drei kurzen Sätzen: wer, was, wo.' : 'Was ist auf dem Bild zu sehen? Beschreib es in zwei kurzen Sätzen: was, wo und was gerade passiert.';
+  if (chromeBereit()) try { return await mitChrome(sache, frage, t => beiText(schoen(t)), signal); } catch (e) { if (signal?.aborted || !lokalSieht()) throw e; console.warn('KI im Browser', e); }
+  const dazu = frage && sache.stellen?.(frage) || [], auftrag = frage ? `${dazu.length ? `Diese Zeilen im Bild passen vielleicht zur Frage:\n${dazu.join('\n')}\n` : ''}Frage: ${frage}${/\b(?:im|pro|aufs|für ein(?:em)?) jahr\b|jährlich/i.test(frage) ? ' (Ein Jahr hat 12 Monate.)' : ''}\n${sache.chat ? EINSATZ + ' Namen schreibst du genau so wie im Chat. Was später im Chat steht, gilt vor dem Früheren.' : sache.art === 'bild' && !sache.foto && !/\b(?:warum|wieso|weshalb|wie (?:geht|kann|mache|funktioniert)|erklär|beschreib|worum|alles|welche)\b/i.test(frage) ? EINSATZ : 'Antworte in ein bis zwei kurzen Sätzen.'}` : sache.art === 'video' ? 'Was passiert in dem Video? Beschreib es in zwei bis drei kurzen Sätzen: wer, was, wo.' : 'Was ist auf dem Bild zu sehen? Beschreib es in zwei kurzen Sätzen: was, wo und was gerade passiert.';
   // Steht die Antwort im gelesenen Text, braucht das Modell das Bild nicht: gleich genau (125 Fragen verglichen), aber zehn Sekunden schneller. Weiß es der Text nicht, kommt das Bild doch dran.
-  if (frage && sache.art === 'bild' && !sache.foto && (sache.wissen || '').length > 120 && !SICHTBAR.test(frage)) { const v = [...(sache.lesen || [{ role: 'system', content: AUGE.replace('zu sehen ist', 'dort steht') }]), { role: 'user', content: `${sache.lesen ? '' : wissenText(sache)}${auftrag}` }]; let roh = ''; const text = await lokal.frage(v, beiText, signal, { laenge: 180, genau: true, roh: x => { roh = x; } }); if (signal?.aborted) throw new Error('Abgebrochen.'); if (text && !istUnklar(text)) { sache.lesen = v.length > 10 ? null : [...v, { role: 'assistant', content: roh }]; return { text, von: 'lokal', unklar: false }; } }
+  if (frage && sache.art === 'bild' && !sache.foto && (sache.wissen || '').length > 120 && !SICHTBAR.test(frage)) { const v = [...(sache.lesen || [{ role: 'system', content: AUGE.replace('zu sehen ist', 'dort steht') }]), { role: 'user', content: `${sache.lesen ? '' : wissenText(sache)}${auftrag}` }]; let roh = ''; const text = await lokal.frage(v, beiText, signal, { laenge: 180, genau: true, roh: x => { roh = x; } }); if (signal?.aborted) throw new Error('Abgebrochen.'); if (text && !istUnklar(text)) { sache.lesen = v.length > 10 ? null : [...v, { role: 'assistant', content: roh }]; return { text: sache.chat ? text.replace(/^Ich habe\b/, 'Du hast').replace(/^Ich bin\b/, 'Du bist') : text, von: 'lokal', unklar: false }; } }
   const kante = await lokalKante(), video = sache.art === 'video', blatt = video && kante < 512 && sache.bilder.length > 3, bildTeil = async (c, k) => ({ type: 'image', data: await alsJpeg(k ? klein(c, k) : c) });
   // Zählen klappt auf einem Blatt mit vier Bildern nicht: Das Modell zählt dieselben Leute mehrfach. Dafür sieht es ein einzelnes Bild.
-  if (video && frage && /\bwie ?viele?\b|\banzahl\b/i.test(frage)) { const text = await lokal.frage([{ role: 'system', content: AUGE }, { role: 'user', content: [await bildTeil(sache.bilder[sache.bilder.length >> 1], Math.max(384, kante)), { type: 'text', text: `Das ist ein Bild aus einem Video. ${wissenText(sache)}${auftrag}` }] }], beiText, signal, { laenge: 120, genau: true }); if (signal?.aborted) throw new Error('Abgebrochen.'); sache.verlauf = null; return { text, von: 'lokal', unklar: istUnklar(text) }; }
+  if (video && frage && /\bwie ?viele?\b|\banzahl\b/i.test(frage)) { const text = await lokal.frage([{ role: 'system', content: AUGE }, { role: 'user', content: [await bildTeil(sache.bilder[sache.bilder.length >> 1], Math.max(384, kante)), { type: 'text', text: `Das ist ein Bild aus einem Video. ${wissenText(sache)}${auftrag}` }] }], beiText, signal, { laenge: 120, genau: true }); if (signal?.aborted) throw new Error('Abgebrochen.'); sache.verlauf = null; return { text: vorsicht(frage, text), von: 'lokal', unklar: istUnklar(text) }; }
   // Folgefragen hängen am selben Gespräch: Das Bild muss dann nicht noch einmal angesehen werden, und „und welche Farbe?“ wird verstanden.
   let v = sache.verlauf; if (!v || v.length > 11) {
     const teile = []; if (video) teile.push({ type: 'text', text: blatt ? 'Vier Bilder aus einem Video, der Reihe nach auf einem Blatt:' : 'Das sind Bilder aus einem Video, der Reihe nach:' });
     if (blatt) teile.push(await bildTeil(vierAufEinem(sache.bilder))); else for (const c of sache.bilder) teile.push(await bildTeil(c, video ? 448 : kante < 512 && LESEN.test(frage || '') ? 512 : kante));
     teile.push({ type: 'text', text: `${wissenText(sache)}${auftrag}` }); v = [{ role: 'system', content: AUGE }, { role: 'user', content: teile }];
   } else v = [...v, { role: 'user', content: auftrag }];
-  let roh = ''; const text = await lokal.frage(v, beiText, signal, { laenge: 180, genau: true, roh: x => { roh = x; } }); if (signal?.aborted) throw new Error('Abgebrochen.'); if (roh) sache.verlauf = [...v, { role: 'assistant', content: roh }]; return { text, von: 'lokal', unklar: istUnklar(text) };
+  let roh = ''; const text = await lokal.frage(v, beiText, signal, { laenge: 180, genau: true, roh: x => { roh = x; } }); if (signal?.aborted) throw new Error('Abgebrochen.'); if (roh) sache.verlauf = [...v, { role: 'assistant', content: roh }]; return { text: sache.art === 'bild' && !sache.foto ? text : vorsicht(frage, text), von: 'lokal', unklar: istUnklar(text) };
+}
+// Die KI, die schon im Browser steckt: sieht Bilder, kein Ton. Folgefragen bekommen die letzten Antworten als Text mit.
+async function mitChrome(sache, frage, beiText, signal) {
+  const auftrag = frage || (sache.art === 'video' ? 'Was passiert in dem Video? Beschreib es kurz: wer, was, wo.' : 'Was ist das? Sag in zwei bis drei Sätzen das Wichtigste.'), bilder = sache.art === 'video' ? sache.bilder.slice(0, 8) : sache.bilder, alt = sache.chrome || [];
+  const teile = []; for (const c of bilder) teile.push({ type: 'image', blob: new Blob([await alsJpeg(klein(c, sache.art === 'video' ? 640 : 1400))], { type: 'image/jpeg' }) });
+  teile.push({ type: 'text', text: `${sache.art === 'video' ? 'Das sind Bilder aus einem Video, der Reihe nach. ' : ''}${wissenText(sache)}${alt.length ? `Bisher gefragt und geantwortet:\n${alt.slice(-4).map(x => `Frage: ${x[0]}\nAntwort: ${x[1]}`).join('\n')}\n\n` : ''}${auftrag}` });
+  const text = await frageChrome([{ role: 'system', content: KENNER }, { role: 'user', content: teile }], beiText, signal); if (signal?.aborted) throw new Error('Abgebrochen.'); sache.chrome = [...alt, [auftrag, text]]; return { text: schoen(text), von: 'browser', unklar: istUnklar(text) };
 }
 const SICHTBAR = /farb|\b(?:rot|blau|grün|gelb|schwarz|weiß)\w*\b|aussieh|\bsieht\b|\bsiehst\b|\bfotos?\b|bild|symbol|icon|logo|\bzeigt\b|knopf|button|taste|\bwo (?:ist|finde|klick|tipp|muss)|\b(?:oben|unten|links|rechts|mitte)\b|diagramm|kurve|grafik|person|gesicht|trägt|hintergrund|schalter|\ban(?:geschaltet)? oder aus\b/i;
 const wissenText = s => `${s.geraeusch ? `Im Ton hört man (automatisch erkannt): ${s.geraeusch}\n` : ''}${s.wissen ? `${s.wissen}\n\n` : ''}`;

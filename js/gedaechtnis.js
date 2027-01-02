@@ -1,13 +1,13 @@
 // Das Langzeit-Gedächtnis des Bots: Was der Nutzer ihm erzählt, bleibt auf dem Gerät und wirkt überall mit.
 // Beim Schreiben (Wünsche), bei der Themenwahl (mag / meidet), bei der Stilwahl und im Gespräch.
 import { stichworte } from './stellen.js';
+import * as C from './chats.js';
 
-const ORT = 'wva.gedaechtnis', AUFTRAG = 'wva.auftrag', FRUEHER = 'wva.auftraege', LEER = { fakten: [], gespraech: [] }, HOECHSTENS = 240, REDEN = 160;
+const ORT = 'wva.gedaechtnis', AUFTRAG = 'wva.auftrag', FRUEHER = 'wva.auftraege', HOECHSTENS = 400;
 export const ARTEN_GEDAECHTNIS = { name: 'Dein Name', figur: 'Figur', person: 'Über dich', regel: 'Wunsch für jedes Video', mag: 'Themen, die du magst', meidet: 'Themen, die du nicht willst', stil_mag: 'Stil, den du magst', stil_meidet: 'Stil, den du nicht magst' };
-export const ladeGedaechtnis = () => { try { const g = JSON.parse(localStorage.getItem(ORT)); return { fakten: Array.isArray(g?.fakten) ? g.fakten : [], gespraech: Array.isArray(g?.gespraech) ? g.gespraech : [] }; } catch { return { ...LEER }; } };
-const sichere = g => { try { localStorage.setItem(ORT, JSON.stringify(g)); return true; } catch { return false; } };
-export const vergissAlles = () => { import('./sehen/archiv.js').then(a => a.vergissVideos()).catch(() => {}); try { for (const k of [ORT, AUFTRAG, FRUEHER, 'wva.lehre', 'wva.schirme']) localStorage.removeItem(k); } catch { /* egal */ } };
-export const vergissGespraech = () => sichere({ ...ladeGedaechtnis(), gespraech: [] });
+export const ladeGedaechtnis = () => { try { const g = JSON.parse(localStorage.getItem(ORT)); return { fakten: Array.isArray(g?.fakten) ? g.fakten : [], get gespraech() { return C.reden(); } }; } catch { return { fakten: [], get gespraech() { return C.reden(); } }; } };
+const sichere = g => { try { C.reden(); localStorage.setItem(ORT, JSON.stringify({ fakten: g.fakten })); return true; } catch { return false; } };
+export const vergissAlles = () => { C.loescheAlle(); import('./sehen/archiv.js').then(a => a.vergissVideos()).catch(() => {}); try { for (const k of [ORT, AUFTRAG, FRUEHER, 'wva.lehre', 'wva.schirme']) localStorage.removeItem(k); } catch { /* egal */ } };
 
 // \b kennt in JavaScript keine Umlaute („über“ beginnt für ihn nicht am Wortanfang). de() setzt dafür echte Wortgrenzen ein.
 const B = '(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))', fertigeRegeln = new Map();
@@ -19,11 +19,14 @@ const passt = (a, b) => { const n = Math.min(a.length, b.length); return n >= 3 
 const treffer = (frage, text) => { const f = worte(frage), t = worte(text); return f.filter(x => t.some(y => passt(x, y))).length; };
 const GEGENTEIL = { mag: 'meidet', meidet: 'mag', stil_mag: 'stil_meidet', stil_meidet: 'stil_mag' };
 
+// Manches gibt es nur einmal: Wer umzieht oder Geburtstag hat, dessen alte Angabe stimmt nicht mehr.
+const SCHUBLADEN = [['alter', /\bich bin \d{1,2}(?: jahre)?(?: alt)?\b/i], ['wohnort', /\bich (?:wohne|lebe)\b|\bbin (?:nach|umgezogen)\b.*\bgezogen\b/i], ['geburtstag', /\b(?:mein geburtstag|ich (?:habe|hab)\b.*\bgeburtstag)\b/i], ['beruf', /\b(?:ich arbeite|mein beruf|ich bin (?:von beruf|schüler|student|azubi|lehrer|arzt|ärztin))/i], ['groesse', /\bich bin \d[,.]\d+ ?m/i], ['handy', /\bmein (?:handy|telefon) ist\b/i]];
+function schublade(t) { const f = SCHUBLADEN.find(([, r]) => r.test(t)); if (f) return f[0]; const m = de(/\bmein(?:e|er|em|en)?\s+([\p{L}-]{3,24})\s+(?:hei(?:ß|ss)t|ist|hat|sind|wohnt)\b/iu).exec(t); return m && !/^(?:freund|freundin|kumpel|kollege)/i.test(m[1]) ? `mein ${m[1].toLowerCase()} ${/hei(?:ß|ss)t/i.test(m[0]) ? 'name' : /hat/i.test(m[0]) ? 'hat' : 'ist'}` : ''; }
 // Dasselbe zweimal erzählt zählt einmal, ist dann aber sicherer. Das Gegenteil löscht den alten Eintrag: Meinungen ändern sich.
 export function merke(art, text) {
   text = String(text || '').replace(/\s+/g, ' ').replace(/^[\s:,.-]+|[\s:,.!-]+$/g, '').slice(0, 240); if (!ARTEN_GEDAECHTNIS[art] || text.length < 2) return null;
   const g = ladeGedaechtnis(), k = klein(text), alt = g.fakten.find(f => f.art === art && klein(f.text) === k), einzeln = art === 'name';
-  const rest = g.fakten.filter(f => f !== alt && !(einzeln && f.art === art) && !(f.art === GEGENTEIL[art] && klein(f.text) === k));
+  const fach = art === 'person' ? schublade(text) : ''; const rest = g.fakten.filter(f => f !== alt && !(fach && f.art === 'person' && schublade(f.text) === fach) && !(einzeln && f.art === art) && !(f.art === GEGENTEIL[art] && klein(f.text) === k));
   const neu = { id: alt?.id || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, art, text, zeit: Date.now(), oft: (alt?.oft || 0) + 1 };
   return sichere({ ...g, fakten: [neu, ...rest].slice(0, HOECHSTENS) }) ? { ...neu, neu: !alt } : null;
 }
@@ -48,7 +51,7 @@ export function vergissText(text) {
   const g = ladeGedaechtnis(), l = g.fakten.map(f => [treffer(text, `${f.text} ${ARTEN_GEDAECHTNIS[f.art]}`), f]).filter(x => x[0]), best = Math.max(0, ...l.map(x => x[0])), weg = l.filter(x => x[0] === best).map(x => x[1]);
   if (weg.length) sichere({ ...g, fakten: g.fakten.filter(f => !weg.includes(f)) }); return weg;
 }
-export const merkeRede = (wer, text) => { const g = ladeGedaechtnis(); sichere({ ...g, gespraech: [...g.gespraech, { wer, text: String(text).slice(0, 1500), zeit: Date.now() }].slice(-REDEN) }); };
+export const merkeRede = C.merkeRede;
 
 // Sonderlooks nur mit klarem Hinweis („aus Knete“, „im Pixel-Stil“, „als Stummfilm“), denn ein Video ÜBER Papier ist noch kein Papierfilm
 const SONDERWORT = { 'welt-neonwelt': 'neonwelt|cyberpunk', 'welt-karton': 'papp(?:e|karton)|karton', 'welt-origami': 'origami|gefaltete[mn] papier', 'welt-filz': 'filz|stoffpuppen', 'welt-konsole': 'playstation|ps1|alten? konsole|retro.?3d', 'welt-papp': 'papp(?:figuren|aufsteller)|aufstellern', 'welt-rund': 'pixar|disney|runden? (?:puppen|figuren)', 'film-schatten': 'schatten(?:spiel|theater|riss|rissen)', 'film-tafel': 'whiteboard|filzstift', 'film-heft': 'schulheft|karopapier|kugelschreiber', 'film-buch': '(?:bilder|märchen|kinder)buch', 'film-anime': 'anime|manga', 'film-vektor': 'vektor|flat.?design|ohne linien', 'film-grunge': 'grunge', 'film-nacht': 'neon.?(?:zeichentrick|cartoon|linien)|leuchtlinien', 'welt-knete': 'knet(?:e|masse|figuren|gummi)?|claymation', 'film-papier': 'papier|scherenschnitt', 'film-pixel': 'pixel(?:art)?', 'film-comic': 'comic(?:heft|buch)?', 'film-kreide': 'kreide(?:tafel)?|schultafel', 'film-bauplan': 'bauplan|blaupause|blueprint', 'film-holz': 'holzschnitt', 'film-stumm': 'stummfilm|schwarz.?wei(?:ß|ss)' };
@@ -57,11 +60,15 @@ export const SONDERSATZ = de(new RegExp(`[,;]?\\s*\\b${sonder(Object.values(SOND
 export const STILWORTE = { ...Object.fromEntries(Object.entries(SONDERWORT).map(([s, w]) => [s, de(new RegExp(`\\b${sonder(w)}\\b|^\\W*(?:die |den |das )?(?:${w})\\W*$`, 'iu'))])), neon: de(/\bneon\b/i), farbrausch: de(/\b(wort über bild|riesenwort|farbrausch)\b/i), strich: de(/\b(plakat|strichm[äa]nnchen)\b/i), schlicht: de(/\bschlicht\w*/i), leucht: de(/\bleucht\w*/i), schritte: de(/\bschritt\w*( für schritt\w*)?/i), wucht: de(/\b(wucht|rote[rn]? stil|stil rot)\b/i), kugel: de(/\bkugel\b/i), echt: de(/\b(echte\w* (dinge\w*|gegenst[äa]nde\w*|3d)|3d.?(erkl[äa]r\w*|dinge\w*|gegenst[äa]nde\w*|modelle?n?))\b/i), 'welt-klotz': de(/\b(roblox\w*|kl[öo]tzchen\w*|klotzfigur\w*)\b/i), 'welt-wuerfel': de(/\b(minecraft\w*|w[üu]rfelwelt\w*|bl[öo]cke?welt\w*)\b/i), 'welt-lowpoly': de(/\b(low.?poly|eckige\w* k[öo]pfe?n?|gro(ß|ss)e\w* k[öo]pfe?n?)\b/i), 'film-dunkel': de(/\b(zeichentrick|cartoon)\b.*\b(dunkel|grusel\w*|horror)\b|\b(dunkle\w*|grusel\w*|horror)\W*(zeichentrick|cartoon)/i), 'film-bunt': de(/\bbunt\w*\W*(zeichentrick|cartoon)|\b(zeichentrick|cartoon)\W*bunt/i), 'film-flach': de(/\b(zeichentrick|cartoon|film mit figuren)\w*/i) };
 export const stilAus = text => Object.keys(STILWORTE).find(s => STILWORTE[s].test(text)) || null;
 
+// Dauerhaftes über den Menschen: Alter, Ort, Beruf, Familie, Hobbys, Termine. Was nur heute gilt („ich bin müde“), bleibt draußen.
+const NURJETZT = de(/\b(heute|jetzt|gerade|grad|eben|gleich|momentan|m(?:ü|ue)de|hungrig|satt|durst\w*|fertig|bereit|wieder da|zur(?:ü|ue)ck|unterwegs|sicher|froh|traurig|sauer|gespannt|dran|hier|da|dafür|dagegen|einverstanden|verwirrt|begeistert|dein\w*|dich|dir|du|probleme?|frage|fragen|idee|fehler|vergessen|verstanden|geschrieben|gesagt|gemeint|gedacht|kaputt|leer|voll|weg)\b/i);
+const PERSON = [/\bich bin \d{1,2}(?: jahre)?(?: alt)?\b/i, /\bich (?:wohne|lebe|arbeite|studiere|lerne|spiele|sammle|trainiere|jogge|koche|fahre|reite|tanze|singe|zeichne|male|programmiere|angle|züchte|unterrichte)\b/i, /\bich bin (?:[\p{L}-]+ ){0,2}[\p{Lu}][\p{L}-]{3,}(?: (?:bei|in|an|von|aus) .+)?$/u, /\bich (?:vertrage|esse|trinke) (?:kein\w*|nur|nie|vegan|vegetarisch)\b/i, /\bich bin (?:allergisch|vegetarier|veganer|vegan|linkshänder|rechtshänder)\b/i, /\bich (?:habe|hab) (?:eine?n? )?(?:zwei |drei |vier |fünf |\d+ )?(?:[\p{L}]+ )?(?:hunde?|katzen?|kinde?r?|töchter|tochter|sohn|söhne|brüder|bruder|schwestern?|geschwister|auto|motorrad|fahrrad|handy|pferde?|hamster|vogel|aquarium|garten|haus|freundin|freund|frau|mann|geburtstag|allergie\w*)\b/iu, /\bmein(?:e|er|em|en)?\s+[\p{L}-]{3,24}\s+(?:hei(?:ß|ss)t|ist|hat|wohnt|arbeitet|sind)\s+.+/iu, /\bmein(?:e|er|en)?\s+(?:prüfung|klausur|termin|urlaub|hochzeit|umzug|führerschein\w*|geburtstag)\b.*\d/iu, /\bich (?:komme|stamme) aus\b/i, /\bich (?:habe|hab)\b.*\bgeburtstag\b/i].map(de);
+const persoenlich = s => s.length < 160 && !NURJETZT.test(s) && !de(/^(?:mach|erstell|bau|schreib|dreh|zeig|nimm|such|gib|wenn|ob|dass|weil)\b/i).test(s) && PERSON.some(r => r.test(s));
 // Hört aus einem Satz heraus, was sich zu merken lohnt. Fragen und Aufträge für ein einzelnes Video bleiben draußen.
 // Gibt [{ art, text }] zurück und speichert nichts selbst.
 export function hoereHeraus(satz) {
   const aus = [], plus = (art, text) => { text = text?.trim().replace(/^(dass|das|bitte|dir|:)\s+/i, '').replace(/\s*(bitte|okay|ok|danke)?[.!\s]*$/i, ''); if (text && text.length > 1 && text.length < 240) aus.push({ art, text }); };
-  for (const teil of String(satz).split(/(?<=[.!?\n])\s+|\n|,?\s+(?:und|aber)\s+(?=(?:ich|mein\w*|mir)\s)/i)) {
+  for (const teil of String(satz).split(/(?<=(?<!\d)[.!?\n])\s+|\n|,?\s+(?:und|aber)\s+(?=(?:ich|mein\w*|mir)\s)/i)) {
     const t = teil.trim(), ausdruecklich = de(/^(bitte\s+)?(merk(e)?\s+(dir|es)|vergiss\s+nicht|denk\s+(immer\s+)?dran)\b[\s:,]*/i).exec(t); let m;
     if (/\?\s*$/.test(t) && !ausdruecklich) continue;
     const s = ausdruecklich ? t.slice(ausdruecklich[0].length).replace(/^dass\s+/i, '') : t;
@@ -82,6 +89,7 @@ export function hoereHeraus(satz) {
     if ((m = de(/\b(?:nie(?:mals)?|kein(?:e|en)?)\s+(?:mehr\s+)?(?:videos?|themen|geschichten?)\s+(?:mehr\s+)?(?:über|zu|mit|von)\s+(.+)/iu).exec(s))) { plus('meidet', m[1]); continue; }
     if ((m = de(/\b(?:mehr|öfter|gerne?)\s+(?:videos?\s+)?(?:über|zu|mit)\s+(.+)/iu).exec(s))) { plus('mag', m[1]); continue; }
     if (de(/\b(immer|nie(mals)?|jedes mal|ab jetzt|ab heute|in jedem video|in den videos|in zukunft)\b/i).test(s) && worte(s).length >= 2) { plus('regel', s); continue; }
+    if (persoenlich(s)) { plus('person', s); continue; }
     if (ausdruecklich) plus(de(/\b(ich|mein\w*|mir|wir|unser\w*)\b/i).test(s) ? 'person' : 'regel', s);
   }
   return aus;
@@ -113,3 +121,12 @@ export const schonGemacht = (thema, logbuch) => logbuch.find(l => { const a = st
 // ---------- Sichern und zurückholen: Was schon da ist, bleibt, Neues kommt dazu
 export const sichereAlles = () => ({ fakten: ladeGedaechtnis().fakten, frueher: lies(FRUEHER, []) });
 export function holeAlles(d) { const g = ladeGedaechtnis(), neu = (Array.isArray(d?.fakten) ? d.fakten : []).filter(f => ARTEN_GEDAECHTNIS[f?.art] && typeof f.text === 'string' && !g.fakten.some(x => x.art === f.art && klein(x.text) === klein(f.text))); if (neu.length) sichere({ ...g, fakten: [...g.fakten, ...neu].slice(0, HOECHSTENS) }); const fr = lies(FRUEHER, []); if (Array.isArray(d?.frueher) && Array.isArray(fr)) { const da = new Set(fr.map(x => JSON.stringify(x))); schreib(FRUEHER, [...fr, ...d.frueher.filter(x => !da.has(JSON.stringify(x)))].slice(0, 40)); } return neu.length; }
+
+// „Wie heißt meine Schwester?“, „Wann habe ich Geburtstag?“: Was er selbst erzählt hat, weiß der Bot auch ohne KI.
+const FRAGT = de(/\b(?:mein\w*|ich|mir|mich)\b/i), FUELL = new Set('wie wogegen woran womit wohin woher was wer wann wo welche welcher welches wieviele viele heißt heisst habe hab bin ist sind mein meine meinen meiner meinem ich mir mich nochmal noch mal eigentlich denn du weißt weisst dir gesagt erzählt alt'.split(' '));
+export function ausGedaechtnis(frage) {
+  if (frage.length > 110 || !FRAGT.test(frage) || !de(/^(?:und\s+|sag mal,?\s+|weißt du(?: noch)?,?\s+)?(?:wie|was|wer|wann|wo\w*|welche\w*|in welche\w*|habe ich|bin ich|mag ich)\b/i).test(frage.trim()) || de(/\b(?:soll\w*|kann|könnte|muss|würde|warum|wieso)\b/i).test(frage)) return null;
+  const l = ladeGedaechtnis().fakten.filter(f => ['person', 'figur', 'mag', 'meidet'].includes(f.art)), fach = de(/\bwie alt bin ich\b/i).test(frage) ? 'alter' : de(/\bwo (?:wohne|lebe) ich\b/i).test(frage) ? 'wohnort' : de(/\bwann\b.*\bgeburtstag\b/i).test(frage) ? 'geburtstag' : de(/\b(?:wo|als was|was) arbeite ich\b|\bmein beruf\b/i).test(frage) ? 'beruf' : '';
+  if (fach) return l.find(f => schublade(f.text) === fach) || null; const w = klein(frage).split(' ').filter(x => x.length > 2 && !FUELL.has(x)); if (!w.length) return null;
+  const t = l.map(f => [w.filter(x => worte(f.text).some(y => passt(x, y))).length, f]).filter(x => x[0] === w.length); return t.sort((a, b) => b[1].zeit - a[1].zeit)[0]?.[1] || null;
+}

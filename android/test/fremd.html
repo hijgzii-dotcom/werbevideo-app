@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fremde Seite</title>
+<body style="font:20px sans-serif;padding:16px"><h1>Testladen</h1><p id="b"></p>
+<form id="f" method="post"><input name="menge" aria-label="Menge"> <button>Jetzt kaufen</button></form><p id="e"></p>
+<script>b.textContent = typeof Handy === 'undefined' ? 'BRUECKE FEHLT' : 'BRUECKE DA'; f.onsubmit = ev => { ev.preventDefault(); e.textContent = 'GEKAUFT ' + f.menge.value; };</script>
