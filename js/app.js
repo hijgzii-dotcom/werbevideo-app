@@ -484,6 +484,7 @@ starteGespraech({
   logofilm: spez => machLogofilm(spez, nachVideo), studio: spez => machStudio(spez, nachVideo),
   themen: () => { document.querySelector('nav button[data-tab="themen"]').click(); $('#themenStart').click(); },
   allein: () => mitSchluessel(() => $('#alleinStart').click()),
+  insights: () => { $('#insightsText').value = S.ladeInsights(); },
   stil: name => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), videoStil: name }); ladeFormular(); },
   musik: ({ wahl }) => { S.speichereEinstellungen({ ...S.ladeEinstellungen(), musikWahl: wahl }); ladeFormular(); },
 });

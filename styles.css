@@ -44,7 +44,8 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .gespraech.ziel{outline:2px dashed var(--a);outline-offset:-6px}.videokarte .bar{margin:8px 0}.szenen figure{margin:0;width:112px;flex:none}.szenen img{width:112px;border-radius:10px;display:block}.szenen figcaption,.vergleich figcaption{color:var(--q);font-size:12px;line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
 .farbwahl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.farbe{display:inline-flex;align-items:center;gap:7px;background:transparent;color:var(--t);border:1px solid var(--r);border-radius:999px;padding:7px 12px;font-size:14px;min-height:40px}.farbe i{width:18px;height:18px;border-radius:50%;border:1px solid #555}.farbe[aria-pressed=true]{border-color:var(--a);background:#241a12}
 .videokarte details{margin-top:12px;font-size:14px}.videokarte summary{font-weight:700;padding:6px 0;cursor:pointer}.texte{list-style:none;padding:0}.texte li{display:flex;gap:8px;align-items:center}.texte li textarea{flex:1;width:auto}.texte .zeit{color:var(--q);font-size:12px;width:32px;flex:none}.texte .anders{border-color:var(--a)}
-.wunschliste{margin:4px 0}.wunschliste .marke{background:transparent;padding:7px 12px;font-size:14px;text-align:left;border-radius:14px;overflow-wrap:anywhere}.vergleich figure{margin:8px 0}.vergleich canvas{width:calc(50% - 4px);border-radius:10px}.vergleich canvas+canvas{margin-left:8px}.videokarte video{width:100%;max-height:70vh;border-radius:12px;background:#000}.videokarte a.gross{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.blase:has(.videokarte){max-width:100%;width:100%}.gross:disabled{opacity:.45}#gVerlauf:has(.videokarte){max-height:74vh}
+.wunschliste{margin:4px 0}.wunschliste .marke{background:transparent;padding:7px 12px;font-size:14px;text-align:left;border-radius:14px;overflow-wrap:anywhere}.vergleich figure{margin:8px 0}.vergleich canvas{width:calc(50% - 4px);border-radius:10px}.vergleich canvas+canvas{margin-left:8px}.videokarte video{width:100%;max-height:70vh;border-radius:12px;background:#000}.videokarte a.gross{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.blase:has(.videokarte){max-width:100%;width:100%}
+.blase:has(.schirmkarte){max-width:100%;width:100%}.gross:disabled{opacity:.45}#gVerlauf:has(.videokarte){max-height:74vh}
 .videokachel{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;flex:none}.videokachel:focus-visible{outline:2px solid var(--a);border-radius:10px}.kachelbox{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:112px}.videokarte .schritte{flex-wrap:wrap;margin:4px 0 8px;padding:0;list-style:none}#gVideos input[type=search]{width:100%;margin:4px 0 8px}
 #gVideos .angabe{margin:14px 0 4px;font-size:14px;font-weight:700}#gVideos input[type=search]{background:var(--k,#16161c);color:inherit;border:1px solid var(--r);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px}
 .tippfeld{margin:8px 0}.tippbild{position:relative;max-width:300px;line-height:0}.tippbild canvas{width:100%;border-radius:12px;cursor:crosshair;touch-action:manipulation}.tipppunkt{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
@@ -59,3 +60,12 @@ body.fest{overflow:hidden}#videoseite{position:fixed;inset:0;z-index:10;overflow
 .studiokarte .studioszenen > li.jetzt { border-left-color: currentColor; }
 .studiokarte .studioszenen textarea { width: 100%; resize: vertical; }
 .studiokarte .studioszenen select { width: auto; max-width: 60%; }
+
+/* Bilder und Screenshots im Gespräch */
+.schirmbild { display: block; max-width: min(100%, 180px); max-height: 300px; border-radius: 10px; margin-top: 8px; }
+.schirmkarte .schirmtext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; max-height: 340px; overflow-y: auto; margin: 8px 0; }
+.schirmkarte details { margin-top: 10px; font-size: 14px; }
+.schirmkarte summary { font-weight: 700; padding: 6px 0; cursor: pointer; }
+.schirmansicht { display: block; width: min(100%, 360px); border-radius: 10px; }
+.schirmfarben { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.schirmfarben span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--f); }
