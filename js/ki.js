@@ -150,20 +150,6 @@ export async function liesBilder(einstellungen, text, bilder) {
 }
 const googleDa = e => !!(e.schluessel.google && e.googleStimme?.frei);
 
-// Ein ganzes Video oder eine Tonaufnahme versteht von den Anbietern nur Google. dateien = [{ art: 'video/mp4', daten: Base64 }], zusammen höchstens etwa 14 MB.
-export async function liesMedien(einstellungen, text, dateien) {
-  if (!googleDa(einstellungen)) throw new Error('Für ganze Videos brauchst du den Google-Schlüssel.');
-  const key = einstellungen.schluessel.google, liste = (await modelle('google', key)).filter(m => !tagesleer.has(m)), fehler = []; if (!liste.length) throw new Error('Google Gemini: Das Gratis-Limit für heute ist erreicht. Morgen geht es weiter.');
-  for (const model of liste) {
-    let r, roh; try { r = await hole(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [...dateien.map(d => ({ inline_data: { mime_type: d.art, data: d.daten } })), { text }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) }, 180000); roh = await r.text(); }
-    catch (e) { fehler.push(/fetch|network|Verbindung/i.test(e.message) ? 'keine Verbindung' : e.message); continue; }
-    if (r.status === 429) { if (/per[- ]?day/i.test(roh)) tagesleer.add(model); fehler.push(`${model}: Limit erreicht`); continue; }
-    if (!r.ok) { fehler.push(`${model} ${r.status}: ${fehlerText(roh).slice(0, 120)}`); continue; }
-    try { const t = JSON.parse(roh).candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join(''); if (!t) throw new Error('leere Antwort'); return { anbieter: 'google', modell: model, text: t, daten: leseJSON(t, true) }; } catch (e) { fehler.push(`${model}: ${e.message}`); }
-  }
-  throw new Error(`Google Gemini hat nicht geantwortet. ${[...new Set(fehler)].join(' | ')}`);
-}
-
 // Reicht der Platz der Gratis-KI nicht, bricht die Antwort mitten in der Liste ab. Alles bis zum letzten fertigen Eintrag ist trotzdem brauchbar.
 function halbesJSON(t) {
   const offen = []; let imText = false, gut = null;

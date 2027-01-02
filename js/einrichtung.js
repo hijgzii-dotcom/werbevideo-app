@@ -22,7 +22,7 @@ function merkeSchluessel(id, key) {
 
 // In der Android-App öffnet sich die Anmeldung im Browser (Google sperrt sie in Apps), zurueck.html springt danach in die App.
 // ---------- OpenRouter mit einem Tipp. Der Merker liegt in localStorage, weil die Rückkehr auf dem Handy in einem anderen Tab landen kann.
-async function verbindeOpenRouter() {
+export async function verbindeOpenRouter() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   localStorage.setItem(MERKER, JSON.stringify({ verifier, zeit: Date.now() }));

@@ -1,0 +1,526 @@
+Stimmen
+eine Männerstimme
+eine Frauenstimme
+eine Kinderstimme
+ein Gespräch
+ein Erzähler
+Babybrabbeln
+eine Computerstimme
+Rufen
+Brüllen
+Jubelruf
+Schreien
+Schlachtruf
+rufende Kinder
+Kreischen
+Flüstern
+Lachen
+Babylachen
+Kichern
+Kichern
+lautes Lachen
+leises Lachen
+Weinen
+Babyweinen
+Wimmern
+Heulen
+Seufzen
+Gesang
+ein Chor
+Jodeln
+Sprechgesang
+ein Mantra
+eine singende Männerstimme
+eine singende Frauenstimme
+singende Kinder
+Computergesang
+Rap
+Summen
+Stöhnen
+Grunzen
+Pfeifen
+Atmen
+pfeifender Atem
+Schnarchen
+Keuchen
+Hecheln
+Schnauben
+Husten
+Räuspern
+Niesen
+Schniefen
+Laufschritte
+Schlurfen
+Schritte
+Kauen
+Beißen
+Gurgeln
+Magenknurren
+Rülpsen
+Schluckauf
+Furzen
+
+Fingerschnippen
+Klatschen
+Herzschlag
+Herzgeräusch
+Jubel
+Applaus
+Stimmengewirr
+eine Menschenmenge
+Stimmengewirr
+spielende Kinder
+ein Tier
+ein Haustier
+ein Hund
+Hundebellen
+Kläffen
+Hundeheulen
+Hundebellen
+Knurren
+winselnder Hund
+eine Katze
+Schnurren
+Miauen
+Fauchen
+jaulende Katze
+Nutztiere
+ein Pferd
+Hufgeklapper
+Wiehern
+Rinder
+Muhen
+Kuhglocke
+ein Schwein
+Grunzen eines Schweins
+eine Ziege
+Meckern oder Blöken
+Schafe
+Geflügel
+Hühner
+Gackern
+ein krähender Hahn
+ein Truthahn
+Truthahnkollern
+Enten
+Quaken von Enten
+Gänse
+Gänseschnattern
+wilde Tiere
+eine Großkatze (Löwe oder Tiger)
+Brüllen eines Tiers
+Vögel
+Vogelstimmen
+Zwitschern
+Vogelkreischen
+Tauben
+Gurren
+Krähen
+Krächzen
+eine Eule
+Eulenruf
+Flügelschlagen
+ein Hund oder Wolf
+Nagetiere
+eine Maus
+Trippeln
+ein Insekt
+Grillen
+eine Mücke
+eine Fliege
+Summen
+Bienen
+Frösche
+Quaken von Fröschen
+eine Schlange
+Rasseln
+Walgesang
+Musik
+ein Musikinstrument
+ein Zupfinstrument
+Gitarre
+E-Gitarre
+Bassgitarre
+akustische Gitarre
+Steelgitarre
+Gitarre (Tapping)
+Gitarrenschläge
+Banjo
+Sitar
+Mandoline
+Zither
+Ukulele
+ein Tasteninstrument
+Klavier
+E-Piano
+Orgel
+elektronische Orgel
+Hammondorgel
+Synthesizer
+Sampler
+Cembalo
+Trommeln und Schlagzeug
+Schlagzeug
+Drumcomputer
+Trommel
+Snaretrommel
+Trommelschlag auf den Rand
+Trommelwirbel
+große Trommel
+Pauken
+Tabla
+Becken
+Hi-Hat
+Holzblock
+Tamburin
+Rassel
+Maracas
+Gong
+Röhrenglocken
+Schlagstäbe
+Marimba
+Glockenspiel
+Vibraphon
+Steeldrum
+ein Orchester
+Blechbläser
+Waldhorn
+Trompete
+Posaune
+ein Streichinstrument
+Streicher
+Geige
+gezupfte Streicher
+Cello
+Kontrabass
+ein Blasinstrument
+Flöte
+Saxophon
+Klarinette
+Harfe
+eine Glocke
+Kirchenglocken
+Schellen
+Fahrradklingel
+Stimmgabel
+Glockenklang
+Windspiel
+Glockenläuten
+Mundharmonika
+Akkordeon
+Dudelsack
+Didgeridoo
+Widderhorn
+Theremin
+Klangschale
+Scratchen
+Popmusik
+Hip-Hop
+Beatboxen
+Rockmusik
+Heavy Metal
+Punkrock
+Grunge
+Progressive Rock
+Rock ’n’ Roll
+Psychedelic Rock
+R&B
+Soul
+Reggae
+Country
+Swing
+Bluegrass
+Funk
+Volksmusik
+nahöstliche Musik
+Jazz
+Disco
+klassische Musik
+Oper
+elektronische Musik
+House
+Techno
+Dubstep
+Drum and Bass
+Electronica
+elektronische Tanzmusik
+ruhige Klangflächen
+Trance
+lateinamerikanische Musik
+Salsa
+Flamenco
+Blues
+Kindermusik
+Entspannungsmusik
+Gesang
+Gesang ohne Instrumente
+afrikanische Musik
+Afrobeat
+christliche Musik
+Gospel
+asiatische Musik
+karnatische Musik
+Bollywood-Musik
+Ska
+traditionelle Musik
+Indie-Musik
+ein Lied
+Hintergrundmusik
+Titelmusik
+ein Werbejingle
+Filmmusik
+ein Schlaflied
+Videospielmusik
+Weihnachtsmusik
+Tanzmusik
+Hochzeitsmusik
+fröhliche Musik
+lustige Musik
+traurige Musik
+sanfte Musik
+aufregende Musik
+wütende Musik
+gruselige Musik
+Wind
+raschelnde Blätter
+Wind am Mikrofon
+ein Gewitter
+Donner
+Wasser
+Regen
+Regentropfen
+prasselnder Regen
+ein Bach
+ein Wasserfall
+das Meer
+Wellen
+Dampf
+Gluckern
+Feuer
+Knistern
+ein Fahrzeug
+ein Boot
+ein Segelboot
+ein Ruderboot
+ein Motorboot
+ein Schiff
+ein Kraftfahrzeug
+ein Auto
+eine Hupe
+kurzes Hupen
+eine Autoalarmanlage
+ein elektrischer Fensterheber
+Schleudern
+quietschende Reifen
+ein vorbeifahrendes Auto
+ein Rennwagen
+ein Lastwagen
+Druckluftbremse
+ein Drucklufthorn
+Piepen beim Rückwärtsfahren
+ein Eiswagen
+ein Bus
+ein Einsatzfahrzeug
+Polizeisirene
+Krankenwagensirene
+ein Feuerwehrauto
+ein Motorrad
+Verkehrslärm
+Eisenbahn
+ein Zug
+Pfeifen eines Zugs
+Zughorn
+ein Eisenbahnwagen
+quietschende Zugräder
+eine U-Bahn
+ein Flugzeug oder Hubschrauber
+ein Flugzeugmotor
+ein Düsentriebwerk
+ein Propeller
+ein Hubschrauber
+ein Flugzeug
+ein Fahrrad
+ein Skateboard
+ein Motor
+ein kleiner Motor
+ein Zahnarztbohrer
+ein Rasenmäher
+eine Kettensäge
+ein mittlerer Motor
+ein großer Motor
+Klopfen des Motors
+Starten eines Motors
+ein Motor im Leerlauf
+Gas geben
+eine Tür
+Türklingel
+Türgong
+eine Schiebetür
+Zuschlagen einer Tür
+Klopfen
+Tippen mit dem Finger
+Quietschen
+ein Schrank
+eine Schublade
+Geschirr
+Besteck
+Schneiden von Essen
+Braten in der Pfanne
+eine Mikrowelle
+ein Mixer
+ein Wasserhahn
+ein Waschbecken
+eine Badewanne
+ein Haartrockner
+Toilettenspülung
+eine Zahnbürste
+eine elektrische Zahnbürste
+ein Staubsauger
+ein Reißverschluss
+klimpernde Schlüssel
+eine fallende Münze
+eine Schere
+ein elektrischer Rasierer
+Mischen von Karten
+Tippen
+eine Schreibmaschine
+eine Computertastatur
+Schreiben mit dem Stift
+ein Alarm
+ein Telefon
+Telefonklingeln
+ein Klingelton
+Wählen am Telefon
+Freizeichen
+Besetztzeichen
+ein Wecker
+eine Sirene
+eine Warnsirene
+ein Summer
+ein Rauchmelder
+Feueralarm
+ein Nebelhorn
+eine Pfeife
+eine Dampfpfeife
+eine Maschine
+eine Ratsche
+eine Uhr
+Ticken
+Ticken einer Uhr
+Zahnräder
+Seilrollen
+eine Nähmaschine
+ein Ventilator
+eine Klimaanlage
+eine Registrierkasse
+ein Drucker
+eine Kamera
+eine Spiegelreflexkamera
+Werkzeug
+ein Hammer
+ein Presslufthammer
+Sägen
+Feilen
+Schleifen
+ein Elektrowerkzeug
+eine Bohrmaschine
+eine Explosion
+ein Schuss
+ein Maschinengewehr
+Gewehrsalven
+Geschützfeuer
+eine Spielzeugpistole
+Feuerwerk
+Böller
+ein Platzen
+ein Ausbruch
+ein dumpfer Knall
+Holz
+Holzhacken
+splitterndes Holz
+Knacken
+Glas
+klirrende Gläser
+zerbrechendes Glas
+eine Flüssigkeit
+Platschen
+Schwappen
+ein matschiges Geräusch
+Tropfen
+Gießen
+Rinnen
+strömendes Wasser
+Füllen mit Flüssigkeit
+Sprühen
+eine Pumpe
+Umrühren
+kochendes Wasser
+Sonar
+ein fliegender Pfeil
+ein Zischen in der Luft
+ein dumpfer Aufprall
+ein dumpfer Schlag
+ein Stimmgerät
+ein Klangeffekt
+ein Chorus-Effekt
+ein aufprallender Ball
+ein Knall
+ein Klaps
+ein Schlag
+Zerschlagen
+Zerbrechen
+Aufprallen
+ein Peitschenknall
+Flattern
+Kratzen
+Schaben
+Reiben
+Rollen
+Zerdrücken
+knisterndes Papier oder Folie
+Zerreißen
+Piepen
+ein heller Ton
+ein Klingeln
+metallisches Scheppern
+Quietschen
+Knarren
+Rascheln
+Surren
+Klappern
+Brutzeln
+Klicken
+Rattern
+Grollen
+ein Plumpsen
+Klimpern
+Brummen
+ein Schwirren
+ein Federgeräusch
+Knirschen
+Stille
+ein Dauerton
+
+ein Zwitscherton
+ein Geräuscheffekt
+ein Pulsieren
+
+
+
+
+
+Hall
+ein Echo
+Rauschen
+
+Rauschen
+Netzbrummen
+Verzerrung
+
+Durcheinander von Klängen
+weißes Rauschen
+Rauschen
+ein Pochen
+Vibrieren
+ein Fernseher
+ein Radio

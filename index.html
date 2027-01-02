@@ -119,14 +119,14 @@
       <p class="zaehler" id="gStand" role="status"></p>
       <div id="gVerlauf" aria-live="polite"></div>
       <div id="gStarter" class="urteil"></div>
-      <form id="gForm"><button id="gVideoAuf" class="neu" type="button" title="Ein Video oder einen Screenshot hineinlegen">Datei</button><input id="gVideo" type="file" accept="video/*,image/*" aria-label="Video oder Bild auswählen" hidden><textarea id="gText" rows="1" maxlength="2000" aria-label="Nachricht an den Bot" placeholder="Beschreib dein Video oder leg ein Video oder Bild hinein …"></textarea><button id="gLos" class="neu" type="submit">Senden</button></form>
+      <form id="gForm"><button id="gVideoAuf" class="neu" type="button" title="Ein Video oder einen Screenshot hineinlegen">Datei</button><button id="gFotoAuf" class="neu" type="button" title="Ein Foto machen" aria-label="Ein Foto machen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.6"/></svg></button><input id="gFoto" type="file" accept="image/*" capture="environment" aria-label="Foto aufnehmen" hidden><input id="gVideo" type="file" accept="video/*,image/*" aria-label="Video oder Bild auswählen" hidden><textarea id="gText" rows="1" maxlength="2000" aria-label="Nachricht an den Bot" placeholder="Beschreib dein Video oder leg ein Video oder Bild hinein …"></textarea><button id="gLos" class="neu" type="submit">Senden</button></form>
     </div>
     <div class="karte"><h2>Lokale KI</h2>
-      <p>Ein Modell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Es versteht Fotos, Videos und Geräusche. Bilder und Videos sieht der Bot zuerst damit an und fragt erst dann die KI mit deinem Schlüssel. Im Gespräch ist es umgekehrt, weil die Cloud-KI klüger ist.</p>
+      <p>Ein Modell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Es versteht Fotos, Videos und Geräusche. Hast du einen KI-Schlüssel, antwortet der zuerst, denn er ist schneller und klüger. Ohne Schlüssel oder ohne Internet springt dieses Modell ein.</p>
       <p class="klein-text abstand">Lade sie nur im WLAN. Auf einfachen Handys antwortet sie langsam. Videotexte schreibt weiter die Cloud-KI.</p>
       <button id="lLaden" type="button" class="gross zweit">Lokale KI laden</button>
       <p class="hinweis" id="lStatus" role="status"></p>
-      <label class="check versteckt" id="wolkeBox"><input type="checkbox" id="wolkeJa"> Bilder und Videos von allein an meinen KI-Anbieter schicken, wenn der Bot nicht weiterkommt</label>
+      <label class="check versteckt" id="wolkeBox"><input type="checkbox" id="wolkeJa"> Bilder und Videos zuerst mit meinem KI-Schlüssel ansehen: schnell und am genauesten, sie gehen dafür ins Internet</label>
       <label class="check versteckt" id="lNurBox"><input type="checkbox" id="lNur"> Im Gespräch nur die lokale KI benutzen (spart dein Tageslimit)</label>
       <button id="lWeg" type="button" class="neu versteckt">Vom Gerät löschen</button>
     </div>

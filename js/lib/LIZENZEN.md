@@ -41,7 +41,9 @@ Werden beim ersten Video geladen, liegen nicht in diesem Ordner:
 | `ding1/` (Fluent Emoji 3D von Microsoft, © Microsoft Corporation; von 256 auf 600 Pixel vergrößert mit Real-ESRGAN general-x4v3) | MIT (Bilder); Real-ESRGAN: BSD-3-Clause, © 2021 Xintao Wang | https://github.com/microsoft/fluentui-emoji · https://github.com/xinntao/Real-ESRGAN |
 | `sinn1/` (Satz-Netz all-MiniLM-L6-v2, auf 8 Bit verkleinert; Beispielsätze und Zuordnung selbst geschrieben) | Apache License 2.0 | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 |
 | `wllama-4.1.0/` (wllama mit llama.cpp, unverändert) | MIT, © 2024 Xuan Son Nguyen; llama.cpp: MIT, © The ggml authors | https://github.com/ngxson/wllama |
-| Lokale KI LFM3-Omni-2B von Liquid AI, sieht und hört (liegt nicht hier: Das Gerät lädt sie erst auf Knopfdruck von Hugging Face) | LFM Open License | https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF |
+| Lokale KI LFM3-Omni-2B von Liquid AI, sieht und hört, für Handys (liegt nicht hier: Das Gerät lädt sie erst auf Knopfdruck von Hugging Face) | LFM Open License | https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF |
+| Lokale KI LFM2.5-VL-3B von Liquid AI, sieht, für Rechner (liegt nicht hier: Das Gerät lädt sie erst auf Knopfdruck von Hugging Face und wandelt den Bildteil dort in ein schnelleres Zahlenformat um, siehe js/augebau.js) | LFM Open License | https://huggingface.co/LiquidAI/LFM2.5-VL-3B-GGUF |
+| `geraeusch1/ced.onnx` (CED-tiny, erkennt 527 Geräusche, unverändert), `arten.txt` mit eigenen deutschen Namen dazu | Apache-2.0 | https://huggingface.co/mispeech/ced-tiny |
 | Teil der englischen Wörterliste in `js/woerterbuch.js` (Oberbegriffe aus WordNet 3.0, von Hand ausgewählt) | WordNet 3.0 License, Text unten | https://wordnet.princeton.edu/ |
 
 Einzige Änderung: Der Import in `mediabunny-aac-encoder.min.mjs` zeigt auf die Datei in diesem Ordner.
