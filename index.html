@@ -122,10 +122,11 @@
       <form id="gForm"><button id="gVideoAuf" class="neu" type="button" title="Ein Video oder einen Screenshot hineinlegen">Datei</button><input id="gVideo" type="file" accept="video/*,image/*" aria-label="Video oder Bild auswählen" hidden><textarea id="gText" rows="1" maxlength="2000" aria-label="Nachricht an den Bot" placeholder="Beschreib dein Video oder leg ein Video oder Bild hinein …"></textarea><button id="gLos" class="neu" type="submit">Senden</button></form>
     </div>
     <div class="karte"><h2>Lokale KI</h2>
-      <p>Ein Sprachmodell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Der Bot nimmt zuerst die Cloud-KI, weil sie klüger ist, und die lokale KI als Reserve.</p>
+      <p>Ein Modell, das nur auf deinem Gerät rechnet: ohne Limit, ohne Schlüssel und nach dem Laden auch ohne Internet. Es versteht Fotos, Videos und Geräusche. Bilder und Videos sieht der Bot zuerst damit an und fragt erst dann die KI mit deinem Schlüssel. Im Gespräch ist es umgekehrt, weil die Cloud-KI klüger ist.</p>
       <p class="klein-text abstand">Lade sie nur im WLAN. Auf einfachen Handys antwortet sie langsam. Videotexte schreibt weiter die Cloud-KI.</p>
       <button id="lLaden" type="button" class="gross zweit">Lokale KI laden</button>
       <p class="hinweis" id="lStatus" role="status"></p>
+      <label class="check versteckt" id="wolkeBox"><input type="checkbox" id="wolkeJa"> Bilder und Videos von allein an meinen KI-Anbieter schicken, wenn der Bot nicht weiterkommt</label>
       <label class="check versteckt" id="lNurBox"><input type="checkbox" id="lNur"> Im Gespräch nur die lokale KI benutzen (spart dein Tageslimit)</label>
       <button id="lWeg" type="button" class="neu versteckt">Vom Gerät löschen</button>
     </div>

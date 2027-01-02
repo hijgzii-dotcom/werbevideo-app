@@ -1,8 +1,8 @@
-// Gedächtnis für Screenshots: nur der gelesene Text und die Zahlen, nie das Bild. Schlüssel und Kartennummern sind vorher verdeckt.
+// Gedächtnis für Screenshots: nur der gelesene Text, die Zahlen und die Beschreibung, nie das Bild. Schlüssel und Kartennummern sind vorher verdeckt.
 import { verdecke, wertVon } from './sinn.js';
 const ORT = 'wva.schirme', HOECHSTENS = 15;
 export const schirme = () => { try { const l = JSON.parse(localStorage.getItem(ORT)); return Array.isArray(l) ? l : []; } catch { return []; } };
-export function merkeSchirm(e) { const x = { zeit: Date.now(), name: e.name, art: e.S.art, app: e.S.app, titel: verdecke(e.S.titel || ''), worte: e.worte, text: e.text.slice(0, 1500), paare: e.S.paare.slice(0, 24).map(p => ({ name: p.name, wert: p.wert })) }; try { localStorage.setItem(ORT, JSON.stringify([x, ...schirme()].slice(0, HOECHSTENS))); } catch { /* Speicher voll: dann ohne */ } return x; }
+export function merkeSchirm(e) { const x = { id: (e.merkId ||= `s${Date.now()}`), zeit: Date.now(), name: e.name, art: e.S.art, app: e.S.app, titel: verdecke(e.S.titel || ''), worte: e.worte, text: e.text.slice(0, 1500), paare: e.S.paare.slice(0, 24).map(p => ({ name: p.name, wert: p.wert })) }; try { localStorage.setItem(ORT, JSON.stringify([x, ...schirme().filter(y => y.id !== x.id)].slice(0, HOECHSTENS))); } catch { /* Speicher voll: dann ohne */ } return x; }
 export const wann = t => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d < 1 ? 'heute' : d === 1 ? 'gestern' : `vor ${d} Tagen`; };
 // Dieselbe Statistik noch einmal? Dann zeigen, was sich geändert hat.
 export function vergleiche(S, l = schirme()) {

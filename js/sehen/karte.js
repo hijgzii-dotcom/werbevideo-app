@@ -5,13 +5,16 @@ import { liesWunsch, sagWunsch, FARBEN, farbeAus } from './wunsch.js';
 import { merkeVideo, merkeDatei, holeDatei, sucheVideo, sucheVideos, vergissVideo, marke, kenneDatei, alle, zeitraum } from './archiv.js';
 import { loeseBezug, lerne, stilAusLehre, uebersetze, zaehle, vorschlaege, uebertragbar } from './bezug.js';
 import { lehre, merkeLehre, setzeStand, zurueck, vor, merkeFassung } from './merker.js';
-import { beantworte, istFrage, ueberAlle, finde, saetzeVon } from './fragen.js';
+import { beantworte, bereichAus, istFrage, ueberAlle, finde, saetzeVon } from './fragen.js';
 import { ladeWoerter, STAMM } from './wort.js';
 import { klasseVon } from './ding.js';
 import { hex } from './farben.js';
 import { denkeWunsch, kannDenken, kannSehen, schaueGenauer } from './denken.js';
+import { frageGeraet, frageTon, frageWolke, videoSache, kannKlug, vonWem, wolkeDarf, erlaubeWolke } from './klug.js';
+import { lokalSieht } from '../lokal.js';
 import { werbungAusVideo, werbungAlsText, blickRein } from '../studio/karte.js';
 import { oeffne, spur } from './quelle.js';
+import { googleZugang } from '../speicher.js';
 import { glatt, aehnlich } from './spuren.js';
 import { langeArbeit, inApp, inGalerie, teile } from '../handyapp.js';
 
@@ -56,8 +59,29 @@ export async function videoRein(datei, text, umfeld, genau = false) {
   let bericht; try { bericht = await langeArbeit('Video ansehen', sag => siehAn(datei, m => { if (!m.text) return; t.textContent = m.text + (m.rest > 6 ? `\nNoch etwa ${m.rest > 90 ? `${Math.round(m.rest / 60)} Minuten` : `${Math.ceil(m.rest / 5) * 5} Sekunden`}` : ''); if (m.teil != null) fuell.style.width = `${Math.round(m.teil * 100)}%`; sag(m.text); }, steuer.signal)); }
   catch (e) { t.textContent = steuer.signal.aborted ? 'Abgebrochen.' : e.message; leiste.remove(); halt.remove(); merkeRede('bot', t.textContent); return; }
   schliesseAugen(); leiste.remove(); halt.remove(); bericht.stand = STAND; const e = { ...(kenne || { id: `v${Date.now()}`, ops: [] }), name: datei.name || 'Video', marke: m, datei, bericht, bilder: [] }; try { e.bilder = await szenenBilder(datei, bericht); } catch (x) { console.warn('Szenenbilder', x); }
-  const regeln = kenne ? [] : wendeRegelnAn(e), worte = erzaehle(bericht); t.textContent = `${worte}${regeln.length ? ` Wie immer habe ich schon eingetragen: ${regeln.map(sagWunsch).join(' · ')}.` : ''} ${text ? '' : HILFE}`; merkeRede('bot', `Video „${e.name}“ angesehen. ${worte}`); await merkeVideo(e); merkeDatei(e); zeigeKarte(e, b, umfeld); if (text) await wunschDazu(text, umfeld); return e;
+  const regeln = kenne ? [] : wendeRegelnAn(e), worte = erzaehle(bericht); t.textContent = `${worte}${regeln.length ? ` Wie immer habe ich schon eingetragen: ${regeln.map(sagWunsch).join(' · ')}.` : ''} ${text ? '' : HILFE}`; merkeRede('bot', `Video „${e.name}“ angesehen. ${worte}`); await merkeVideo(e); merkeDatei(e); zeigeKarte(e, b, umfeld); if (text) await wunschDazu(text, umfeld); else if (lokalSieht() || wolkeDarf() && kannSehen()) await versteheVideo(e, '', umfeld); return e;
 }
+// Was passiert wirklich im Video? Dafür braucht es ein Modell, das Bilder und Ton versteht: erst auf dem Gerät, dann der eigene Schlüssel.
+// regel = was die festen Regeln antworten würden. bereich = { von, bis } für „bei Sekunde 5“
+async function versteheVideo(e, frage, umfeld, regel = '', bereich = {}) {
+  const merke = async (text, s, von) => { umfeld.merkeRede('bot', text); if (!frage) { e.bericht.klug = { text, von, geraeusch: s.geraeusch ?? null }; e.bericht.thema = text; } else if (s.geraeusch && bereich.von == null) e.bericht.klug = { ...(e.bericht.klug || {}), geraeusch: s.geraeusch }; await merkeVideo(e); };
+  const sache = async () => (bereich.von != null ? videoSache(e.datei, e.bericht, bereich) : (e.sache ||= await videoSache(e.datei, e.bericht)));
+  const wolke = async (getippt, sonst = '') => {
+    const los = async () => { const { b, t } = umfeld.blase('bot', googleSieht() ? 'Ich zeige der KI das ganze Video mit Ton …' : 'Ich zeige der KI Bilder aus dem Video …'); b.classList.add('denkt'); try { const s = await sache(), r = await frageWolke(s, frage); t.textContent = r.text; b.append(el('p', 'von', `${vonWem(r.von)}, hat ${r.von === 'google' ? 'dein Video' : 'Bilder aus deinem Video'} gesehen`)); await merke(r.text, s, r.von); } catch (x) { t.textContent = sonst || `Das hat nicht geklappt: ${x.message}`; if (sonst) b.append(el('p', 'von', `${vonWem('lokal')} Die KI mit deinem Schlüssel hat nicht geantwortet: ${x.message}`)); } finally { b.classList.remove('denkt'); } return true; };
+    if (getippt || wolkeDarf()) return los(); const { b } = umfeld.blase('bot', 'Das kann ich allein nicht sicher sagen. Darf ich die KI mit deinem Schlüssel fragen? Dafür verlässt das Video oder ein Teil davon dein Gerät.'); b.append(knopf('neu', 'Ja, ab jetzt immer', ev => { ev.target.disabled = true; erlaubeWolke(true); los(); }), knopf('neu', 'Nur dieses Mal', ev => { ev.target.disabled = true; los(); })); return true; };
+  if (!e.datei) { if (!regel) return false; umfeld.blase('bot', regel); umfeld.merkeRede('bot', regel); return true; }
+  if (lokalSieht()) {
+    schliesseAugen(); const { b, t } = umfeld.blase('bot', 'Ich sehe und höre genau hin …'); b.classList.add('denkt'); let r = null, s; try { s = await sache(); r = await frageGeraet(s, frage, x => { t.textContent = x; }); if (!frage) await frageTon(s).catch(() => ''); } catch (x) { console.warn('Lokale KI', x); t.textContent = `Das hat nicht geklappt: ${x.message}`; } b.classList.remove('denkt');
+    if (r?.text && (!r.unklar || !regel && !kannSehen())) { const ton = !frage && s.geraeusch ? `\n\nIm Ton: ${s.geraeusch}` : ''; t.textContent = r.text + ton; b.append(el('p', 'von', vonWem('lokal'))); if (kannSehen()) b.append(knopf('klein', 'Mit KI-Schlüssel prüfen', ev => { ev.target.disabled = true; wolke(true); })); await merke(r.text + ton, s, 'lokal'); return true; }
+    if (regel) { t.textContent = regel; umfeld.merkeRede('bot', regel); return true; } if (!kannSehen()) { if (!r) umfeld.merkeRede('bot', t.textContent); else t.textContent = 'Das kann ich in diesem Video nicht erkennen.'; return true; } b.remove(); return wolke(false, r?.text || '');
+  } else if (regel && !wolkeDarf()) { const { b } = umfeld.blase('bot', regel); umfeld.merkeRede('bot', regel); if (kannSehen()) b.append(knopf('klein', 'Mit KI-Schlüssel genauer', ev => { ev.target.disabled = true; wolke(true); }), knopf('klein', 'Ab jetzt immer mit Schlüssel', ev => { ev.target.disabled = true; erlaubeWolke(true); wolke(true); })); return true; }
+  return kannSehen() ? wolke(false) : false;
+}
+// Fragen an den Bot selbst oder an sein ganzes Gedächtnis, nicht an dieses Video
+const GEMEINT = /(?:^|\s)(?:kannst|könntest|könnten|soll\w*|magst|du|dein\w*|welche[mns]? (?:videos?|clips?)|ideen?|videos|app|posten|hochladen|kostet)(?=\s|[?.!,]|$)/iu;
+const googleSieht = () => !!googleZugang();
+// Das wissen die festen Regeln genau, dafür muss niemand noch einmal hinsehen: Länge, Szenen, Farben der Schrift, Wortlaut, Änderungen
+const REGELFRAGE = /\b(?:ge(?:ä|ae)ndert|fassung(?:en)?|version(?:en)?|wie lang\w*|l(?:ä|ae)nge|wie viele (?:sekunden|szenen|schnitte|bilder)|schriftfarbe|farbe hat (?:die schrift|der text|der untertitel)|welche farben|bpm|takt|schl(?:ä|ae)ge|welches? (?:lied|song|sprache)|stil|look|machart|sagt|sagen|gesagt|redet|spricht|gesprochen|text|steht|wann|an welcher stelle|wie oft|welche[mr]? (?:sekunde|szene))(?=\s|[?.!,]|$)/iu;
 const STAND = 2; // Fassung der Erkennung: ältere Berichte werden beim Wiedersehen neu gelesen
 // Eine Nachricht, während ein Video offen ist. Gibt true zurück, wenn sie das Video betraf
 const GEHT_UMS_BAUEN = /^(?:(?:ja|ok(?:ay)?|gut|passt|super|genau)[\s,!.]*)*(?:(?:bau|mach|start\w*|leg)\s*(?:(?:es|das video|das|jetzt|los|so|bitte|mal|fertig)\s*)*|los(?: geht'?s)?)[\s!.]*$/i;
@@ -83,7 +107,7 @@ export async function wunschDazu(roh, umfeld) {
     if (z.art === 'vor') { if (!vor(e)) { sag('Es gibt nichts, was ich wiederholen könnte.'); return true; } return fertig(`Wieder da: ${e.ops.map(sagWunsch).join(' · ') || 'keine Änderung'}.`); }
     if (z.art === 'alles') { setzeStand(e, []); return fertig('Alle Änderungen sind weg. Das Video ist wieder wie am Anfang. Mit „zurück“ holst du sie wieder.'); }
     if (z.art === 'sag') { sag(z.sag); return true; } setzeStand(e, z.ops); return fertig(z.sag); }
-  if (istFrage(text)) { const a = beantworte(text, e); if (a) { sag(a); return true; } if (await frageGedaechtnis(text, umfeld)) return true; }
+  if (istFrage(text)) { const a = beantworte(text, e); if (kannKlug() && e.datei && !REGELFRAGE.test(text) && !GEMEINT.test(text)) { const q = bereichAus(text, e.bericht); if (await versteheVideo(e, text, umfeld, a || '', q ? { von: q[0], bis: q[1] } : {})) return true; } if (a) { sag(a); return true; } if (await frageGedaechtnis(text, umfeld)) return true; }
   let { ops, rest } = liesWunsch(text, e.bericht), gehtNicht = ''; if (!ops.length && /\?\s*$/.test(text)) return false; // eine Frage beantwortet der Bot im Gespräch
   const nochOffen = rest.length ? rest.join('. ') : ''; let warte = null; if (nochOffen && kannDenken()) { warte = blase('bot', 'Ich denke über deinen Wunsch nach …'); try { const d = await denkeWunsch(nochOffen, e.bericht); if (d.ops.length) { ops = [...ops, ...d.ops]; rest = []; } gehtNicht = d.gehtNicht; } catch (x) { console.warn(x); } warte.b.remove(); }
   if (!ops.length) { if (rest.length && !gehtNicht && !/\b(?:video|änder|mach|statt|ersetz|text|wort|farbe|szene|schrift|bild)/i.test(text)) return false; sag(`${gehtNicht || `Das habe ich nicht verstanden: „${nochOffen || text}“.`} ${kannDenken() ? '' : 'Mit einem KI-Schlüssel verstehe ich auch freie Sätze. '}${HILFE}`); return true; }
@@ -122,6 +146,7 @@ function zeigeKarte(e, box, umfeld) {
   }
   e.zeigeDing = o => { e.dingwunsch = o; const w = STAMM(o.ding || ''), i = bericht.szenen.findIndex(s => ['ding', 'wer'].some(a => (s[a] || []).some(x => STAMM(x.wort.split(' ').at(-1)) === w))); tippe(Math.max(0, i), o); };
   if (kannSehen() && e.bilder.length && !bericht.szenen[0]?.genau) { const g = knopf('klein', 'Mit KI genauer hinsehen', async () => { g.disabled = true; g.textContent = 'Die KI schaut …'; try { const n = Math.min(8, bericht.szenen.length); await schaueGenauer(bericht, (await szenenBilder(e.datei, { szenen: bericht.szenen.slice(0, n) }, 360))); await merkeVideo(e); [...szenen.children].forEach((f, i) => { f.lastChild.textContent = `${i + 1} · ${sek(bericht.szenen[i].von)} · ${bericht.szenen[i].satz}`; }); g.remove(); hin.textContent = bericht.thema || ''; } catch (x) { hin.textContent = `Das hat nicht geklappt: ${x.message}`; g.disabled = false; g.textContent = 'Noch einmal versuchen'; } }), hin = el('p', 'klein-text abstand', 'Dabei gehen kleine Standbilder an deinen KI-Anbieter. Sonst bleibt das Video auf deinem Gerät.'); k.append(g, hin); }
+  if (e.datei && !bericht.klug?.text) { const r = el('div', 'urteil'); if (!lokalSieht() && umfeld.sehenLaden) r.append(umfeld.sehenLaden(() => versteheVideo(e, '', umfeld))); if (lokalSieht() || kannSehen()) r.append(knopf('klein', 'Video wirklich verstehen', async ev => { ev.target.disabled = true; await versteheVideo(e, '', umfeld); ev.target.disabled = false; })); if (r.children.length) k.append(r); }
   // Farben: antippen, neue Farbe wählen
   const farben = el('div', 'farbwahl'), palette = el('div', 'farbwahl zu'), arten = new Map(); for (const f of bericht.farben) { const n = f.name; if (!FARBEN[n]) continue; const a = arten.get(n); if (a) a.anteil += f.anteil; else arten.set(n, { ...f }); }
   const farbknopf = (hex, name, tun) => { const b = knopf('farbe', '', tun), p = el('i'); p.style.background = hex; b.append(p, name); return b; }; for (const [n, f] of [...arten].filter(x => x[1].anteil > 0.004).slice(0, 8)) { const b = farbknopf(f.hex, n, () => { const an = b.getAttribute('aria-pressed') === 'true'; for (const x of farben.children) x.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-pressed', String(!an)); palette.replaceChildren(); if (an) return; palette.append(el('span', 'klein-text', `${gross(n)} wird:`)); for (const z of Object.keys(FARBEN)) if (z !== n) palette.append(farbknopf(FARBEN[z][0], z, () => { setze(o => o.art === 'farbe' && !o.wo && o.von?.name === n, { art: 'farbe', von: farbeAus(n), zu: farbeAus(z) }); palette.replaceChildren(); b.setAttribute('aria-pressed', 'false'); })); }); b.setAttribute('aria-pressed', 'false'); farben.append(b); }

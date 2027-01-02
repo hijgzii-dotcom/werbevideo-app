@@ -1,4 +1,5 @@
 // Liest Bilder im Hintergrund. Lädt nur die zwei Netze für Schrift (31 MB), nicht das große Auge für Videos. Das Bild verlässt das Gerät nicht.
+import { lesbar } from './lesbar.js';
 import * as ort from '../../lib/ort131/ort.wasm.bundle.min.mjs';
 import * as O from '../ocr.js';
 import { baueAuf } from './aufbau.js';
@@ -20,4 +21,4 @@ async function zeilen(n, bild) {
 }
 // Nur Daten zurückgeben, die man verschicken und speichern kann
 const schlank = a => { const { F, ...r } = a; return r; };
-onmessage = async ({ data }) => { if (data.art !== 'lies') return; try { netze ||= lade(); let n; try { n = await netze; } catch (e) { netze = null; throw e; } const t = performance.now(), a = baueAuf(data.bild, await zeilen(n, data.bild)), S = verstehe(a); postMessage({ art: 'fertig', aufbau: schlank(a), sinn: S, zeit: Math.round(performance.now() - t) }); } catch (e) { postMessage({ art: 'fehler', text: String(e?.message || e) }); } };
+onmessage = async ({ data }) => { if (data.art !== 'lies') return; try { netze ||= lade(); let n; try { n = await netze; } catch (e) { netze = null; throw e; } const t = performance.now(), a = baueAuf(data.bild, await zeilen(n, data.bild)), S = verstehe(a); const geordnet = lesbar(a, S); postMessage({ art: 'fertig', geordnet, aufbau: schlank(a), sinn: S, zeit: Math.round(performance.now() - t) }); } catch (e) { postMessage({ art: 'fehler', text: String(e?.message || e) }); } };

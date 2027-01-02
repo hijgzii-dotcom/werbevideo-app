@@ -4,7 +4,7 @@ import { frageKI, liesBilder } from '../ki.js';
 import { ladeEinstellungen, googleZugang } from '../speicher.js';
 import { liesWunsch } from './wunsch.js';
 export const kannDenken = () => { const e = ladeEinstellungen().schluessel; return !!(e.groq || e.openrouter || e.mistral || googleZugang()); };
-export const kannSehen = () => { const e = ladeEinstellungen().schluessel; return !!(e.openrouter || e.mistral); };
+export const kannSehen = () => { const e = ladeEinstellungen().schluessel; return !!(e.openrouter || e.mistral || googleZugang()); };
 const FORM = `statt "ALT" schreib "NEU"  (ALT muss wörtlich im Video stehen)
 Satz NR: "NEUER SATZ"  (NR aus der Liste)
 statt rot blau  (Farben: rot, orange, gelb, grün, türkis, blau, lila, pink, braun, weiß, schwarz, grau, beige, gold)

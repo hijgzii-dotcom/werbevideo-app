@@ -15,10 +15,10 @@ export async function bilderAus(datei, aus = null) {
 }
 // Ton als eine Spur mit 16.000 Werten pro Sekunde. null = das Video hat keinen Ton.
 export async function tonAus(datei, rate = 16000) {
-  const { mb, ein } = await oeffne(datei), a = await ein.getPrimaryAudioTrack().catch(() => null); if (!a) return null; if (!await a.canDecode()) return { unlesbar: true }; const senke = new mb.AudioSampleSink(a), dauer = await a.computeDuration(), d = new Float32Array(Math.ceil((dauer + 0.2) * rate)); let erst = null;
+  const { mb, ein } = await oeffne(datei), a = await ein.getPrimaryAudioTrack().catch(() => null); if (!a) return null; if (!await a.canDecode()) return { unlesbar: true }; const senke = new mb.AudioSampleSink(a), dauer = await a.computeDuration(), d = new Float32Array(Math.ceil((dauer + 0.2) * rate)); // Werte vor der Zeit 0 sind nur Vorlauf des Formats, Abspieler lassen sie auch weg
   for await (const s of senke.samples()) {
-    const n = s.numberOfFrames, k = s.numberOfChannels, r = s.sampleRate, mono = new Float32Array(n); for (let c = 0; c < k; c++) { const x = new Float32Array(n); s.copyTo(x, { planeIndex: c, format: 'f32-planar' }); for (let i = 0; i < n; i++) mono[i] += x[i] / k; } erst ??= Math.min(0, s.timestamp);
-    const ab = Math.round((s.timestamp - erst) * rate), m = Math.round(n * rate / r), f = r / rate; for (let i = 0; i < m; i++) { const p0 = Math.floor(i * f), p1 = Math.max(p0 + 1, Math.min(n, Math.floor((i + 1) * f))); let w = 0; for (let j = p0; j < p1; j++) w += mono[j] || 0; if (ab + i >= 0 && ab + i < d.length) d[ab + i] = w / (p1 - p0); } s.close();
+    const n = s.numberOfFrames, k = s.numberOfChannels, r = s.sampleRate, mono = new Float32Array(n); for (let c = 0; c < k; c++) { const x = new Float32Array(n); s.copyTo(x, { planeIndex: c, format: 'f32-planar' }); for (let i = 0; i < n; i++) mono[i] += x[i] / k; } 
+    const ab = Math.round(s.timestamp * rate), m = Math.round(n * rate / r), f = r / rate; for (let i = 0; i < m; i++) { const p0 = Math.floor(i * f), p1 = Math.max(p0 + 1, Math.min(n, Math.floor((i + 1) * f))); let w = 0; for (let j = p0; j < p1; j++) w += mono[j] || 0; if (ab + i >= 0 && ab + i < d.length) d[ab + i] = w / (p1 - p0); } s.close();
   }
   ein.dispose?.(); return { d, rate, dauer };
 }

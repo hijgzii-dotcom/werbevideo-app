@@ -13,9 +13,11 @@ import { istWerbewunsch as werbungGemeint } from './studio/werbung.js';
 import { vorlagen, szenenZahl } from './studio/ablauf.js';
 import { studioWunsch, mitSchlag, SCHLAGVORLAGE, werbungOhneVideo, oeffneVorlage, letzteKarte, weiterMitKarte, studioOffen, schliesseStudio } from './studio/karte.js';
 import { istBild, schirmRein, schirmFrage, schirmOffen, schliesseSchirm } from './sehen/schirm/karte.js';
+import { kannSehen } from './sehen/denken.js';
+import { wolkeDarf, erlaubeWolke } from './sehen/klug.js';
 import { zeigeVideogedaechtnis } from './sehen/uebersicht.js';
 import { karte as auftragAus } from './auftrag.js';
-import { MODELL, lokal, lokalDa, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
+import { MODELL, lokal, lokalDa, lokalSieht, lokalHindernis, lokalStarten, lokalLoeschen } from './lokal.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -65,12 +67,18 @@ function songKarte(name, box, tun) {
   });
   box.append(f.feld, los, status);
 }
+// Ein Knopf, der das Modell zum Sehen und Hören holt und danach gleich weitermacht
+function sehenLaden(danach) {
+  const box = el('div', 'sehenladen'), s = el('p', 'klein-text', ''), b = knopf('neu', `Sehen und Hören laden (einmalig ${(MODELL.mb / 1000).toFixed(1).replace('.', ',')} GB, am besten im WLAN)`, async () => {
+    const grund = await lokalHindernis(); if (grund) { s.textContent = grund; return; } if (laden) { if (b.dataset.meins) laden.abort(); else s.textContent = 'Wird gerade schon geladen.'; return; } const alt = b.textContent; b.dataset.meins = '1'; b.textContent = 'Laden abbrechen'; const zeige = setInterval(() => { s.textContent = $('#lStatus').textContent; }, 300); await ladeLokal(); clearInterval(zeige); delete b.dataset.meins; s.textContent = $('#lStatus').textContent; if (!lokalSieht()) { b.textContent = alt; return; } b.remove(); s.textContent = 'Fertig geladen. Ab jetzt sehe und höre ich ohne Internet.'; await danach?.(); });
+  box.append(b, s); return box;
+}
 // ---------- Ein eigenes Video hineinlegen und ändern
-const umfeld = { studio: spez => aktionen.studio?.(spez), gelernt: () => zeigeGedaechtnis(), lies: datei => nimmVideo(datei, true), blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
+const umfeld = { sehenLaden, studio: spez => aktionen.studio?.(spez), gelernt: () => zeigeGedaechtnis(), lies: datei => nimmVideo(datei, true), blase, merkeRede: G.merkeRede, nachbauen: async (spec, e) => {
   schliesseVideo(); G.merkeAuftrag(spec); const k = await auftragAus(spec), text = `Ich baue den Ablauf von „${e.name}“ mit eigenen Bildern nach: ${spec.zeilen.length} Bilder, etwa ${Math.round(k.v.laenge.dauer)} Sekunden. Schau, ob alles stimmt, und ändere, was du willst. Die Bilder werden meine eigenen, keine Kopie.`, { b } = blase('bot', text); G.merkeRede('bot', text); auftragKarte(k, b, tun => aktionen.video?.(tun)); b.scrollIntoView({ block: 'end' }); } };
 const waehleDatei = art => { const i = $('#gVideo'); i.accept = art; i.click(); i.accept = 'video/*,image/*'; };
 // Ein Bild hineingelegt: erklären und danach Fragen dazu beantworten
-const bildumfeld = { blase, merkeRede: G.merkeRede, frage: t => sende(t), video: thema => aktionen.video?.({ tun: 'video', thema, art: 'erklaerung' }), insights: () => aktionen.insights?.() };
+const bildumfeld = { sehenLaden, blase, merkeRede: G.merkeRede, frage: t => sende(t), video: thema => aktionen.video?.({ tun: 'video', thema, art: 'erklaerung' }), insights: () => aktionen.insights?.() };
 async function nimmBild(datei) { if (laeuft) return; schliesseStudio(); schliesseVideo(); const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await schirmRein(datei, text, bildumfeld); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
 async function nimmVideo(datei, genau = false) { if (!datei || laeuft) return; if (istBild(datei)) return nimmBild(datei); schliesseSchirm(); schliesseStudio(); const text = $('#gText').value.trim(); $('#gText').value = ''; laeuft = new AbortController(); $('#gLos').disabled = true; try { await videoRein(datei, text, umfeld, genau); zeigeGedaechtnis(); zeigeStarter(); } catch (e) { blase('bot', `Da ist etwas schiefgegangen: ${e.message}`); } finally { laeuft = null; $('#gLos').disabled = false; } }
 
@@ -103,16 +111,16 @@ async function sende(text) {
 // ---------- Lokale KI
 let laden = null;
 async function zeigeLokal() {
-  const da = lokalDa(), grund = await lokalHindernis(), e = S.ladeEinstellungen().schluessel, cloud = !!(e.groq || e.openrouter || e.mistral || S.googleZugang());
-  $('#gStand').textContent = `${cloud ? 'Cloud-KI: an' : 'Cloud-KI: kein Schlüssel'} · Lokale KI: ${laden ? 'wird geladen' : da ? 'bereit' : 'nicht geladen'} · Gedächtnis: an`;
-  $('#lLaden').classList.toggle('versteckt', da); $('#lLaden').disabled = !!grund && !laden; $('#lLaden').textContent = laden ? 'Abbrechen' : `Lokale KI laden (${(MODELL.mb / 1000).toFixed(1).replace('.', ',')} GB)`;
+  const da = lokalDa(), sieht = lokalSieht(), grund = await lokalHindernis(), e = S.ladeEinstellungen().schluessel, cloud = !!(e.groq || e.openrouter || e.mistral || S.googleZugang());
+  $('#gStand').textContent = `${cloud ? 'Cloud-KI: an' : 'Cloud-KI: kein Schlüssel'} · Lokale KI: ${laden ? 'wird geladen' : sieht ? 'bereit, sieht und hört' : da ? 'bereit, kann nur lesen' : 'nicht geladen'} · Gedächtnis: an`;
+  $('#lLaden').classList.toggle('versteckt', sieht); $('#lLaden').disabled = !!grund && !laden; $('#lLaden').textContent = laden ? 'Abbrechen'   : `${da ? 'Neue Fassung laden, die sieht und hört' : 'Lokale KI laden'} (${(MODELL.mb / 1000).toFixed(1).replace('.', ',')} GB)`;
   $('#lWeg').classList.toggle('versteckt', !da); $('#lNurBox').classList.toggle('versteckt', !da); $('#lNur').checked = nurLokal();
-  if (!laden) $('#lStatus').textContent = da ? `Sie ist auf diesem Gerät gespeichert und geht auch ohne Internet.${globalThis.crossOriginIsolated ? '' : ' Lade die App einmal neu, dann antwortet sie schneller.'}` : grund;
+  $('#wolkeBox').classList.toggle('versteckt', !kannSehen()); $('#wolkeJa').checked = wolkeDarf(); if (!laden) $('#lStatus').textContent = da && !sieht ? `Du hast noch die alte Fassung, die nur lesen kann. Die neue versteht auch Fotos, Videos und Ton. Sie ersetzt die alte.${grund ? ` ${grund}` : ''}` : da ? `Sie ist auf diesem Gerät gespeichert und geht auch ohne Internet.${globalThis.crossOriginIsolated ? '' : ' Lade die App einmal neu, dann antwortet sie schneller.'}` : grund;
 }
 async function ladeLokal() {
   if (laden) { laden.abort(); return; }
   laden = new AbortController(); zeigeLokal(); $('#lStatus').textContent = 'Lade … 0 %'; let zuletzt = -1;
-  try { await lokalStarten(p => { const n = Math.floor(p * 100); if (n !== zuletzt) { zuletzt = n; $('#lStatus').textContent = n < 100 ? `Lade … ${n} % (lass die App so lange offen)` : 'Wird gestartet …'; } }, laden.signal); laden = null; }
+  try { await lokalStarten(p => { const n = Math.floor(p * 100); if (n !== zuletzt) { zuletzt = n; $('#lStatus').textContent = n < 100 ? `Lade … ${n} % (lass die App so lange offen)` : 'Wird gestartet …'; } }, laden.signal, true); laden = null; }
   catch (e) { laden = null; await zeigeLokal(); $('#lStatus').textContent = e.message === 'Abgebrochen.' ? 'Abgebrochen. Beim nächsten Mal geht es dort weiter, wo du aufgehört hast.' : `Das hat nicht geklappt: ${/quota|space/i.test(e.message) ? 'Der Speicher ist voll.' : /fetch|network/i.test(e.message) ? 'Die Verbindung ist abgebrochen. Tippe noch einmal, dann geht es weiter.' : e.message}`; return; }
   zeigeLokal();
 }
@@ -127,6 +135,7 @@ export function starteGespraech(a) {
   const karte = document.querySelector('.gespraech'); for (const n of ['dragenter', 'dragover']) karte.addEventListener(n, e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); karte.classList.add('ziel'); } }); for (const n of ['dragleave', 'drop']) karte.addEventListener(n, e => { if (n === 'dragleave' && karte.contains(e.relatedTarget)) return; karte.classList.remove('ziel'); }); karte.addEventListener('drop', e => { const d = e.dataTransfer?.files?.[0]; if (d) { e.preventDefault(); nimmVideo(d); } });
   $('#lLaden').addEventListener('click', ladeLokal);
   $('#lWeg').addEventListener('click', async () => { $('#lStatus').textContent = 'Wird gelöscht …'; await lokalLoeschen(); zeigeLokal(); });
+  $('#wolkeJa').addEventListener('change', e => erlaubeWolke(e.target.checked));
   $('#lNur').addEventListener('change', e => localStorage.setItem(NUR, e.target.checked ? '1' : '0'));
   $('#gAllesWeg').addEventListener('click', () => { const b = $('#gAllesWeg'); if (b.dataset.sicher) { G.vergissAlles(); delete b.dataset.sicher; b.textContent = 'Alles vergessen'; zeigeAlles(); zeigeGedaechtnis(); } else { b.dataset.sicher = '1'; b.textContent = 'Wirklich alles? Noch einmal tippen'; setTimeout(() => { delete b.dataset.sicher; b.textContent = 'Alles vergessen'; }, 4000); } });
   document.querySelector('nav button[data-tab="bot"]').addEventListener('click', () => { zeigeLokal(); zeigeGedaechtnis(); $('#gVerlauf').lastElementChild?.scrollIntoView({ block: 'end' }); });
