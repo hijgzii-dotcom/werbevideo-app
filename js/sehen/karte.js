@@ -10,7 +10,7 @@ import { ladeWoerter, STAMM } from './wort.js';
 import { klasseVon } from './ding.js';
 import { hex } from './farben.js';
 import { denkeWunsch, kannDenken, kannSehen, schaueGenauer } from './denken.js';
-import { werbungAusVideo, werbungAlsText } from '../studio/karte.js';
+import { werbungAusVideo, werbungAlsText, blickRein } from '../studio/karte.js';
 import { oeffne, spur } from './quelle.js';
 import { glatt, aehnlich } from './spuren.js';
 import { langeArbeit, inApp, inGalerie, teile } from '../handyapp.js';
@@ -48,10 +48,11 @@ function wendeRegelnAn(e) { const l = lehre().immer.map(x => x.op).filter(o => !
 const imText = (w, b) => ` ${[...b.mitschrift.map(m => m.text), ...b.texte.flatMap(t => t.l.map(z => z.text))].map(glatt).join(' ')} `.includes(glatt(w));
 
 // Ein Video wurde hineingelegt. blase(wer, text) gibt { b, t } zurück; text ist das, was der Nutzer schon dazugeschrieben hat
-export async function videoRein(datei, text, umfeld) {
+export async function videoRein(datei, text, umfeld, genau = false) {
   const { blase, merkeRede } = umfeld; if (!istVideo(datei)) { blase('bot', 'Das ist kein Video. Nimm eine Videodatei, zum Beispiel MP4.'); return; } const ich = `Video: ${datei.name || 'ohne Namen'}${text ? `\n${text}` : ''}`; blase('ich', ich); merkeRede('ich', ich); ladeWoerter();
   const m = await marke(datei), kenne = await kenneDatei(m); if (kenne?.bericht && kenne.bericht.stand === STAND) { kenne.datei = datei; await oeffneFrueheres(kenne, umfeld, `Dieses Video kenne ich schon (${wann(kenne.gesehen)}), ich muss es nicht noch einmal ansehen.`); merkeDatei(kenne); if (text) await wunschDazu(text, umfeld); return kenne; }
   const { b, t } = blase('bot', 'Ich schaue mir das Video an …'), steuer = new AbortController(), leiste = el('div', 'bar'), fuell = el('span', 'fill'); fuell.style.width = '0%'; leiste.append(fuell); const halt = knopf('klein', 'Abbrechen', () => steuer.abort()); b.append(leiste, halt); b.scrollIntoView({ block: 'end' });
+  const raeume = () => { leiste.remove(); halt.remove(); }, blick = kenne || genau ? null : await blickRein(datei, text, umfeld, { t, b, fuell, abbruch: steuer.signal, raeume }); if (blick === true) return null; // schon aus dem schnellen Blick klar
   let bericht; try { bericht = await langeArbeit('Video ansehen', sag => siehAn(datei, m => { if (!m.text) return; t.textContent = m.text + (m.rest > 6 ? `\nNoch etwa ${m.rest > 90 ? `${Math.round(m.rest / 60)} Minuten` : `${Math.ceil(m.rest / 5) * 5} Sekunden`}` : ''); if (m.teil != null) fuell.style.width = `${Math.round(m.teil * 100)}%`; sag(m.text); }, steuer.signal)); }
   catch (e) { t.textContent = steuer.signal.aborted ? 'Abgebrochen.' : e.message; leiste.remove(); halt.remove(); merkeRede('bot', t.textContent); return; }
   schliesseAugen(); leiste.remove(); halt.remove(); bericht.stand = STAND; const e = { ...(kenne || { id: `v${Date.now()}`, ops: [] }), name: datei.name || 'Video', marke: m, datei, bericht, bilder: [] }; try { e.bilder = await szenenBilder(datei, bericht); } catch (x) { console.warn('Szenenbilder', x); }

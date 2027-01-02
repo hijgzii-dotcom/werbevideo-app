@@ -2,6 +2,13 @@
 // ablaufAus liest ihn aus einem angesehenen Video, STUDIO ist der eingebaute Ablauf nach dem Vorbild des Besitzers.
 export const STUDIO = { name: 'Studio', dauer: 21, szenen: [['zahl', 'dunkel', 1.07], ['satz', 'hell', 1.27], ['geraet', 'dunkel', 1.67], ['welle', 'dunkel', 1.07], ['blase', 'hell', 1.0], ['symbol', 'dunkel', 0.5], ['symbolan', 'hell', 0.9], ['platte', 'hell', 2.93], ['wucht', 'dunkel', 1.8], ['druck', 'hell', 1.4], ['code', 'dunkel', 0.8], ['frage', 'hell', 3.1], ['kommentar', 'dunkel', 3.4]].map(([form, welt, dauer]) => ({ form, welt, dauer })) };
 
+// Die zweite eingebaute Machart: riesige Wörter, Schnitt auf Schlag, Schwarz, Weiß und eine kräftige Farbe. Die Szenen schreibt schlagtext.js
+export const SCHLAG = { name: 'Schlag', stil: 'schlag', dauer: 72, farbe: '#ff2347', szenen: [] };
+export const istSchlag = a => a?.stil === 'schlag';
+// Aus dem schnellen Blick: Länge, Tempo, Farbe und wie oft der Grund hell oder farbig ist
+export const schlagAus = b => ({ stil: 'schlag', dauer: +b.dauer.toFixed(1), farbe: b.farbe || '', schnitte: +b.schnitte.toFixed(2), teil: b.teil, szenen: b.szenen.map(({ welt, dauer }) => ({ form: 'wort', welt, dauer })) });
+export const szenenZahl = a => (istSchlag(a) ? `${Math.round(a.dauer)} Sekunden, schnelle Schnitte` : `${a.szenen.length} Szenen`);
+
 const helligkeit = f => { let s = 0, n = 0; for (const x of f || []) { const [r, g, b] = [1, 3, 5].map(i => parseInt(x.hex.slice(i, i + 2), 16)); s += (r * 0.299 + g * 0.587 + b * 0.114) * x.anteil; n += x.anteil; } return n ? s / n : 128; };
 const rein = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 // Alle Schriftzeilen des Videos mit Zeit, Größe und Ort, ohne Wasserzeichen
@@ -44,5 +51,5 @@ function farbeAus(b) { let best = null; for (const s of b.szenen) for (const f o
 // ---------- Vorlagen merken: der Ablauf jedes Videos, das schon einmal Vorbild war
 const ORT = 'wva.vorlagen';
 export const vorlagen = () => { try { const l = JSON.parse(localStorage.getItem(ORT)); return Array.isArray(l) ? l : []; } catch { return []; } };
-export function merkeVorlage(name, ablauf, id = '') { const l = vorlagen().filter(v => v.name !== name && !(id && v.id === id)); l.unshift({ name, id, zeit: Date.now(), ablauf: { dauer: ablauf.dauer, farbe: ablauf.farbe || '', szenen: ablauf.szenen.map(({ form, welt, dauer }) => ({ form, welt, dauer })) } }); try { localStorage.setItem(ORT, JSON.stringify(l.slice(0, 20))); } catch { /* Speicher voll: die eingebaute Vorlage bleibt */ } }
+export function merkeVorlage(name, ablauf, id = '') { const l = vorlagen().filter(v => v.name !== name && !(id && v.id === id)); l.unshift({ name, id, zeit: Date.now(), ablauf: { ...(istSchlag(ablauf) && { stil: 'schlag', schnitte: ablauf.schnitte, teil: ablauf.teil }), dauer: ablauf.dauer, farbe: ablauf.farbe || '', szenen: ablauf.szenen.map(({ form, welt, dauer }) => ({ form, welt, dauer })) } }); try { localStorage.setItem(ORT, JSON.stringify(l.slice(0, 20))); } catch { /* Speicher voll: die eingebaute Vorlage bleibt */ } }
 export const vergissVorlage = name => { try { localStorage.setItem(ORT, JSON.stringify(vorlagen().filter(v => v.name !== name))); } catch { /* egal */ } };

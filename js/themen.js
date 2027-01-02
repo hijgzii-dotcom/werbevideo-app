@@ -7,6 +7,7 @@ import { holeInsights } from './insights.js';
 import { normName, kommtVor } from './scout.js';
 import { holeFragen, messeNachfrage, punkteAusNachfrage } from './fragen.js';
 import { ladeThemenTag, speichereThemenTag } from './speicher.js';
+import { holeTagesthemen } from './tagesthemen.js';
 
 export const MONATE_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -177,7 +178,13 @@ export function websuchen(en, landName, wann, tag = new Date()) {
   return [en ? `TikTok trends this week ${wann}` : `TikTok Trends ${landName} diese Woche ${wann}`, mal[Math.floor(tag.getTime() / 86400000) % mal.length]];
 }
 
+// Ganz ohne Schlüssel: Jahrestage aus Wikipedia, gemessen an echten Suchanfragen. Ohne KI gibt es keine Bewertung von Haken und Lücke, darum steht dort nichts Erfundenes
+async function ohneSchluessel(sprache, logbuch, melde) {
+  melde('Ohne KI-Schlüssel suche ich Themen bei Wikipedia: Was geschah an diesem Tag?'); const alt = new Set(logbuch.map(l => normName(l.name))), l = (await holeTagesthemen(sprache)).filter(i => !alt.has(normName(i.thema))); if (!l.length) throw new Error('Ich konnte gerade nichts finden. Prüfe dein Internet.');
+  return { zeit: new Date().toISOString(), ki: 'ohne KI, Wikipedia', quellen: [{ titel: 'Wikipedia, an diesem Tag', url: `https://${sprache}.wikipedia.org/` }], ideen: l.slice(0, 12).map(i => ({ thema: i.thema, stil: FERTIGE_STILE[0], herkunft: 'W', idee: `Passt zum ${i.tag.split('-').reverse().slice(0, 2).join('.')}. Poste es an diesem Tag.`, viral: 5, alltag: 4, staunen: Math.min(8, 3 + i.wert / 2), teilen: 5, passend: 7, wissen: 8 })) };
+}
 export async function starteThemenScout(einstellungen, insightsText, logbuch, melde = () => {}) {
+  { const k = einstellungen.schluessel || {}; if (!(k.groq || k.openrouter || k.mistral || k.google)) return ohneSchluessel(videoSprache(einstellungen), logbuch, melde); }
   const stile = FERTIGE_STILE, sprache = videoSprache(einstellungen), en = sprache === 'en', land = themenLand(einstellungen), { name: landName, wo } = LAENDER[land];
   // Erst die selbst eingetragenen Themen, dann die automatisch geholten ohne Doppelte.
   const eigene = leseInsights(insightsText);

@@ -1,6 +1,7 @@
 // Der Kopf des Bots im Gespräch. Drei Stufen: 1. Aufträge und Fragen zur App versteht er ohne jede KI,
 // 2. alles andere beantwortet die Cloud-KI mit dem Schlüssel des Nutzers, 3. ohne Schlüssel oder Limit die lokale KI auf dem Gerät.
 // Das Gedächtnis (gedaechtnis.js) hört bei allen drei Stufen mit.
+import { tagesthemen, holeTagesthemen } from './tagesthemen.js';
 import { istLogofilm, liesLogofilm, LOOKNAMEN } from './logofilm.js';
 import { nurAllgemein } from './film/wahre.js';
 import * as G from './gedaechtnis.js';
@@ -23,7 +24,8 @@ const IDEEN = ['Why do cats knock things off tables?', 'Why does your stomach gr
 
 const verlauf = () => S.ladeLogbuch().filter(l => l.art === 'thema');
 export function gibIdeen(anzahl = 3) {
-  const log = verlauf(), gesucht = (S.ladeLetzteThemen()?.ideen || []).map(i => ({ thema: i.thema, punkte: i.punkte, zahl: nachfrage(i).art === 'zahl' })), alle = [...gesucht, ...[...IDEEN].sort(() => Math.random() - 0.5).map(thema => ({ thema }))];
+  const tag = tagesthemen().map(i => ({ thema: i.thema })); holeTagesthemen(S.ladeEinstellungen().videoSprache === 'de' ? 'de' : 'en').catch(() => {}); // ohne Schlüssel, jeden Tag neu
+  const log = verlauf(), gesucht = (S.ladeLetzteThemen()?.ideen || []).map(i => ({ thema: i.thema, punkte: i.punkte, zahl: nachfrage(i).art === 'zahl' })), fest = [...IDEEN].sort(() => Math.random() - 0.5).map(thema => ({ thema })), alle = gesucht.length ? [...gesucht, ...tag, ...fest] : tag.length ? [tag[0], fest[0], ...tag.slice(1, 3), ...fest.slice(1), ...tag.slice(3)] : fest;
   return alle.map((i, nr) => ({ ...i, wert: G.themenNeigung(i.thema) * 40 - nr })).filter(i => i.thema && G.themenNeigung(i.thema) >= 0 && !G.schonGemacht(i.thema, log)).sort((a, b) => b.wert - a.wert).slice(0, anzahl);
 }
 
@@ -133,7 +135,7 @@ export function ohneKI(frage, mitCloud = false) {
     const alt = hatThema && G.schonGemacht(thema, verlauf()), meidet = hatThema && G.themenNeigung(thema) < 0, stil = wunsch.wunschStil;
     return { text: `${frei ? art === 'wahr' ? 'Eine wahre Geschichte aus dem Zweiten Weltkrieg, den Fall suche ich aus' : `Eine ${ART_NAME[art]}, das Thema denke ich mir aus` : `Ein${art === 'erklaerung' ? '' : 'e'} ${ART_NAME[art]} über „${thema}“`}${stil ? ` im Stil ${kurzStil(stil)}` : ''}${wunsch.song ? ` mit dem Song „${wunsch.song}“${findeSong(wunsch.song) ? '' : '. Den Song kenne ich noch nicht, darum suche ich ihn zuerst'}` : ''}.${alt ? ` Achtung, „${alt.name}“ hatten wir schon, das ist fast dasselbe.` : ''}${meidet ? ' Du hast mir aber einmal gesagt, dass du dazu keine Videos willst.' : ''} Tippe auf den Knopf, dann lege ich los.`, tun: wunsch };
   }
-  if (!URTEIL.some(r => r.test(t)) && G.de(/\b(idee|ideen|vorschl[aä]g\w*|worüber|welches thema|was für ein video)\b/i).test(t)) { const l = gibIdeen(G.de(/\b(zehn|10|viele)\b/i).test(t) ? 8 : G.de(/\b(fünf|5)\b/i).test(t) ? 5 : 3); return { text: l.length ? `${l[0].punkte ? 'Aus deiner letzten Themensuche und meinen Notizen' : 'Diese Themen lassen sich gut zeigen'}${G.ladeGedaechtnis().fakten.some(f => f.art === 'mag') ? ', passend zu dem, was du magst' : ''}:` : 'Mir fällt gerade nichts Neues ein. Starte unter „Themen“ eine neue Suche.', ideen: l }; }
+  if (!URTEIL.some(r => r.test(t)) && G.de(/\b(idee|ideen|vorschl[aä]g\w*|worüber|welches thema|was für ein video)\b/i).test(t)) { const l = gibIdeen(G.de(/\b(zehn|10|viele)\b/i).test(t) ? 8 : G.de(/\b(fünf|5)\b/i).test(t) ? 5 : 3); return { text: l.length ? `${l[0].punkte ? 'Aus deiner letzten Themensuche und meinen Notizen' : l.some(i => /^(?:Today in|Heute vor)/.test(i.thema)) ? 'Frisch für heute gefunden, dazu Fragen, die immer gehen' : 'Diese Themen lassen sich gut zeigen'}${G.ladeGedaechtnis().fakten.some(f => f.art === 'mag') ? ', passend zu dem, was du magst' : ''}:` : 'Mir fällt gerade nichts Neues ein. Starte unter „Themen“ eine neue Suche.', ideen: l }; }
   if (G.de(/\b(such\w*|find\w*)\b.*\bthemen\b|\bthemen\b.*\bsuchen\b/i).test(t)) return { text: 'Ich suche gefragte Themen im Internet. Das dauert ein paar Minuten.', tun: { tun: 'themen' } };
   if (G.de(/\b(allein|alleine|selbst(st[aä]ndig)?|überrasch\w*)\b/i).test(t) && G.de(/\b(video|mach|überrasch)/i).test(t)) return { text: 'Dann entscheide ich alles allein: Thema, Text, Stil und Bilder.', tun: { tun: 'allein' } };
   if (G.de(/\bwarum\b.*\b(stil|thema|video|note|freigegeben)\b|\bletzte\w* video\b/i).test(t)) {

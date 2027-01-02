@@ -9,6 +9,7 @@
 | Musik in `musik1/` (71 Stücke, einzeln in `musik1/QUELLEN.md`) | Hintergrundmusik | CC BY 4.0 (Kevin MacLeod), CC0, eigene | https://incompetech.com/ |
 | Inter | Schrift | OFL-1.1 | https://github.com/rsms/inter |
 | Archivo (fester Schnitt: Gewicht 900, Breite 116) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
+| `schriften3/archivo-breite.woff2` (Archivo mit Breitenachse, unverändert aus `@fontsource-variable/archivo`) | Schrift | OFL-1.1 | https://github.com/Omnibus-Type/Archivo |
 | Anton (nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/googlefonts/AntonFont |
 | Newsreader (große Schnitte, nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/productiontype/Newsreader |
 | Cinzel (Gewicht 900, nur lateinische Zeichen) | Schrift | OFL-1.1 | https://github.com/NDISCOVER/Cinzel |

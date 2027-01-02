@@ -29,7 +29,7 @@ import { planeEffekte, legeEffekte, mehrZeit, setzeWisch, effektFuer } from './e
 import { ladeEffekte } from './effekte.js';
 import { mitSinn, mitRegieNetz } from './sinn.js';
 import { pruefeBilder } from './film/bildpruefer.js';
-import { planeStudio, zeichneStudio, mischeStudio, pruefeStudio } from './studio/studio.js';
+import { planeStudio, zeichneWerbung, mischeStudio, pruefeStudio } from './studio/studio.js';
 import { planeLogofilm, zeichneLogofilm, mischeLogofilm, pruefeLogofilm, andererLook } from './logofilm.js';
 import { mischePower, EIGENER_TAKT } from './powerton.js';
 import { TON, STUMM_RATE, stummeSaetze } from './tonwahl.js';
@@ -259,7 +259,7 @@ export async function baueLogofilm(spez, melde = () => {}, abbruch) {
 // Studio-Werbung: großer Text im Ablauf einer Vorlage, siehe studio/
 export async function baueStudio(spez, melde = () => {}, abbruch) {
   melde('Schrift, Zeichnungen und Geräusche werden vorbereitet …'); const plan = await planeStudio(spez), urteil = pruefeStudio(plan); if (urteil.leer.length) throw new Error(`Szene ${urteil.leer.join(', ')} ist leer. Gib ihr einen Text oder lösche sie.`);
-  plan.zeichne = zeichneStudio; const ton = await mischeStudio(plan); return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer, hinweise: urteil.hinweise };
+  plan.zeichne = zeichneWerbung; const ton = await mischeStudio(plan); return { ...await baueMp4(plan, null, ton, melde, abbruch), dauer: plan.dauer, hinweise: urteil.hinweise };
 }
 
 export async function baueVideo(skript, melde = () => {}, abbruch, { hauptstimmen, google, datei, musik } = {}) {

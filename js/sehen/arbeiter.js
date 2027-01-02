@@ -34,7 +34,7 @@ async function verstehe(ton, r) {
   w = await (await ohr(sprache)).hoere(ton.d, halt); const sicher = w.reduce((a, x) => a + x.sicher, 0) / (w.length || 1); return w.length < 2 || sicher < 0.55 ? null : { sprache, sicher, worte: w.map(x => ({ text: x.text, von: +x.von.toFixed(2), bis: +x.bis.toFixed(2), sicher: +x.sicher.toFixed(2) })) };
 }
 const sag = (x, mit) => postMessage(x, mit || []);
-let leser = null, start = 0, letzte = 0;
+let ausschnitt = null, leser = null, start = 0, letzte = 0;
 async function beginne(info) { netze ||= lade(sag); let n; try { n = await netze; } catch (e) { netze = null; throw e; } start = performance.now(); letzte = 0; leser = new Leser(n, { ...info, ...takt(info.dauer) }); return n; }
 // Lange Videos werden etwas gröber gelesen, sonst dauert es zu lange
 const takt = dauer => (dauer > 150 ? { tempo: 2, fein: 0.2, clipAlle: 3 } : dauer > 75 ? { tempo: 1.4, fein: 0.134, clipAlle: 2 } : { tempo: 1, fein: 0.1, clipAlle: 1.2 });
@@ -42,7 +42,7 @@ async function einBild(t, klein, mittel) { if (abbruch) throw new Error('Abgebro
 // Gehört, aber nicht gelesen: diese Stellen Bild für Bild nachlesen
 async function nochmal(datei, r) {
   const unter = r.texte.find(t => t.art === 'untertitel'), l = luecken(r.mitschrift, r.sprache.worte); if (!unter || !l.length) return r; const zeiten = []; for (const x of l) for (let t = x.von; t < x.bis; t += 0.085) zeiten.push(+t.toFixed(3)); if (zeiten.length > 260) zeiten.length = 260; const f = leser.mb / leser.breit, z = { y: unter.y * f, h: unter.zh * f }; let n = 0, vor = -9;
-  try { for await (const b of (await bilderAus(datei)).zu(zeiten)) { if (abbruch) throw new Error('Abgebrochen.'); if (b.t - vor > 0.3) { z.g = null; vor = b.t - 0.08; } await leser.nachlesen(b.t, b.mittel(), z, vor); vor = b.t; if (++n % 6 === 0) sag({ art: 'stand', text: `Ich lese schnelle Wörter noch einmal nach: ${Math.round(n / zeiten.length * 100)} %` }); } } catch (e) { if (abbruch) throw e; console.warn('Nachlesen', e); return r; }
+  try { for await (const b of (await bilderAus(datei, ausschnitt)).zu(zeiten)) { if (abbruch) throw new Error('Abgebrochen.'); if (b.t - vor > 0.3) { z.g = null; vor = b.t - 0.08; } await leser.nachlesen(b.t, b.mittel(), z, vor); vor = b.t; if (++n % 6 === 0) sag({ art: 'stand', text: `Ich lese schnelle Wörter noch einmal nach: ${Math.round(n / zeiten.length * 100)} %` }); } } catch (e) { if (abbruch) throw e; console.warn('Nachlesen', e); return r; }
   leser.lesungen.sort((a, b) => a.t - b.t); const neu = leser.fertig(); neu.ton = r.ton; neu.sprache = r.sprache; neu.nachgelesen = n; return neu;
 }
 async function fertig(datei) {
@@ -51,7 +51,7 @@ async function fertig(datei) {
 onmessage = async ({ data }) => {
   try {
     if (data.art === 'stopp') { abbruch = true; return; }
-    if (data.art === 'lies') { abbruch = false; let n = 0; const q = await bilderAus(data.datei); await beginne(q.info); sag({ art: 'info', info: q.info }); for await (const b of q.bilder()) { await einBild(b.t, b.klein, b.mittel); n++; } if (!n) throw new Error('kann-nicht'); await fertig(data.datei); }
+    if (data.art === 'lies') { abbruch = false; let n = 0; ausschnitt = data.aus || null; const q = await bilderAus(data.datei, ausschnitt); await beginne(q.info); sag({ art: 'info', info: q.info }); for await (const b of q.bilder()) { await einBild(b.t, b.klein, b.mittel); n++; } if (!n) throw new Error('kann-nicht'); await fertig(data.datei); }
     // Selbstprüfung: einzelne Ausschnitte des fertigen Videos lesen
     if (data.art === 'pruefe') { netze ||= lade(sag); const n = await netze, texte = []; for (const b of data.bilder) { const l = await n.lies(b, (await n.finde(b, 640)).slice(0, 20)); texte.push(l.sort((x, y) => x.y - y.y || x.x - y.x).map(x => x.text).join(' ')); } sag({ art: 'geprueft', texte }); }
     if (data.art === 'schau') { netze ||= lade(sag); const n = await netze, vektoren = []; for (const b of data.bilder) vektoren.push(await n.sieh(b)); sag({ art: 'gesehen', vektoren }); }
